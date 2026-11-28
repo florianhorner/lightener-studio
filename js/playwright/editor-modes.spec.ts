@@ -395,6 +395,34 @@ test('compact list respects the safe area and returns to page scrolling when a r
   await expect(list).toHaveAttribute('data-viewport-scroll', '');
 });
 
+test('a message under the compact list stays on screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 667 });
+  await ready(page, 'count=12&narrow=1');
+  const list = page.locator('curve-legend .legend');
+  await expect(list).toHaveAttribute('data-viewport-scroll', '');
+  await page.locator('lightener-curve-card').evaluate((card) => {
+    (card as unknown as { _manageError: string })._manageError = 'Could not delete group.';
+  });
+  const error = page.locator('lightener-curve-card .side-rail .error');
+  await expect(error).toBeVisible();
+  await expect
+    .poll(() => error.evaluate((element) => element.getBoundingClientRect().bottom))
+    .toBeLessThanOrEqual(667);
+  await expect(list).toHaveAttribute('data-viewport-scroll', '');
+});
+
+test('the wide sidebar list leaves room for the safe area', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await ready(page, 'count=12');
+  await page.locator('lightener-editor-panel').evaluate((panel: HTMLElement) => {
+    panel.style.setProperty('--safe-area-inset-bottom', '34px');
+    window.dispatchEvent(new Event('resize'));
+  });
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollHeight))
+    .toBeLessThanOrEqual(900);
+});
+
 test.describe('opens in View', () => {
   test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
 

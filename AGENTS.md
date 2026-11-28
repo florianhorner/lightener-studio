@@ -45,6 +45,10 @@
   dashboard card beside its lights shows chips and Undo in its own header.
   Selecting a light or entering Edit never moves the graph, the rows or the
   page.
+  Carry demonstrated interactions forward across visual revisions; compare
+  behavior against the previous prototype, including hover, selection clearing,
+  name disclosure, help and reduced motion. Test native width bounds on wide
+  monitors as well as ordinary desktop and phone sizes.
 - At 500px of usable sidebar width and below, keep the Home Assistant menu,
   curve mark, group switcher and editor commands on one line. Keep Cancel and
   Save worded and Undo beside the shape chips. Give the list the remaining
@@ -52,10 +56,6 @@
 - A dashboard card defaults to its configured group's Home Assistant name.
   Show the group name below a distinct custom title. The dashboard card
   settings own group selection.
-  Carry demonstrated interactions forward across visual revisions; compare
-  behavior against the previous prototype, including hover, selection clearing,
-  name disclosure, help and reduced motion. Test native width bounds on wide
-  monitors as well as ordinary desktop and phone sizes.
 - Enable Joy animations by default, including the sidebar editor. Preserve
   per-moment opt-outs and operating-system reduced-motion preferences.
 - Keep the full Home Assistant light name and the entity-ID reveal on hover,

@@ -141,6 +141,14 @@ describe('toolbar and rows under Room', () => {
     expect(host.querySelector('.header-undo')?.hasAttribute('data-reserved')).toBe(false);
   });
 
+  it('asks for no light selection in a group with no lights', async () => {
+    const { card, editor } = await mount();
+    editor._curves = [];
+    card.requestUpdate();
+    await card.updateComplete;
+    expect(card.renderRoot.querySelector('.shape-prompt')).toBeNull();
+  });
+
   it('keeps picker Escape separate while action-row buttons retain editor shortcuts', async () => {
     const { card, editor, hass, host } = await mount();
     dirty(editor);

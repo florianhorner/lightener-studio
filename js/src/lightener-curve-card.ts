@@ -2743,18 +2743,26 @@ export class LightenerCurveCard extends LitElement {
       if (node instanceof Element) top += node.scrollTop;
       node = node.parentNode ?? (node instanceof ShadowRoot ? node.host : null);
     }
+    // The panel's bottom padding includes the safe-area inset.
+    const root = this.getRootNode();
+    const hostPadding =
+      root instanceof ShadowRoot ? parseFloat(getComputedStyle(root.host).paddingBottom) : NaN;
     if (legend) {
-      const root = this.getRootNode();
-      const padding =
-        root instanceof ShadowRoot ? parseFloat(getComputedStyle(root.host).paddingBottom) : 0;
       const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
-      legend.fitListToViewport(viewportHeight - top - padding);
+      // Messages below the list (a failed Delete group, Edit lights results) stay on screen.
+      const trailing = Math.max(
+        0,
+        this.getBoundingClientRect().bottom - legend.getBoundingClientRect().bottom
+      );
+      legend.fitListToViewport(viewportHeight - top - (hostPadding || 0) - trailing);
       // Written after every read above. Pinch zoom changes the visible viewport
       // without changing CSS viewport units, so the stylesheet sizes the graph from this.
       setStyleIfChanged(workspace, '--lightener-viewport-height', `${viewportHeight}px`);
       return;
     }
-    const gap = parseFloat(getComputedStyle(this).getPropertyValue('--lightener-rail-bottom-gap'));
+    const gap = Number.isFinite(hostPadding)
+      ? hostPadding
+      : parseFloat(getComputedStyle(this).getPropertyValue('--lightener-rail-bottom-gap'));
     const fill = Math.floor(window.innerHeight - top - (Number.isFinite(gap) ? gap : 28));
     workspace.style.setProperty('--lightener-rail-fill', `${Math.max(0, fill)}px`);
   }
@@ -5071,6 +5079,7 @@ export class LightenerCurveCard extends LitElement {
     const prompt =
       this._hostedToolbar &&
       this._canEditCurves &&
+      this._curves.length > 0 &&
       !this._selectedCurve &&
       !this._invitation.curve &&
       !this._invitationEditHint &&
