@@ -58,7 +58,7 @@ Postponed on purpose. None of them saves a shape or commands a light.
 
 - [ ] **[P3 — layout]** On stacked layouts the light list moves up by about 38px after **Keep all lights equal**, and the graph's "100%" tick is clipped on a 390px phone (older than suggested shapes).
 
-- [ ] **[P3 — test gaps]** Not pinned by a test: adding a light with Edit lights… while a suggestion that showed by itself is on screen; the mirrored pointer, mouse and key cap past 90% in Show me how; the exact bottom edge of the sidebar's long list (only a lower bound is asserted); that the dashboard Show me how leaves Room unset and stores nothing. "Ctrl+Z undoes inside the sidebar" (`shadow-shortcuts.spec.ts`) failed about half the time in whole-file runs on a loaded machine and passed alone; not compared with the commit before.
+- [ ] **[P3 — test gaps]** Not pinned by a test: adding a light with Edit lights while a suggestion that showed by itself is on screen; the mirrored pointer, mouse and key cap past 90% in Show me how; the exact bottom edge of the sidebar's long list (only a lower bound is asserted); that the dashboard Show me how leaves Room unset and stores nothing. "Ctrl+Z undoes inside the sidebar" (`shadow-shortcuts.spec.ts`) failed about half the time in whole-file runs on a loaded machine and passed alone; not compared with the commit before.
 
 ## Small refinement candidates
 
@@ -86,19 +86,19 @@ remain open.
 
 - [x] **[P1 — Visit links]** New group and every group are reachable from scoped `?config_entry=` routes: `config_entry` is the initial pick instead of a filter, switching groups updates it in the URL, and it wins over the stored last group (`_pickInitialEntity`, `_syncConfigEntryParam` in `lightener-panel.js`).
 
-- [x] **[P2 — header]** Group name as the headline (28px/600, truncates) with a switcher that lists every group; the brand mark only. One ⋮ menu, last in the header in both modes: Show me how, Edit lights…, New group… (administrators, sidebar only) and Delete group… (confirmation inline). The ? help button, the Manage row and the "Group" label are gone. The header is flat in View and takes a tinted bed with a 2px blue rule in Edit at a fixed height. From 640px of header width Undo lives in the header and from 1100px the shape chips and Watch follow; below that, Watch sits at the right of the Room meaning line and chips and Undo take one row under Room. Left: the panel intro line ("Choose a group to adjust how its lights brighten together.") still shows while the panel is loading, empty or in an error state; it is hidden once a group is ready. Supersedes the Manage-menu question in #230.
+- [x] **[P2 — header]** Group name as the headline (28px/600, truncates) with a switcher that lists every group; the brand mark only. One ⋮ menu, last in the header in both modes: Show me how, Edit lights, New group (administrators, sidebar only) and Delete group (confirmation inline). The ? help button, the Manage row and the "Group" label are gone. The header is flat in View and takes a tinted bed with a 2px blue rule in Edit at a fixed height. From 640px of header width Undo lives in the header and from 1100px the shape chips and Watch follow; below that, Watch sits at the right of the Room meaning line and chips and Undo take one row under Room. Left: the panel intro line ("Choose a group to adjust how its lights brighten together.") still shows while the panel is loading, empty or in an error state; it is hidden once a group is ready. Supersedes the Manage-menu question in #230.
 
 - [x] **[P2 — eye button]** The per-light eye button and the hide state are removed; Watch previews every light. All lights sits at the end of the Lights label's band in Edit mode. AGENTS.md's selector rule and the eye-button tests are updated.
 
 - [x] **[P2 — no reserved rows]** The context line and the shape-chip reserve above the graph are removed; the graph follows the header directly (12px). All lights sits at the end of the Lights label's band in Edit mode; Undo sits beside the chips; action-needed messages take one line under the Room row only while they exist. The graph panel has its 5% well with a 1px frame, and a 4% warm well plus amber frame while Watch is on.
 
-- [x] **[P2 — View selection]** The editor opens View with no selected light: only first-run guidance restores a stored selection on load, and adding lights with Edit lights… enters Edit with the first added light selected.
+- [x] **[P2 — View selection]** The editor opens View with no selected light: only first-run guidance restores a stored selection on load, and adding lights with Edit lights enters Edit with the first added light selected.
 
 - [x] **[P2 — rejected gestures enter Edit]** `_onPointMove`, `_onPointAdd` and `_onPointRemove` request Edit only after an edit that changes a shape.
 
 - [x] **[P2 — Watch end on Save and Cancel]** Tests assert the restore `callService` payloads for a successful Save, a conflicted Save and Cancel.
 
-- [ ] **[P2 — exit slot reachability]** With the action row gone, Cancel and Save live in the header; on a phone with 20 lights the header is off-screen once the list is scrolled, so unsaved work can only be saved after scrolling back up. Still undecided: a sticky panel header on narrow screens, or a compact Cancel/Save bar that appears when the header leaves the viewport. The old pinned-row measurements (`_syncFooterOverlay`) were deleted with the action row; they remain in git history before the View and Edit commits.
+- [ ] **[P2 — exit slot reachability]** Accept the compact sidebar on a physical iPhone in isolated Home Assistant. With Preview on lights off, scroll to light 20, drag its brightness bar, Undo, edit and Cancel, then edit and Save. Reload and verify that only light 20's shape persisted. Check the headings of four saved dashboard cards and record the device, viewport, Home Assistant version and tested build.
 
 - [ ] **[P3 — touch inspection]** On phones a row tap enters Edit mode, so a light cannot be inspected without leaving View mode. Accepted for now (2026-11-06). Revisit with a long-press that emphasises the curve and reveals the entity ID without entering Edit, once the modes are in real use or a phone user reports accidental Edit entries.
 
@@ -120,7 +120,7 @@ remain open.
 
 - [ ] **[P3 — graph clarity]** The scrubber line on the graph has no label. The "Room brightness" scrubber below the graph and every legend row already show the percentage, so a label is only worth adding with new wording (card copy avoids "Preview") and design sign-off. (#228)
 
-- [ ] **[P2 — UI structure]** Edit lights… and Delete group… now sit in the header's ⋮ menu. Evaluate whether Home Assistant-native row or expansion controls would make the remaining secondary actions easier to scan. Keep management, presets, and destructive actions visually secondary while preserving graph behavior, live preview, save/cancel guards, shape/dash accessibility, and keyboard editing. (#230)
+- [ ] **[P2 — UI structure]** Edit lights and Delete group now sit in the header's ⋮ menu. Evaluate whether Home Assistant-native row or expansion controls would make the remaining secondary actions easier to scan. Keep management, presets, and destructive actions visually secondary while preserving graph behavior, live preview, save/cancel guards, shape/dash accessibility, and keyboard editing. (#230)
 
 - [ ] **[P2 — correctness]** `LightenerLight.async_update_group_state` resolves a multi-candidate group level with `common_level.pop()`, which returns an arbitrary element of a set when the preferred level is incompatible. Reconciliation runs only while the group is on: a sole Late light that is off skips it, even though Late stays at zero through 40%. An on group can still have multiple compatible levels, including an off member alongside an on member with a flat response. Two members with overlapping positive flat regions leave a 65-level choice (pinned by `test_two_flat_members_leave_a_wide_intersection_resolved_by_pop`). Decide an explicit rule (lowest / nearest to `_prefered_brightness` / hold current) rather than inheriting CPython's set ordering.
 

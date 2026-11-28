@@ -23,6 +23,7 @@ import type { Hass, LightCurve } from './utils/types.js';
 import { CURVE_PRESETS } from './utils/presets.js';
 import { sampleCurveAt, toSvgX, toSvgY } from './utils/graph-math.js';
 import { UI } from './utils/strings.js';
+import { curvesToWsPayload } from './utils/data.js';
 import { editorDrafts, type Principal } from './utils/editor-draft.js';
 
 interface State {
@@ -777,8 +778,8 @@ describe('toolbar exit slot', () => {
     expect(items.map((item) => item.textContent?.trim())).toEqual([
       'Show me how',
       'Suggest shapes',
-      'Edit lights…',
-      'Delete group…',
+      'Edit lights',
+      'Delete group',
     ]);
     expect(card.renderRoot.querySelector('.coach-help, .manage-trigger')).toBeNull();
   });
@@ -869,7 +870,7 @@ describe('toolbar exit slot', () => {
     );
   });
 
-  it('Delete group… opens the existing confirmation', async () => {
+  it('Delete group opens the existing confirmation', async () => {
     const { card } = await mount();
     const items = await openMore(card);
     items.find((item) => item.classList.contains('delete-group-btn'))!.click();
@@ -880,16 +881,16 @@ describe('toolbar exit slot', () => {
     expect(toolbar(card).querySelector('.more-menu')).toBeNull();
   });
 
-  describe('New group… (set by the sidebar panel)', () => {
+  describe('New group (set by the sidebar panel)', () => {
     const labels = (items: HTMLButtonElement[]) => items.map((item) => item.textContent?.trim());
 
-    it('is absent by default and sits between Edit lights… and Delete group… when offered', async () => {
+    it('is absent by default and sits between Edit lights and Delete group when offered', async () => {
       const { card } = await mount();
       expect(labels(await openMore(card))).toEqual([
         'Show me how',
         'Suggest shapes',
-        'Edit lights…',
-        'Delete group…',
+        'Edit lights',
+        'Delete group',
       ]);
       card.remove();
 
@@ -899,9 +900,9 @@ describe('toolbar exit slot', () => {
       expect(labels(await openMore(offered))).toEqual([
         'Show me how',
         'Suggest shapes',
-        'Edit lights…',
-        'New group…',
-        'Delete group…',
+        'Edit lights',
+        'New group',
+        'Delete group',
       ]);
     });
 
@@ -927,7 +928,7 @@ describe('toolbar exit slot', () => {
       card.canCreateGroup = true;
       (card as unknown as { _groupDeleted: boolean })._groupDeleted = true;
       await card.updateComplete;
-      expect(labels(await openMore(card))).toEqual(['Show me how', 'New group…']);
+      expect(labels(await openMore(card))).toEqual(['Show me how', 'New group']);
     });
 
     it.each(['_membershipOpen', '_managingLights'])('is disabled while %s', async (flag) => {
@@ -1624,8 +1625,8 @@ describe('suggested shapes: adopting', () => {
       expect(items.map((item) => item.textContent?.trim())).toEqual([
         'Show me how',
         'Suggest shapes',
-        'Edit lights…',
-        'Delete group…',
+        'Edit lights',
+        'Delete group',
       ]);
       expect(items[1].disabled).toBe(false);
     }
@@ -1852,6 +1853,43 @@ describe('suggested shapes: adopting', () => {
     expect(notice(card)).toBeNull();
     expect(state._isDirty).toBe(false);
   });
+
+  it.each([
+    {
+      names: ['Ceiling Light'],
+      reason: 'Add at least two lights to get suggestions.',
+    },
+    {
+      names: ['Simulated Light 01', 'Simulated Light 02'],
+      reason: 'These lights all suggest the same shape.',
+    },
+    {
+      names: ['Ceiling Light', 'Reading Lamp'],
+      shapes: ['late_starter', 'early_starter'].map(
+        (preset) =>
+          curvesToWsPayload([
+            {
+              entityId: 'light.shape',
+              friendlyName: '',
+              color: '',
+              controlPoints: presetPoints(preset),
+            },
+          ])['light.shape'].brightness
+      ),
+      reason: 'Your shapes already match the suggestions.',
+    },
+  ])(
+    'Suggest shapes explains why it is disabled with $names',
+    async ({ names, shapes, reason }) => {
+      const { card } = await mountSuggestible({ suggest: false, names, shapes });
+      const item = await chooseSuggest(card);
+      expect(item.disabled).toBe(true);
+      const descriptionId = item.getAttribute('aria-describedby');
+      expect(descriptionId).toBeTruthy();
+      const description = card.renderRoot.querySelector(`#${descriptionId}`);
+      expect(description?.textContent?.trim()).toBe(reason);
+    }
+  );
 
   it('Show me how from a suggestion withdraws it without adopting or recording', async () => {
     const { card, state, hass, prior, answerKey } = await mountSuggestible();

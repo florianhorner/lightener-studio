@@ -23,6 +23,56 @@ declare global {
   }
 }
 const FIXTURE = '/js/playwright/fixtures/toolbar-containment.html';
+
+test('the dashboard bundle waits for the Home Assistant shell on an early import', async ({
+  page,
+}) => {
+  const earlyLoad = `${FIXTURE}?early-load=1`;
+  await page.route(`**${earlyLoad}`, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html>
+        <home-assistant></home-assistant>
+        <script type="module">
+          const whenDefined = customElements.whenDefined.bind(customElements);
+          customElements.whenDefined = (tag) => {
+            if (tag === 'home-assistant') document.body.dataset.waitingForShell = '';
+            return whenDefined(tag);
+          };
+          import('/custom_components/lightener_studio/frontend/lightener-curve-card.js')
+            .then(() => { document.body.dataset.cardImported = ''; });
+        </script>`,
+    })
+  );
+  await page.goto(earlyLoad);
+  await expect(page.locator('body[data-waiting-for-shell], body[data-card-imported]')).toHaveCount(
+    1
+  );
+  expect(await page.evaluate(() => customElements.get('lightener-curve-card') !== undefined)).toBe(
+    false
+  );
+
+  await page.evaluate(() => {
+    customElements.define('home-assistant', class extends HTMLElement {});
+  });
+  await expect(page.locator('body')).toHaveAttribute('data-card-imported', '');
+  expect(
+    await page.evaluate(() => typeof document.createElement('lightener-curve-card').setConfig)
+  ).toBe('function');
+});
+
+test('four dashboard cards identify their configured groups without repeating a custom heading', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${FIXTURE}?width=390&headings=1`);
+  const cards = page.locator('lightener-curve-card');
+  await expect(cards.locator('h2')).toHaveText(['Group 1', 'Group 2', 'Evening shapes', 'Group 4']);
+  await expect(cards.locator('.card-group-name')).toHaveText(['Group 3']);
+  await expect(page.locator('#card-2 .card-group-name')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
 /** Where Undo shows in Edit: under Room, or in the header of a card beside its lights. */
 const UNDO_PLACE = '.edit-row:not(.reserved), .header-undo:not([data-reserved])';
 // Synthetic HA framing: opaque 64px fixed/sticky chrome at z-index 4,

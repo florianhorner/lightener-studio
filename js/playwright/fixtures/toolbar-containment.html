@@ -119,7 +119,8 @@
       surface
         .querySelector('#toolbar button')
         .addEventListener('click', () => fixture.toolbarClicks++);
-      for (let index = 0; index < 2; index++) {
+      const groupCount = query.has('headings') ? 4 : 2;
+      for (let index = 0; index < groupCount; index++) {
         const group = `light.group_${index}`;
         let entities = Object.fromEntries(
           Array.from({ length: 20 }, (_, member) => [
@@ -141,7 +142,8 @@
         );
         const card = document.createElement('lightener-curve-card');
         card.id = `card-${index}`;
-        card.setConfig({ entity: group, title: `Group ${index + 1}` });
+        const title = query.has('headings') && index === 2 ? { title: 'Evening shapes' } : {};
+        card.setConfig({ entity: group, ...title });
         card.hass = {
           user: { is_admin: true },
           states: {

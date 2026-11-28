@@ -5,6 +5,7 @@ import { sampleCurveAt } from '../utils/graph-math.js';
 import type { LevelInputDetail } from './brightness-bar.js';
 import { safeDefine } from '../utils/safe-define.js';
 import { UI } from '../utils/strings.js';
+import { COMPACT_SHELL } from '../utils/breakpoint-styles.js';
 import './brightness-bar.js';
 import { previewToggleStyles, renderPreviewToggle } from './preview-toggle.js';
 
@@ -54,6 +55,32 @@ export class CurveScrubber extends LitElement {
     }
     .demonstrating brightness-bar {
       --edge-color: var(--primary-color, #03a9f4);
+    }
+    .room-caption {
+      display: none;
+    }
+    @container ${COMPACT_SHELL} {
+      .scrubber-panel {
+        gap: 4px;
+      }
+      .room-caption {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        color: var(--primary-text-color, #212121);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 18px;
+      }
+      .room-caption strong {
+        font-variant-numeric: tabular-nums;
+      }
+      brightness-bar {
+        --brightness-edge-height: 56px;
+        --brightness-edge-track: var(--secondary-text-color, #616161);
+        --brightness-edge-value-display: none;
+        --edge-color: var(--primary-text-color, #212121);
+      }
     }
     .scrubber-header {
       display: flex;
@@ -167,6 +194,9 @@ export class CurveScrubber extends LitElement {
           ? 'axis-aligned'
           : ''} ${this.previewActive ? 'watching' : ''}"
       >
+        <div class="room-caption" aria-hidden="true">
+          <span>${UI.scrubber.title}</span><strong>${shown}</strong>
+        </div>
         <brightness-bar
           appearance="edge"
           .label=${UI.scrubber.sliderAria}

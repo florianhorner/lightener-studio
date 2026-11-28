@@ -70,7 +70,7 @@ export async function closeMoreMenu(page: Page): Promise<void> {
 }
 
 /**
- * New group… is a ⋮ menu item for administrators in the sidebar panel. The
+ * New group is a ⋮ menu item for administrators in the sidebar panel. The
  * item exists only while ⋮ is open, so open the menu before asserting on it,
  * including before asserting that it is absent.
  */

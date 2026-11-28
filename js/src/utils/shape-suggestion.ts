@@ -167,21 +167,24 @@ export function guessShape(name: string, entityId: string): SuggestedShape {
   return shapeIn(named) ?? (POWER_STRIP.test(id) ? 'linear' : (shapeIn(id) ?? 'linear'));
 }
 
-/**
- * Same order and length as `curves`, each light with its own copy of its chip's points.
- * Null for fewer than two lights, fewer than two different shapes, or nothing to change.
- */
-export function suggestShapes(curves: readonly LightCurve[]): LightCurve[] | null {
-  if (curves.length < 2) return null;
+type ShapeSuggestion =
+  | { curves: LightCurve[]; unavailable: null }
+  | { curves: null; unavailable: 'needsLights' | 'sameShape' | 'alreadyMatches' };
+
+/** Same order as `curves`, with independent points for each light, or a reason to skip. */
+export function suggestShapes(curves: readonly LightCurve[]): ShapeSuggestion {
+  if (curves.length < 2) return { curves: null, unavailable: 'needsLights' };
   const ids = curves.map((curve) => guessShape(curve.friendlyName, curve.entityId));
-  if (new Set(ids).size < 2) return null;
+  if (new Set(ids).size < 2) return { curves: null, unavailable: 'sameShape' };
   const suggested = curves.map((curve, i) => ({
     ...curve,
     controlPoints: CURVE_PRESETS.find((preset) => preset.id === ids[i])!.controlPoints.map(
       (point) => ({ ...point })
     ),
   }));
-  return suggested.every((curve, i) => sameShape(curve, curves[i])) ? null : suggested;
+  if (suggested.every((curve, i) => sameShape(curve, curves[i])))
+    return { curves: null, unavailable: 'alreadyMatches' };
+  return { curves: suggested, unavailable: null };
 }
 
 /**

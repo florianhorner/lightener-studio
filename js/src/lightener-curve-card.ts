@@ -309,6 +309,16 @@ function createMockCurves(): LightCurve[] {
 
 const LIGHT_DOMAINS = ['light'];
 
+/** Skips the style invalidation when a measured value has not moved. */
+function setStyleIfChanged(el: HTMLElement, name: string, value: string): void {
+  if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value);
+}
+
+function configuredGroupName(hass: Hass | null, entityId?: string): string | undefined {
+  if (!entityId) return undefined;
+  return hass?.states?.[entityId]?.attributes.friendly_name?.trim() || entityId;
+}
+
 export class LightenerCurveCardEditor extends LitElement {
   @state() private _config: Record<string, unknown> = {};
   @state() private _hass: Hass | null = null;
@@ -446,7 +456,7 @@ export class LightenerCurveCardEditor extends LitElement {
           <input
             type="text"
             .value=${currentTitle}
-            placeholder="Brightness shapes"
+            placeholder=${configuredGroupName(this._hass, currentEntity) ?? UI.card.defaultTitle}
             @input=${this._onTitleChange}
           />
         </div>
@@ -468,7 +478,7 @@ export class LightenerCurveCard extends LitElement {
    * for this user. Set by the panel; never read from card YAML.
    */
   @property({ attribute: false }) suggestOnFirstOpen = false;
-  /** Offers New group… in ⋮. Set by the sidebar panel (administrators only); dashboards never show New group…. */
+  /** Offers New group in ⋮. The sidebar panel enables it for administrators. */
   @property({ attribute: false }) canCreateGroup = false;
   /** Why Show me how did not start; display only, the draft stays as it is. */
   @state() private _canvasHelpNotice: string | null = null;
@@ -1950,7 +1960,7 @@ export class LightenerCurveCard extends LitElement {
   /** Draws suggested shapes when the names give some; changes nothing else. */
   private _showSuggestion(): boolean {
     if (this.editMode || !this._canGuardedSave || this._recoverableDrafts.length > 0) return false;
-    const curves = suggestShapes(this._curves);
+    const { curves } = suggestShapes(this._curves);
     if (!curves) return false;
     this._coach.dismiss();
     this._clearCanvasHelpNotice();
@@ -2049,15 +2059,14 @@ export class LightenerCurveCard extends LitElement {
     this._refocusEditor();
   }
 
-  /** ⋮ Suggest shapes is offered: the editor can save and the names give a suggestion. */
-  private get _suggestionAvailable(): boolean {
-    return (
-      this._canGuardedSave &&
-      !this._load.loading &&
-      !this._suggested &&
-      this._recoverableDrafts.length === 0 &&
-      suggestShapes(this._curves) !== null
-    );
+  private get _suggestionDisabledReason(): string | null {
+    const copy = UI.suggestion.unavailable;
+    if (this._load.loading) return copy.loading;
+    if (!this._canGuardedSave) return copy.editing;
+    if (this._suggested) return copy.showing;
+    if (this._recoverableDrafts.length > 0) return copy.recovery;
+    const { unavailable } = suggestShapes(this._curves);
+    return unavailable ? copy[unavailable] : null;
   }
 
   /** ⋮ Suggest shapes. A draft or Preview on lights gets a notice and stays as it is. */
@@ -2712,10 +2721,9 @@ export class LightenerCurveCard extends LitElement {
   }
 
   /**
-   * In the sidebar a long list beside the graph runs to the bottom of the
-   * screen. Measured from the top of the scrolled page, not the screen, so
-   * scrolling never changes it; the panel's bottom padding stays clear so the
-   * page itself never scrolls because of the list.
+   * The sidebar list fills the space below its controls on phones or beside
+   * the graph on wide screens. Use the unscrolled top so scrolling never
+   * changes the height budget.
    */
   private _syncRailFill(): void {
     const workspace = this.renderRoot.querySelector<HTMLElement>('.workspace');
@@ -2725,10 +2733,26 @@ export class LightenerCurveCard extends LitElement {
       workspace.style.removeProperty('--lightener-rail-fill');
       return;
     }
-    let top = workspace.getBoundingClientRect().top;
-    for (let node: Node | null = workspace.parentNode; node; ) {
+    const fitLegend =
+      getComputedStyle(workspace).getPropertyValue('--lightener-fit-legend-to-viewport').trim() ===
+      '1';
+    const legend = fitLegend ? workspace.querySelector('curve-legend') : null;
+    const start = legend ?? workspace;
+    let top = start.getBoundingClientRect().top;
+    for (let node: Node | null = start.parentNode; node; ) {
       if (node instanceof Element) top += node.scrollTop;
       node = node.parentNode ?? (node instanceof ShadowRoot ? node.host : null);
+    }
+    if (legend) {
+      const root = this.getRootNode();
+      const padding =
+        root instanceof ShadowRoot ? parseFloat(getComputedStyle(root.host).paddingBottom) : 0;
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      legend.fitListToViewport(viewportHeight - top - padding);
+      // Written after every read above. Pinch zoom changes the visible viewport
+      // without changing CSS viewport units, so the stylesheet sizes the graph from this.
+      setStyleIfChanged(workspace, '--lightener-viewport-height', `${viewportHeight}px`);
+      return;
     }
     const gap = parseFloat(getComputedStyle(this).getPropertyValue('--lightener-rail-bottom-gap'));
     const fill = Math.floor(window.innerHeight - top - (Number.isFinite(gap) ? gap : 28));
@@ -2747,6 +2771,9 @@ export class LightenerCurveCard extends LitElement {
       this._scheduleLayoutSync();
     });
     const nodes = [...this.renderRoot.querySelectorAll('.card, .main-stack, .control-dock')];
+    const shell = this.toolbarHost?.closest('.shell');
+    // A sidebar notice can shift the card without resizing its controls.
+    if (shell) nodes.push(shell);
     if (
       nodes.length === this._layoutNodes.length &&
       nodes.every((node, i) => node === this._layoutNodes[i])
@@ -4792,10 +4819,12 @@ export class LightenerCurveCard extends LitElement {
     this.renderRoot.querySelector('curve-legend')?.startDeleteGroup();
   }
 
-  /** ⋮, last in the header: Show me how, Suggest shapes, Edit lights…, New group… (sidebar panel administrators) and Delete group…. */
+  /** Editor help and group management, in the last control in the header. */
   private _renderMoreMenu() {
     const open = this._moreOpen;
     const manage = this._isAdmin && !this._groupDeleted;
+    const suggestionReason = open && manage ? this._suggestionDisabledReason : null;
+    const reasonId = suggestionReason ? 'suggest-shapes-reason' : undefined;
     return html`<div class="more-anchor" @keydown=${this._onMoreKeyDown}>
       <button
         type="button"
@@ -4833,20 +4862,24 @@ export class LightenerCurveCard extends LitElement {
             </button>
             ${manage
               ? html`<button
-                  type="button"
-                  class="more-item suggest-shapes"
-                  ?disabled=${!this._suggestionAvailable}
-                  @click=${() =>
-                    this._chooseMore(() => {
-                      this._runSuggest();
-                      // Keep focus on ⋮ so Escape still reaches this card.
-                      void this.updateComplete.then(() =>
-                        this._focusMoreButton({ preventScroll: true })
-                      );
-                    })}
-                >
-                  ${UI.suggestion.open}
-                </button>`
+                    type="button"
+                    class="more-item suggest-shapes"
+                    ?disabled=${reasonId !== undefined}
+                    aria-describedby=${reasonId ?? nothing}
+                    @click=${() =>
+                      this._chooseMore(() => {
+                        this._runSuggest();
+                        // Keep focus on ⋮ so Escape still reaches this card.
+                        void this.updateComplete.then(() =>
+                          this._focusMoreButton({ preventScroll: true })
+                        );
+                      })}
+                  >
+                    ${UI.suggestion.open}
+                  </button>
+                  ${reasonId
+                    ? html`<p class="more-item-reason" id=${reasonId}>${suggestionReason}</p>`
+                    : nothing}`
               : nothing}
             ${manage
               ? html`<button
@@ -5035,8 +5068,18 @@ export class LightenerCurveCard extends LitElement {
     const chips = this._renderShapeChips();
     const undo = this._editLayout && (chips !== nothing || this._undoStack.length > 0);
     const empty = chips === nothing && !undo;
+    const prompt =
+      this._hostedToolbar &&
+      this._canEditCurves &&
+      !this._selectedCurve &&
+      !this._invitation.curve &&
+      !this._invitationEditHint &&
+      this._coach.phase === 'inactive';
     return html`<div class="edit-row ${empty ? 'reserved' : ''}" tabindex="-1">
-      ${chips}${undo ? this._renderUndo() : nothing}
+      ${chips}${prompt
+        ? html`<span class="shape-prompt">${UI.presets.selectionPrompt}</span>`
+        : nothing}
+      ${undo ? this._renderUndo() : nothing}
     </div>`;
   }
 
@@ -5133,6 +5176,17 @@ export class LightenerCurveCard extends LitElement {
     </div>`;
   }
 
+  private _renderCardHeading() {
+    const groupName = configuredGroupName(this._hass, this._entityId);
+    const customTitle = typeof this._config.title === 'string' ? this._config.title.trim() : '';
+    return html`<div class="card-heading">
+      <h2>${customTitle || groupName || UI.card.defaultTitle}</h2>
+      ${customTitle && groupName && customTitle !== groupName
+        ? html`<div class="card-group-name">${groupName}</div>`
+        : nothing}
+    </div>`;
+  }
+
   render() {
     const graphCurves = this._graphCurves;
     return html`
@@ -5152,10 +5206,7 @@ export class LightenerCurveCard extends LitElement {
         >
         ${this._hostedToolbar
           ? nothing
-          : html`<div class="header">
-              <h2>${(this._config.title as string) ?? 'Brightness shapes'}</h2>
-              ${this._renderToolbar()}
-            </div>`}
+          : html`<div class="header">${this._renderCardHeading()} ${this._renderToolbar()}</div>`}
 
         <div class="workspace">
           <div class="editor-column">

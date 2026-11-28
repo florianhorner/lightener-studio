@@ -1324,7 +1324,11 @@ class LightenerEditorPanel extends HTMLElement {
         <style>
           :host {
             display: block;
-            padding: 18px 20px 28px;
+            --lightener-panel-safe-bottom: max(
+              env(safe-area-inset-bottom, 0px),
+              var(--safe-area-inset-bottom, 0px)
+            );
+            padding: 18px 20px calc(28px + var(--lightener-panel-safe-bottom));
             /* A long list beside the graph stops this far above the screen's
                bottom edge: the padding below, so the page never scrolls. */
             --lightener-rail-bottom-gap: 28px;
@@ -1498,7 +1502,7 @@ class LightenerEditorPanel extends HTMLElement {
           }
           @media (max-width: 500px) {
             :host {
-              padding: 8px;
+              padding: 8px 8px calc(8px + var(--lightener-panel-safe-bottom));
             }
             .panel-intro.ready,
             #status-msg.routine-ready-hint {
@@ -1542,8 +1546,8 @@ class LightenerEditorPanel extends HTMLElement {
           .brand-mark {
             display: block;
             flex: none;
+            width: 42px;
             height: 34px;
-            aspect-ratio: 380 / 310;
             --mark-guide-start: rgb(15 23 42 / 0.22);
             --mark-guide-end: rgb(8 145 178 / 0.36);
             --mark-low: #2563eb;
@@ -1751,6 +1755,53 @@ class LightenerEditorPanel extends HTMLElement {
             .group-switcher,
             .menu-item {
               min-height: 44px;
+            }
+          }
+          @container lightener-shell (max-width: 500px) {
+            .panel-toolbar {
+              position: relative;
+              flex-wrap: nowrap;
+              gap: 4px;
+              margin-bottom: 8px;
+            }
+            #sidebar-menu-button {
+              --ha-icon-button-size: 44px;
+              min-width: 44px;
+              min-height: 44px;
+              margin-inline: -4px 0;
+            }
+            .brand-mark {
+              width: 27px;
+              height: 22px;
+            }
+            .switcher {
+              position: static;
+              order: 0;
+              flex: 1 1 0;
+              min-width: 44px;
+            }
+            .group-switcher {
+              width: 100%;
+              padding-inline: 2px;
+              font-size: 18px;
+              line-height: 22px;
+            }
+            .switcher-chevron {
+              width: 14px;
+              height: 14px;
+            }
+            .group-menu {
+              inset-inline: 8px;
+              min-width: 0;
+              max-width: none;
+            }
+            .menu-label {
+              white-space: normal;
+              overflow-wrap: anywhere;
+            }
+            #toolbar-host {
+              order: 0;
+              margin-left: 0;
             }
           }
           #status-msg:not(:empty):not(.routine-ready-hint) {

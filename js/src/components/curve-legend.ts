@@ -5,7 +5,7 @@ import type { LevelInputDetail } from './brightness-bar.js';
 import './brightness-bar.js';
 import type { LightCurve, LightLevelIntent, LightLevelInput } from '../utils/types.js';
 import { LEGEND_SHAPES, sampleCurveAt } from '../utils/graph-math.js';
-import { MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
+import { COMPACT_SHELL, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
 import { safeDefine } from '../utils/safe-define.js';
 import { UI } from '../utils/strings.js';
 import { WATCH_FLICKER_MS, WATCH_WAKE_STAGGER_MS } from '../utils/motion.js';
@@ -15,6 +15,23 @@ const LARGE_GROUP_THRESHOLD = 20;
 export const OPEN_LIST_LIMIT = 8;
 /** The fade that tells a scrolling list it continues below. */
 const MORE_BELOW_FADE_PX = 28;
+/** 44px header targets, for a phone viewport and a compact sidebar on a wider screen. */
+const phoneRowTargets = css`
+  .all-lights,
+  .legend-header {
+    min-height: 44px;
+  }
+`;
+/** Updates that move values or highlights inside the rows, never their number or height. */
+const FADE_NEUTRAL_UPDATES: ReadonlySet<PropertyKey> = new Set([
+  'scrubberPosition',
+  'editingPosition',
+  'hoveredCurveId',
+  'watchAck',
+  '_flickering',
+  '_wake',
+  '_flickerKey',
+]);
 
 // Match white-space: nowrap without collapsing non-breaking spaces.
 function collapseNameWhitespace(line: string): string {
@@ -31,7 +48,7 @@ export class CurveLegend extends LitElement {
   @property({ type: Boolean }) readOnly = true;
   @property({ type: String }) contextKey = '';
   @property({ attribute: false }) editingCurves: LightCurve[] | null = null;
-  /** Whether Delete group… may run; the card's ⋮ menu opens the confirmation. */
+  /** Whether Delete group may run; the card's ⋮ menu opens the confirmation. */
   @property({ type: Boolean }) canManage = false;
   @property({ type: Boolean }) managing = false;
   /** Edit mode: All lights leads the list. */
@@ -137,10 +154,7 @@ export class CurveLegend extends LitElement {
       }
     }
     @media ${MOBILE_MEDIA} {
-      .all-lights,
-      .legend-header {
-        min-height: 44px;
-      }
+      ${phoneRowTargets}
     }
     .legend-label {
       font-size: 12px;
@@ -166,15 +180,28 @@ export class CurveLegend extends LitElement {
       align-content: start;
       column-gap: 24px;
       overflow: auto;
+      /* Keyboard focus stays clear of the fade when rows are clipped. */
+      scroll-padding-bottom: ${MORE_BELOW_FADE_PX}px;
     }
     .legend.capped {
       max-height: var(--curve-legend-max-height, none);
-      /* Keyboard focus never lands under the fade. */
-      scroll-padding-bottom: ${MORE_BELOW_FADE_PX}px;
+    }
+    @container ${COMPACT_SHELL} {
+      ${phoneRowTargets}
+      .legend-header {
+        padding-bottom: 0;
+      }
+      .legend,
+      .legend.capped {
+        max-height: var(--lightener-compact-list-height, none);
+      }
+      .legend[data-viewport-scroll] {
+        overscroll-behavior-y: contain;
+      }
     }
     /* Rows continue below: the last visible one fades out instead of ending
        on a clean line that reads as the end of the list. */
-    .legend.capped.more-below {
+    .legend.more-below {
       mask-image: linear-gradient(
         to bottom,
         #000 calc(100% - ${MORE_BELOW_FADE_PX}px),
@@ -548,7 +575,9 @@ export class CurveLegend extends LitElement {
   protected updated(changed: Map<PropertyKey, unknown>): void {
     super.updated(changed);
     this._observeList();
-    this._syncMoreBelow();
+    // Scrubbing, hover and Watch feedback re-render on every move without
+    // changing the rows, so they skip the layout read the fade needs.
+    if ([...changed.keys()].some((key) => !FADE_NEUTRAL_UPDATES.has(key))) this._syncMoreBelow();
     const focusTarget = this._pendingManageFocus;
     this._pendingManageFocus = null;
     if (focusTarget) {
@@ -575,6 +604,25 @@ export class CurveLegend extends LitElement {
   private _listObserver: ResizeObserver | null = null;
   private _observedList: HTMLElement | null = null;
 
+  /** Fit the compact sidebar to its viewport once its list header is laid out. */
+  fitListToViewport(availableHeight: number): void {
+    const list = this._observedList;
+    if (!list) return;
+    // Every read before any write, so one fit costs one layout.
+    const listTop = list.getBoundingClientRect().top - this.getBoundingClientRect().top;
+    const height = Math.floor(availableHeight - listTop);
+    const rowHeight = list.firstElementChild?.getBoundingClientRect().height ?? 0;
+    const contentHeight = list.scrollHeight;
+    // Give the page back its normal scroll when even one whole light won't fit.
+    const fits = rowHeight > 0 && height >= Math.ceil(rowHeight);
+    const value = fits ? `${height}px` : '';
+    if (this.style.getPropertyValue('--lightener-compact-list-height') !== value) {
+      if (fits) this.style.setProperty('--lightener-compact-list-height', value);
+      else this.style.removeProperty('--lightener-compact-list-height');
+    }
+    list.toggleAttribute('data-viewport-scroll', fits && contentHeight > height);
+  }
+
   /** The list's own height changes with the layout, not only with its rows. */
   private _observeList(): void {
     const list = this.renderRoot.querySelector<HTMLElement>('.legend');
@@ -590,9 +638,7 @@ export class CurveLegend extends LitElement {
   private _syncMoreBelow = (): void => {
     const list = this._observedList;
     if (!list) return;
-    const more =
-      list.classList.contains('capped') &&
-      list.scrollTop + list.clientHeight < list.scrollHeight - 1;
+    const more = list.scrollTop + list.clientHeight < list.scrollHeight - 1;
     list.classList.toggle('more-below', more);
   };
 
@@ -824,7 +870,7 @@ export class CurveLegend extends LitElement {
     ].join('; ');
   }
 
-  /** Membership progress and the Delete group… confirmation, above the list. */
+  /** Membership progress and the Delete group confirmation, above the list. */
   private _renderManage() {
     return html`
       ${this.managing
@@ -859,12 +905,12 @@ export class CurveLegend extends LitElement {
     `;
   }
 
-  /** True while the Delete group… confirmation is open. */
+  /** True while the Delete group confirmation is open. */
   get confirmingDelete(): boolean {
     return this._confirmingDeleteGroup;
   }
 
-  /** Delete group… from the card's ⋮ menu: the existing confirmation, focused on Cancel. */
+  /** Delete group from the card's ⋮ menu: the existing confirmation, focused on Cancel. */
   public startDeleteGroup(): void {
     this._startDeleteGroup();
   }

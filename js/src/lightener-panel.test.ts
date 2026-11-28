@@ -101,7 +101,7 @@ function selectedGroup(panel: HTMLElement): string | null {
   );
 }
 
-/** New group… lives in the card's ⋮ menu; the switcher menu lists groups only. */
+/** New group lives in the card's ⋮ menu; the switcher menu lists groups only. */
 function switcherOffersNewGroup(panel: HTMLElement): boolean {
   const menu = groupMenu(panel);
   return (
@@ -1484,7 +1484,7 @@ describe('lightener-editor-panel', () => {
     expect(groupMenu(panel).hidden).toBe(false);
 
     // Edit lights opening closes an open menu and gates the whole switcher
-    // and the card's New group… event.
+    // and the card's New group event.
     panel._card.emitMembershipState(true);
     expect(switcher.disabled).toBe(true);
     expect(groupMenu(panel).hidden).toBe(true);
@@ -1705,7 +1705,7 @@ describe('lightener-editor-panel', () => {
       expect(groupSwitcher(panel).textContent).toContain(long);
 
       expect(groupLabels(panel)).toEqual([long, 'Beta']);
-      // No separator and no New group… item: that action moved into the card's ⋮ menu.
+      // No separator and no New group item: that action moved into the card's ⋮ menu.
       const menu = groupMenu(panel);
       expect(switcherOffersNewGroup(panel)).toBe(false);
       expect(menu.lastElementChild!.getAttribute('role')).toBe('menuitemradio');
@@ -1721,7 +1721,7 @@ describe('lightener-editor-panel', () => {
       expect(panel._card.config).toMatchObject({ entity: 'light.beta' });
       // Opening the requested group does not rewrite the URL.
       expect(window.location.search).toBe('?config_entry=entry-b&keepme=1');
-      // A scoped link never hides New group… from an administrator's ⋮ menu.
+      // A scoped link never hides New group from an administrator's ⋮ menu.
       expect(panel._card.canCreateGroup).toBe(true);
     });
 
@@ -1860,7 +1860,7 @@ describe('lightener-editor-panel', () => {
       );
     });
 
-    it('offers New group… in the card to admins only and never in the switcher', async () => {
+    it('offers New group in the card to admins only and never in the switcher', async () => {
       const admin = await mountGroups();
       expect(admin._card.canCreateGroup).toBe(true);
       expect(switcherOffersNewGroup(admin)).toBe(false);
@@ -1966,7 +1966,7 @@ describe('lightener-editor-panel', () => {
       expect(groupHeadline(member)).toBe('No groups yet');
       member.remove();
 
-      // An admin has no New group… in the switcher any more; the empty state's
+      // An admin has no New group in the switcher any more; the empty state's
       // Create group action is the way to the native flow.
       const admin = await mountGroups({}, []);
       expect(groupSwitcher(admin).disabled).toBe(true);
@@ -2138,7 +2138,7 @@ describe('lightener-editor-panel', () => {
       };
     }
 
-    it('the card\'s "New group…" ⋮ item navigates to the native Add Lightener flow', async () => {
+    it('the card\'s "New group" ⋮ item navigates to the native Add Lightener flow', async () => {
       const panel = await mountPanel(
         makePanelHass({
           callWS: vi.fn().mockResolvedValue({ entities: [{ entity_id: 'light.a', name: 'A' }] }),
@@ -2382,7 +2382,7 @@ describe('lightener-editor-panel', () => {
       expect(window.location.search).not.toContain('handoff');
     });
 
-    it('offers New group… only after the handoff token clears and a hass update arrives', async () => {
+    it('offers New group only after the handoff token clears and a hass update arrives', async () => {
       setSearch('?handoff=one-time-token');
       const hass = makePanelHass({
         callWS: vi.fn().mockImplementation((message: { type: string }) => {

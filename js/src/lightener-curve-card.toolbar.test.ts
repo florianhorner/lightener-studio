@@ -60,6 +60,44 @@ function dirty(editor: Editor) {
 }
 
 describe('toolbar and rows under Room', () => {
+  it('identifies the configured dashboard group as its Home Assistant name becomes available', async () => {
+    const { card, hass } = await mount();
+    card.toolbarHost = null;
+    const heading = () => card.renderRoot.querySelector('.card-heading h2')?.textContent;
+    const groupLine = () => card.renderRoot.querySelector('.card-group-name')?.textContent;
+    await card.updateComplete;
+    expect(heading()).toBe('light.group');
+    expect(groupLine()).toBeUndefined();
+
+    const setName = async (friendly_name: string) => {
+      card.hass = {
+        ...hass,
+        states: { 'light.group': { state: 'on', attributes: { friendly_name } } },
+      };
+      await card.updateComplete;
+    };
+    await setName('Living room');
+    expect(heading()).toBe('Living room');
+    await setName('Reading room');
+    expect(heading()).toBe('Reading room');
+    await setName(' ');
+    expect(heading()).toBe('light.group');
+    await setName('Living room');
+    card.setConfig({ entity: 'light.group', title: 'Evening shapes' });
+    await card.updateComplete;
+    expect(heading()).toBe('Evening shapes');
+    expect(groupLine()).toBe('Living room');
+
+    await setName('Reading room');
+    expect(groupLine()).toBe('Reading room');
+    card.setConfig({ entity: 'light.group', title: 'Reading room' });
+    await card.updateComplete;
+    expect(groupLine()).toBeUndefined();
+    card.setConfig({ type: 'custom:lightener-curve-card' });
+    await card.updateComplete;
+    expect(heading()).toBe('Brightness shapes');
+  });
+
   it('keeps the rows under Room in the card and the toolbar in the panel', async () => {
     const { card, host } = await mount();
     expect(host.hidden).toBe(false);
@@ -73,14 +111,17 @@ describe('toolbar and rows under Room', () => {
     expect(host.querySelector('.exit-slot')?.getAttribute('data-state')).toBe('view');
     // The panel supplies the title, so the card renders no header of its own.
     expect(card.renderRoot.querySelector('.header')).toBeNull();
-    // View: Room brightness and the chips' empty, reserved row; no chips, Undo or empty message line.
+    // View keeps the shape row's footprint. The compact sidebar gives it a prompt.
     const dock = card.renderRoot.querySelector('.editor-column .control-dock')!;
     expect([...dock.children].map((child) => child.classList[0])).toEqual([
       'room-surface',
       'edit-row',
     ]);
     expect(dock.querySelector('.edit-row')?.classList.contains('reserved')).toBe(true);
-    expect(dock.querySelector('.edit-row')?.children).toHaveLength(0);
+    expect(dock.querySelector('.edit-row .shape-prompt')?.textContent).toBe(
+      'Select a light to choose a shape'
+    );
+    expect(dock.querySelector('.shape-chip-bar')).toBeNull();
     expect(card.renderRoot.querySelector('.footer-slot, .editor-commands')).toBeNull();
     expect(card.renderRoot.querySelector('curve-footer')).toBeNull();
     expect(card.renderRoot.querySelector('curve-scrubber')?.showPreviewToggle).toBe(false);

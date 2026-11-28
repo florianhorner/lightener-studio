@@ -1,6 +1,24 @@
 import { css } from 'lit';
-import { MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
+import { COMPACT_SHELL, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
 import { previewToggleStyles } from '../components/preview-toggle.js';
+
+/** 44px commands, shared by a phone viewport and a compact sidebar on a wider screen. */
+const phoneCommandTargets = css`
+  .exit-button,
+  .more-button {
+    min-height: 44px;
+  }
+  .more-button {
+    width: 44px;
+    height: 44px;
+  }
+  .edit-button {
+    width: 44px;
+  }
+  .edit-button .exit-label {
+    display: none;
+  }
+`;
 
 /**
  * The editor's header controls, the shape chips and the message line under
@@ -328,6 +346,13 @@ export const editorCommandStyles = css`
     opacity: 0.45;
     cursor: default;
   }
+  .more-item-reason {
+    max-inline-size: 192px;
+    margin: -4px 12px 8px;
+    color: var(--secondary-text-color, #616161);
+    font-size: 13px;
+    line-height: 1.3;
+  }
   .more-item.delete-group-btn {
     color: var(--error-color, #db4437);
   }
@@ -357,21 +382,27 @@ export const editorCommandStyles = css`
   /* Phones: 44px targets; the pencil may drop its word. The exit slot keeps its
      width, so entering Edit never reflows the header under a gesture. */
   @media ${MOBILE_MEDIA} {
-    .exit-button,
-    .more-button,
+    ${phoneCommandTargets}
     .editor-toolbar .preview-toggle-btn {
       min-height: 44px;
     }
-    .more-button {
-      width: 44px;
-      height: 44px;
-    }
     .edit-button {
-      width: 44px;
       padding: 0;
     }
-    .edit-button .exit-label {
-      display: none;
+  }
+  /* The compact sidebar keeps the group switcher and commands on one line. */
+  @container ${COMPACT_SHELL} {
+    .editor-toolbar,
+    .exit-slot {
+      gap: 4px;
+    }
+    .exit-slot:not([data-state='empty']) {
+      min-width: 120px;
+    }
+    ${phoneCommandTargets}
+    .exit-button {
+      min-width: 44px;
+      padding-inline: 8px;
     }
   }
 `;
