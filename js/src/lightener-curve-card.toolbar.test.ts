@@ -138,6 +138,8 @@ describe('toolbar and rows under Room', () => {
     await footer.updateComplete;
     expect(footer.variant).toBe('undo');
     expect([...footer.renderRoot.querySelectorAll('button')]).toHaveLength(1);
+    // The prompt only fills an otherwise empty row.
+    expect(dock.querySelector('.edit-row .shape-prompt')).toBeNull();
     expect(host.querySelector('.header-undo')?.hasAttribute('data-reserved')).toBe(false);
   });
 

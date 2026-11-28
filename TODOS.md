@@ -98,7 +98,7 @@ remain open.
 
 - [x] **[P2 — Watch end on Save and Cancel]** Tests assert the restore `callService` payloads for a successful Save, a conflicted Save and Cancel.
 
-- [ ] **[P2 — exit slot reachability]** Accept the compact sidebar on a physical iPhone in isolated Home Assistant. With Preview on lights off, scroll to light 20, drag its brightness bar, Undo, edit and Cancel, then edit and Save. Reload and verify that only light 20's shape persisted. Check the headings of four saved dashboard cards and record the device, viewport, Home Assistant version and tested build.
+- [ ] **[P2 — exit slot reachability]** At phone width the list fits the visible height, so Cancel and Save stay on screen. Where not one whole light row fits (a phone in landscape, large text), the page scrolls and the header can leave the screen; a sticky header or a compact Cancel/Save bar is still undecided. Accept the compact sidebar on a physical iPhone in isolated Home Assistant. With Preview on lights off, scroll to light 20, drag its brightness bar, Undo, edit and Cancel, then edit and Save. Reload and verify that only light 20's shape persisted. Check the headings of four saved dashboard cards and record the device, viewport, Home Assistant version and tested build.
 
 - [ ] **[P3 — touch inspection]** On phones a row tap enters Edit mode, so a light cannot be inspected without leaving View mode. Accepted for now (2026-11-06). Revisit with a long-press that emphasises the curve and reveals the entity ID without entering Edit, once the modes are in real use or a phone user reports accidental Edit entries.
 

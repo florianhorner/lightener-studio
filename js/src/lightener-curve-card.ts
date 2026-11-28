@@ -5077,6 +5077,7 @@ export class LightenerCurveCard extends LitElement {
     const undo = this._editLayout && (chips !== nothing || this._undoStack.length > 0);
     const empty = chips === nothing && !undo;
     const prompt =
+      empty &&
       this._hostedToolbar &&
       this._canEditCurves &&
       this._curves.length > 0 &&
