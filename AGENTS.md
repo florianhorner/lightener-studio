@@ -37,7 +37,8 @@
   viewport space and working controls, not just isolated presentation layouts.
   Preserve the stacked layout below 1000px of card width (graph, Room
   brightness, then the shape chips and Undo row, kept empty in View for
-  administrators (while suggested shapes show, their line takes that row's
+  administrators except for the select-a-light prompt at 500px of sidebar
+  width and below (while suggested shapes show, their line takes that row's
   place), and one message line under Room, above the light list) and
   the two lanes from 1000px (graph and Room left, one column of lights right)
   unless a layout change is explicitly requested. From 640px of panel header
