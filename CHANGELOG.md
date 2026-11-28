@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- **Suggest shapes** says why it is unavailable in a line under the menu item: fewer than two lights, lights that all suggest the same shape, shapes that already match, shapes still loading, editing unavailable, a suggestion already showing or a draft offered for recovery (`lightener-curve-card.modes.test.ts`: "Suggest shapes explains why it is disabled").
+- **Suggest shapes** says why it is unavailable in a line under the menu item: fewer than two lights, lights that all suggest the same shape, shapes that already match, shapes still loading, editing unavailable, a suggestion already showing or a draft offered for recovery (`lightener-curve-card.modes.test.ts`: "Suggest shapes explains why it is disabled" pins the first three).
 
 ### Changed
 
@@ -19,7 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
-- The card bundle waits for Home Assistant's `home-assistant` element to be defined before it registers its own elements, so a custom-element registry swap during Home Assistant's startup cannot leave the card undefined (`toolbar-containment.spec.ts`).
+- The card bundle waits for Home Assistant's `home-assistant` element to be defined before it registers its own elements, so it registers after Home Assistant's startup code has run (`toolbar-containment.spec.ts`: "the dashboard bundle waits for the Home Assistant shell on an early import").
 
 ## [2.18.0] - 2026-11-17
 
