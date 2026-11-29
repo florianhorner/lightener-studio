@@ -1368,8 +1368,9 @@ function t(t,e,i,s){var r,n=arguments.length,o=n<3?e:null===s?s=Object.getOwnPro
     .exit-slot {
       gap: 4px;
     }
+    /* Room for Cancel and Save in wider fallback fonts too, so Edit never narrows the switcher. */
     .exit-slot:not([data-state='empty']) {
-      min-width: 120px;
+      min-width: 128px;
     }
     ${Ri}
     .exit-button {

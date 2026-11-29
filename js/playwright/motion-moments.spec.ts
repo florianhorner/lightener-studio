@@ -718,7 +718,8 @@ test.describe('joy moments: draw-in (real browser, shipped bundle)', () => {
       .poll(() =>
         page.locator('curve-graph').evaluate((graph) => {
           const rect = graph.getBoundingClientRect();
-          return rect.top >= 0 && rect.bottom <= innerHeight;
+          // Scroll offsets snap to whole pixels; the graph may start a fraction above the top.
+          return rect.top > -1 && rect.bottom <= innerHeight;
         })
       )
       .toBe(true);
