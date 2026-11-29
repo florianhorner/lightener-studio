@@ -22,11 +22,13 @@ const phoneRowTargets = css`
     min-height: 44px;
   }
 `;
-/** Updates that move values or highlights inside the rows, never their number or height. */
+/**
+ * Updates that move values or highlights inside the rows, never their number or height.
+ * Hover is not here: it rewrites the list's class attribute, which drops the fade.
+ */
 const FADE_NEUTRAL_UPDATES: ReadonlySet<PropertyKey> = new Set([
   'scrubberPosition',
   'editingPosition',
-  'hoveredCurveId',
   'watchAck',
   '_flickering',
   '_wake',
@@ -575,7 +577,7 @@ export class CurveLegend extends LitElement {
   protected updated(changed: Map<PropertyKey, unknown>): void {
     super.updated(changed);
     this._observeList();
-    // Scrubbing, hover and Watch feedback re-render on every move without
+    // Scrubbing and Watch feedback re-render on every move without
     // changing the rows, so they skip the layout read the fade needs.
     if ([...changed.keys()].some((key) => !FADE_NEUTRAL_UPDATES.has(key))) this._syncMoreBelow();
     const focusTarget = this._pendingManageFocus;

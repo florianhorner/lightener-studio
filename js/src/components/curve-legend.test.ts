@@ -105,6 +105,13 @@ describe('curve-legend', () => {
     scrollTop = 0;
     list.dispatchEvent(new Event('scroll'));
     expect(list.classList.contains('more-below')).toBe(true);
+    // Hover rewrites the list's class attribute; the fade survives entering and leaving a row.
+    el.hoveredCurveId = curves[0].entityId;
+    await el.updateComplete;
+    expect(list.classList.contains('more-below')).toBe(true);
+    el.hoveredCurveId = null;
+    await el.updateComplete;
+    expect(list.classList.contains('more-below')).toBe(true);
     expect(CurveLegendClass.styles.cssText).toMatch(/\.legend\.more-below\s*\{[^}]*mask-image/);
     expect(CurveLegendClass.styles.cssText).toMatch(
       /\.legend\s*\{[^}]*scroll-padding-bottom:\s*28px/
