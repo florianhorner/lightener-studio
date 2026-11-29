@@ -423,6 +423,36 @@ test('the wide sidebar list leaves room for the safe area', async ({ page }) => 
     .toBeLessThanOrEqual(900);
 });
 
+test('the panel keeps the safe area between phone and desktop widths', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 900 });
+  await ready(page, 'count=4');
+  const panel = page.locator('lightener-editor-panel');
+  await panel.evaluate((element: HTMLElement) =>
+    element.style.setProperty('--safe-area-inset-bottom', '21px')
+  );
+  await expect
+    .poll(() => panel.evaluate((element) => getComputedStyle(element).paddingBottom))
+    .toBe('43px');
+});
+
+test('pinch zoom leaves the compact graph and list sizes alone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 667 });
+  await ready(page, 'count=12&narrow=1');
+  const list = page.locator('curve-legend .legend');
+  await expect(list).toHaveAttribute('data-viewport-scroll', '');
+  const before = await graphBox(page);
+  await page.evaluate(() => {
+    const vv = window.visualViewport!;
+    const height = vv.height;
+    Object.defineProperty(vv, 'scale', { configurable: true, get: () => 2 });
+    Object.defineProperty(vv, 'height', { configurable: true, get: () => height / 2 });
+    vv.dispatchEvent(new Event('resize'));
+  });
+  await page.waitForTimeout(100);
+  expect((await graphBox(page)).height).toBe(before.height);
+  await expect(list).toHaveAttribute('data-viewport-scroll', '');
+});
+
 test.describe('opens in View', () => {
   test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
 

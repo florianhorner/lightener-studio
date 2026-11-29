@@ -1051,7 +1051,7 @@ class LightenerEditorPanel extends HTMLElement {
 
     // The first open of an untouched group shows suggested shapes, until this user answers them in this browser.
     this._card.suggestOnFirstOpen = true;
-    // New group… in ⋮ follows administrator status and the setup-link handoff.
+    // New group in ⋮ follows administrator status and the setup-link handoff.
     this._card.canCreateGroup = this._canCreateGroup();
     this._attachCardListeners(this._card);
     this._card.draftSurface = "sidebar";
@@ -1489,7 +1489,7 @@ class LightenerEditorPanel extends HTMLElement {
           }
           @media (max-width: 900px) {
             :host {
-              padding: 14px 14px 22px;
+              padding: 14px 14px calc(22px + var(--lightener-panel-safe-bottom));
             }
             .empty-state {
               padding: 14px;

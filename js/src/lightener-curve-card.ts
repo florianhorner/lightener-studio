@@ -2748,14 +2748,16 @@ export class LightenerCurveCard extends LitElement {
     const hostPadding =
       root instanceof ShadowRoot ? parseFloat(getComputedStyle(root.host).paddingBottom) : NaN;
     if (legend) {
-      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      // Pinch zoom shrinks the visible height by its scale; the on-screen keyboard does not.
+      const vv = window.visualViewport;
+      const viewportHeight = vv ? vv.height * vv.scale : window.innerHeight;
       // Messages below the list (a failed Delete group, Edit lights results) stay on screen.
       const trailing = Math.max(
         0,
         this.getBoundingClientRect().bottom - legend.getBoundingClientRect().bottom
       );
       legend.fitListToViewport(viewportHeight - top - (hostPadding || 0) - trailing);
-      // Written after every read above. Pinch zoom changes the visible viewport
+      // Written after every read above. The on-screen keyboard changes the visible viewport
       // without changing CSS viewport units, so the stylesheet sizes the graph from this.
       setStyleIfChanged(workspace, '--lightener-viewport-height', `${viewportHeight}px`);
       return;
