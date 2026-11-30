@@ -118,16 +118,16 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await ready(page, 'sidebar=256');
     await expectHostedToolbar(page);
-    // The switcher lists groups only; New group… is an administrator's ⋮ item,
-    // directly before Delete group….
+    // The switcher lists groups only; New group is an administrator's ⋮ item,
+    // directly before Delete group.
     await openGroupMenu(page);
-    await expect(page.getByRole('menuitem', { name: 'New group…', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('menuitem', { name: 'New group', exact: true })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(page.locator(GROUP_MENU)).toBeHidden();
     await openMoreMenu(page);
     await expect(newGroupItem(page)).toBeVisible();
     await expect(newGroupItem(page).locator('xpath=following-sibling::*[1]')).toHaveText(
-      'Delete group…'
+      'Delete group'
     );
     await closeMoreMenu(page);
     // View offers Edit; Save appears only once there is a change.
@@ -336,7 +336,7 @@ test('wide/narrow transitions preserve one control set, view-only mode and setup
   await ready(page, 'sidebar=256&config_entry=room-entry');
   await expectHostedToolbar(page);
   // A scoped link picks the first group only: every group stays in the switcher
-  // and New group… stays in ⋮.
+  // and New group stays in ⋮.
   await openMoreMenu(page);
   await expect(newGroupItem(page)).toHaveCount(1);
   await closeMoreMenu(page);
@@ -788,7 +788,11 @@ test('Show me how sweeps Room without a competing grip nudge or horizontal scrol
 
 test.describe('emulated touch canvas help proof', () => {
   test.use({ hasTouch: true });
-  test('touch adoption stays local and Undo restores the prior clean shape', async ({ page }) => {
+  test('touch adoption stays local and Undo restores the prior clean shape', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Native touch drag emulation uses Chromium CDP.');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await ready(page);

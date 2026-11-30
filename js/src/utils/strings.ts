@@ -136,6 +136,15 @@ export const UI = {
     keepSaved: 'Keep saved shapes',
     /** ⋮ menu item. */
     open: 'Suggest shapes',
+    unavailable: {
+      needsLights: 'Add at least two lights to get suggestions.',
+      sameShape: 'These lights all suggest the same shape.',
+      alreadyMatches: 'Your shapes already match the suggestions.',
+      loading: 'The shapes are loading.',
+      editing: 'Editing is unavailable right now.',
+      showing: 'Suggested shapes are already showing.',
+      recovery: 'Recover or discard the offered draft first.',
+    },
     /** Why Suggest shapes did not show anything; nothing was changed. */
     draft:
       'Save or cancel your draft before asking for suggested shapes. Your edits are unchanged.',
@@ -201,6 +210,7 @@ export const UI = {
     title: 'Shapes',
     emptyTitle: 'Select a light.',
     emptyBody: 'Shapes apply to one light at a time.',
+    selectionPrompt: 'Select a light to choose a shape',
     forLight: (name: string) => `Shapes for ${name}`,
     explanation: 'Choose a shape, then adjust it on the graph.',
     trying: (name: string) => `Trying ${name}`,
@@ -242,7 +252,7 @@ export const UI = {
         ? 'No lights in this group'
         : `${count} ${count === 1 ? 'light' : 'lights'} in this group`,
     /** ⋮ menu item; opens the confirmation above the list. */
-    deleteGroup: 'Delete group…',
+    deleteGroup: 'Delete group',
     deleteError: 'Could not delete group.',
     deleteWrongGroup: 'This light is not a Lightener Studio group.',
     deleteMissingEntry: 'This group cannot be deleted here.',
@@ -258,21 +268,22 @@ export const UI = {
     edit: 'Edit',
     done: 'Done',
     more: 'More actions',
-    editLights: 'Edit lights…',
-    newGroup: 'New group…',
+    editLights: 'Edit lights',
+    newGroup: 'New group',
   },
   graph: {
     /** Visible y-axis label on the curve graph. */
     yAxisLabel: 'Per-light brightness',
   },
   card: {
+    defaultTitle: 'Brightness shapes',
     /** Accessible name for the side rail holding the lights and their shapes. */
     railAria: 'Room lights and shapes',
     /** Status shown while the room's brightness shapes load. */
     loading: 'Loading brightness shapes…',
   },
   membership: {
-    /** Dialog heading; the ⋮ menu's Edit lights… opens it. */
+    /** Dialog heading; opened by Edit lights in the ⋮ menu. */
     title: 'Edit lights',
     /** Sub-heading explaining the batch membership edit. */
     subtitle: 'Choose which lights this group controls. Existing shapes stay exactly as they are.',

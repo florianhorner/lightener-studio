@@ -19,6 +19,8 @@ export const VB_H = PAD_TOP + GRAPH_H + PAD_BOTTOM;
 export const DEFAULT_GRAPH_MAX_HEIGHT = 320;
 /** The editor's height cap. Labels keep their DEFAULT_GRAPH_MAX_HEIGHT size as the plot grows. */
 export const EDITOR_GRAPH_MAX_HEIGHT = 520;
+/** Share of the visible viewport height the compact sidebar gives the graph. */
+export const COMPACT_GRAPH_VIEWPORT_SHARE = 0.32;
 /** A widened graph stays at most this many times as wide as it is tall, so curves keep their slope. */
 export const GRAPH_MAX_ASPECT = 3;
 

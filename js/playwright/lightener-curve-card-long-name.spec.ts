@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
-import { VB_W, VB_H } from '../src/utils/graph-math';
+import {
+  COMPACT_GRAPH_VIEWPORT_SHARE,
+  EDITOR_GRAPH_MAX_HEIGHT,
+  VB_W,
+  VB_H,
+} from '../src/utils/graph-math';
 
 type LayoutReport = {
   mode: FixtureMode;
@@ -25,6 +30,7 @@ type LayoutReport = {
     graphRenderedHeight: number;
   };
   sidebarContracts: {
+    shellWidth: number | null;
     columnCount: number | null;
     dockPrecedesLights: boolean;
   };
@@ -451,6 +457,7 @@ test.describe('20-light long-name curve card layout', () => {
                 graphRenderedHeight,
               },
               sidebarContracts: {
+                shellWidth: panel?.shadowRoot?.querySelector('.shell')?.clientWidth ?? null,
                 columnCount: mode === 'sidebar' && width >= 1100 ? columnCount : null,
                 dockPrecedesLights,
               },
@@ -482,8 +489,14 @@ test.describe('20-light long-name curve card layout', () => {
         expect(report.graphContracts.pointAriaLabel).toContain('Arrow');
         expect(report.graphContracts.hitCircleRadius).toBe(width <= MOBILE_THRESHOLD ? '28' : '22');
         expect(report.graphContracts.selectedLegendItems).toBe(1);
-        expect(report.graphContracts.graphSvgMaxHeight).toBe('520px');
+        const shellWidth = report.sidebarContracts.shellWidth;
+        const graphCap =
+          shellWidth !== null && shellWidth <= MOBILE_THRESHOLD
+            ? HEIGHT * COMPACT_GRAPH_VIEWPORT_SHARE
+            : EDITOR_GRAPH_MAX_HEIGHT;
+        expect(report.graphContracts.graphSvgMaxHeight).toBe(`${graphCap}px`);
         expect(report.graphContracts.graphRenderedHeight).toBeGreaterThan(0);
+        expect(report.graphContracts.graphRenderedHeight).toBeLessThanOrEqual(graphCap);
         if (mode === 'sidebar' && width >= 1100) {
           expect(report.sidebarContracts.columnCount).toBe(1);
         }
@@ -527,7 +540,7 @@ test.describe('20-light sidebar command reachability', () => {
         const button = page.getByRole('button', { name, exact: true });
         await expect(button).toBeEnabled();
         await button.scrollIntoViewIfNeeded();
-        await expect(button).toBeInViewport();
+        await expect(button).toBeInViewport({ ratio: 1 });
       }
       const before = await page.locator('curve-graph').boundingBox();
       expect(before!.height).toBeLessThanOrEqual(520);
@@ -573,12 +586,13 @@ test('graph-height overrides keep the graph and scrubber cap aligned', async ({ 
   await page.evaluate(() => window.__LIGHTENER_CARD_READY__);
   await expectSettledLayout(page);
 
-  const measure = async (value: string) => {
+  const setOverride = async (value: string) => {
     await page.evaluate((value) => {
       window.__LIGHTENER_CARD_ELEMENT__!.style.setProperty('--curve-graph-max-height', value);
     }, value);
-    await expectSettledLayout(page);
-    return page.evaluate(() => {
+  };
+  const measure = () =>
+    page.evaluate(() => {
       const root = window.__LIGHTENER_CARD_ELEMENT__!.renderRoot;
       const graph = root.querySelector('curve-graph')!;
       const scrubber = root.querySelector('curve-scrubber')!;
@@ -598,21 +612,15 @@ test('graph-height overrides keep the graph and scrubber cap aligned', async ({ 
         aligned: Math.max(Math.abs(left - range.left), Math.abs(right - range.right)) <= 1,
       };
     });
-  };
 
-  const validOverride = await measure('240px');
-  expect(validOverride.graphMaxHeight).toBe('240px');
-  expect(validOverride.aligned).toBe(true);
+  await setOverride('240px');
+  await expect.poll(measure).toMatchObject({ graphMaxHeight: '240px', aligned: true });
 
-  const invalidOverride = await measure('not-a-size');
-  expect(invalidOverride.graphMaxHeight).toBe('520px');
-  expect(invalidOverride.aligned).toBe(true);
+  await setOverride('not-a-size');
+  await expect.poll(measure).toMatchObject({ graphMaxHeight: '520px', aligned: true });
 
-  await expect.poll(async () => (await measure('100%')).viewBoxWidth).toBe(356);
-  const percentageOverride = await measure('100%');
-  expect(percentageOverride.graphMaxHeight).toBe('100%');
-  expect(percentageOverride.viewBoxWidth).toBe(356);
-  expect(percentageOverride.aligned).toBe(true);
+  await setOverride('100%');
+  await expect.poll(measure).toEqual({ graphMaxHeight: '100%', viewBoxWidth: 356, aligned: true });
 });
 
 test.describe('20-light short-screen editing actions', () => {
@@ -1071,53 +1079,63 @@ test.describe('compact card geometry and guidance', () => {
       await page.evaluate(() => window.__LIGHTENER_CARD_READY__);
       await expectSettledLayout(page);
       for (const position of [80, 85, 86, 100]) {
-        const report = await page.evaluate(async (position) => {
-          const card = window.__LIGHTENER_CARD_ELEMENT__!;
-          const room = card.renderRoot.querySelector('curve-scrubber')!;
-          room.dispatchEvent(
-            new CustomEvent('scrubber-move', {
-              detail: { position },
-              bubbles: true,
-              composed: true,
-            })
-          );
-          await card.updateComplete;
-          await room.updateComplete;
-          const bar = room.shadowRoot!.querySelector('brightness-bar')! as HTMLElement & {
-            updateComplete: Promise<unknown>;
-          };
-          await bar.updateComplete;
-          // The tightest horizontal clip between the grip and the viewport.
-          const marker = bar.shadowRoot!.querySelector('.marker')!;
-          let clip = { left: 0, right: innerWidth };
-          let node: Element | null = marker.parentElement;
-          while (node) {
-            if (getComputedStyle(node).overflowX !== 'visible') {
-              const rect = node.getBoundingClientRect();
-              clip = {
-                left: Math.max(clip.left, rect.left),
-                right: Math.min(clip.right, rect.right),
-              };
+        const report = await page.evaluate(
+          async ({ position, mode }) => {
+            const card = window.__LIGHTENER_CARD_ELEMENT__!;
+            const room = card.renderRoot.querySelector('curve-scrubber')!;
+            room.dispatchEvent(
+              new CustomEvent('scrubber-move', {
+                detail: { position },
+                bubbles: true,
+                composed: true,
+              })
+            );
+            await card.updateComplete;
+            await room.updateComplete;
+            const bar = room.shadowRoot!.querySelector('brightness-bar')! as HTMLElement & {
+              updateComplete: Promise<unknown>;
+            };
+            await bar.updateComplete;
+            // The tightest horizontal clip between the grip and the viewport.
+            const marker = bar.shadowRoot!.querySelector('.marker')!;
+            let clip = { left: 0, right: innerWidth };
+            let node: Element | null = marker.parentElement;
+            while (node) {
+              if (getComputedStyle(node).overflowX !== 'visible') {
+                const rect = node.getBoundingClientRect();
+                clip = {
+                  left: Math.max(clip.left, rect.left),
+                  right: Math.min(clip.right, rect.right),
+                };
+              }
+              const root = node.getRootNode();
+              node = node.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
             }
-            const root = node.getRootNode();
-            node = node.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
-          }
-          const box = (selector: string) => {
-            const rect = bar.shadowRoot!.querySelector(selector)!.getBoundingClientRect();
-            return { left: rect.left, right: rect.right };
-          };
-          return {
-            clip,
-            grip: box('.marker'),
-            value: box('.value'),
-            overflow: document.documentElement.scrollWidth > innerWidth,
-          };
-        }, position);
+            const value =
+              mode === 'sidebar'
+                ? room.shadowRoot!.querySelector('.room-caption strong')!
+                : bar.shadowRoot!.querySelector('.value')!;
+            const box = (element: Element) => {
+              const rect = element.getBoundingClientRect();
+              return { left: rect.left, right: rect.right, width: rect.width };
+            };
+            return {
+              clip,
+              grip: box(marker),
+              value: box(value),
+              valueText: value.textContent?.trim(),
+              overflow: document.documentElement.scrollWidth > innerWidth,
+            };
+          },
+          { position, mode }
+        );
         // Nothing clips the grip or its value, and the page never scrolls sideways.
         for (const part of [report.grip, report.value]) {
+          expect(part.width).toBeGreaterThan(0);
           expect(part.left).toBeGreaterThanOrEqual(report.clip.left);
           expect(part.right).toBeLessThanOrEqual(report.clip.right);
         }
+        expect(report.valueText).toBe(`${position}%`);
         expect(report.overflow).toBe(false);
       }
     });
@@ -1282,7 +1300,7 @@ test.describe('compact card geometry and guidance', () => {
       expect(result.intro).toBe(['loading', 'empty', 'error'].includes(result.state));
       expect(result.headline).toBe(result.expected);
       expect(result.stable).toBe(true);
-      // With no groups to list the switcher is disabled (New group… lives in ⋮),
+      // With no groups to list the switcher is disabled (New group lives in ⋮),
       // so a disabled button gives up focus; it stays focused while groups exist.
       const noGroups = ['loading', 'empty', 'error'].includes(result.state);
       expect(result.disabled).toBe(noGroups);

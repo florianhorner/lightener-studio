@@ -76,8 +76,8 @@ describe('curve-legend', () => {
     expect(CurveLegendClass.styles.cssText).toMatch(/\.legend-header\s*\{[^}]*min-height:\s*36px/);
   });
 
-  it('fades the bottom edge only while rows are hidden below it', async () => {
-    const curves: LightCurve[] = Array.from({ length: 12 }, (_, idx) => ({
+  it.each([2, 12])('fades the edge of a scrolling list with %i lights', async (count) => {
+    const curves: LightCurve[] = Array.from({ length: count }, (_, idx) => ({
       entityId: `light.zone_${idx + 1}`,
       friendlyName: `Zone ${idx + 1}`,
       controlPoints: [
@@ -90,12 +90,12 @@ describe('curve-legend', () => {
     await el.updateComplete;
     const list = el.renderRoot.querySelector<HTMLElement>('.legend')!;
     let scrollTop = 0;
-    Object.defineProperty(list, 'clientHeight', { configurable: true, get: () => 400 });
-    Object.defineProperty(list, 'scrollHeight', { configurable: true, get: () => 816 });
+    Object.defineProperty(list, 'clientHeight', { configurable: true, get: () => 68 });
+    Object.defineProperty(list, 'scrollHeight', { configurable: true, get: () => count * 68 });
     Object.defineProperty(list, 'scrollTop', { configurable: true, get: () => scrollTop });
     list.dispatchEvent(new Event('scroll'));
     expect(list.classList.contains('more-below')).toBe(true);
-    scrollTop = 416;
+    scrollTop = list.scrollHeight - list.clientHeight;
     list.dispatchEvent(new Event('scroll'));
     expect(list.classList.contains('more-below')).toBe(false);
     // Attached again with nothing changed (a dashboard tab switch), the fade still follows.
@@ -105,11 +105,16 @@ describe('curve-legend', () => {
     scrollTop = 0;
     list.dispatchEvent(new Event('scroll'));
     expect(list.classList.contains('more-below')).toBe(true);
+    // Hover rewrites the list's class attribute; the fade survives entering and leaving a row.
+    el.hoveredCurveId = curves[0].entityId;
+    await el.updateComplete;
+    expect(list.classList.contains('more-below')).toBe(true);
+    el.hoveredCurveId = null;
+    await el.updateComplete;
+    expect(list.classList.contains('more-below')).toBe(true);
+    expect(CurveLegendClass.styles.cssText).toMatch(/\.legend\.more-below\s*\{[^}]*mask-image/);
     expect(CurveLegendClass.styles.cssText).toMatch(
-      /\.legend\.capped\.more-below\s*\{[^}]*mask-image/
-    );
-    expect(CurveLegendClass.styles.cssText).toMatch(
-      /\.legend\.capped\s*\{[^}]*scroll-padding-bottom:\s*28px/
+      /\.legend\s*\{[^}]*scroll-padding-bottom:\s*28px/
     );
   });
 

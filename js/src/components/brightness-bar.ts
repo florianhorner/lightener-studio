@@ -260,9 +260,18 @@ export class BrightnessBar extends LitElement {
     /* Edge: the strip stays a full-width, 48px target; only the grip and the
        value next to it are drawn. Owners align the strip to the graph's plot. */
     :host([appearance='edge']) .bar {
+      height: var(--brightness-edge-height, 48px);
       overflow: visible;
       border-radius: 0;
       background: transparent;
+    }
+    :host([appearance='edge']) .bar::before {
+      content: '';
+      position: absolute;
+      inset: calc(50% - 1px) 0 auto;
+      height: 2px;
+      background: var(--brightness-edge-track, transparent);
+      pointer-events: none;
     }
     :host([appearance='edge']) .bar:not(.disabled):hover {
       background: transparent;
@@ -309,6 +318,7 @@ export class BrightnessBar extends LitElement {
       padding: 0;
     }
     :host([appearance='edge']) .value {
+      display: var(--brightness-edge-value-display, block);
       position: absolute;
       top: 50%;
       min-width: 0;

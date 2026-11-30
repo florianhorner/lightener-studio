@@ -12,7 +12,7 @@ import {
 } from '../utils/types.js';
 import { prepareBrightnessConfig } from '../utils/interpolation.js';
 import { MOBILE_BREAKPOINT_MEDIA_QUERY } from '../utils/breakpoints.js';
-import { MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
+import { COMPACT_SHELL, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
 import {
   PAD_LEFT,
   PAD_TOP,
@@ -818,7 +818,7 @@ export class CurveGraph extends LitElement {
         font-size: 16px;
       }
       svg {
-        min-height: 180px;
+        min-height: var(--curve-graph-min-height, 180px);
       }
       .axis-label,
       .tick-label {
@@ -829,6 +829,14 @@ export class CurveGraph extends LitElement {
       }
       .tooltip-text {
         font-size: 11px;
+      }
+    }
+    @container ${COMPACT_SHELL} {
+      .x-axis-label {
+        display: none;
+      }
+      .last-x-tick {
+        text-anchor: end;
       }
     }
     /* The Room edge: lit to its left, dimmed to its right. */
@@ -1788,7 +1796,7 @@ export class CurveGraph extends LitElement {
           x1="${this._x(0)}" y1="${toSvgY(t)}"
           x2="${this._x(100)}" y2="${toSvgY(t)}" />
         <!-- X tick labels -->
-        <text class="tick-label" text-anchor="middle"
+        <text class=${t === 100 ? 'tick-label last-x-tick' : 'tick-label'} text-anchor="middle"
           x="${this._x(t)}" y="${toSvgY(0) + 16 * this._labelScale}">${t}%</text>
         <!-- Y tick labels -->
         <text class="tick-label" text-anchor="end" dominant-baseline="middle"

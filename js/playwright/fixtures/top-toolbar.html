@@ -42,11 +42,6 @@
       lightener-curve-card {
         display: block;
       }
-      @media (max-width: 500px) {
-        body {
-          padding: 8px;
-        }
-      }
     </style>
   </head>
   <body>
@@ -60,8 +55,9 @@
       const group = 'light.room';
       const key = 'lightener:toolbar-fixture:' + (query.get('seed') || 'local');
       const source = count === 3 ? scenarios.default : scenarios.many.slice(0, count);
-      const curves = JSON.parse(localStorage.getItem(key) || 'null') || structuredClone(source);
-      if (query.get('longnames')) {
+      const saved = JSON.parse(localStorage.getItem(key) || 'null');
+      const curves = saved ?? structuredClone(source);
+      if (!saved && query.get('longnames')) {
         // Long Home Assistant names stress the multicolumn light list.
         for (const curve of curves)
           curve.friendlyName = `${curve.friendlyName} with a very long descriptive light name`;
@@ -153,6 +149,7 @@
         const sidebar = Number(query.get('sidebar') || 0);
         panel.style.marginLeft = `${sidebar}px`;
         panel.style.width = `calc(100% - ${sidebar}px)`;
+        if (query.has('narrow')) panel.narrow = true;
         document.querySelector('main').append(panel);
         panel.hass = preview.hass;
         return panel;

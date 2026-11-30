@@ -211,11 +211,11 @@ describe('suggestShapes', () => {
   it('returns the same answer for the same names and leaves its input unchanged', () => {
     const curves = group();
     const before = structuredClone(curves);
-    const first = suggestShapes(curves);
-    const second = suggestShapes(curves);
+    const first = suggestShapes(curves).curves;
+    const second = suggestShapes(curves).curves;
     expect(first).not.toBeNull();
     expect(second).toEqual(first);
-    expect(suggestShapes(group())).toEqual(first);
+    expect(suggestShapes(group()).curves).toEqual(first);
     expect(curves).toEqual(before);
     // Changing a suggestion never reaches the lights it was made from.
     first![0].controlPoints[0].target = 99;
@@ -225,7 +225,7 @@ describe('suggestShapes', () => {
 
   it("gives every light its chip's exact points, never a shared array", () => {
     const curves = [...group(), light('Kitchen Pendants', 'light.e')];
-    const suggested = suggestShapes(curves)!;
+    const suggested = suggestShapes(curves).curves!;
     const shapes: SuggestedShape[] = [late, early, dim, linear, late];
     suggested.forEach((curve, i) => {
       expect(curve.controlPoints).toEqual(points(shapes[i]));
@@ -240,14 +240,20 @@ describe('suggestShapes', () => {
     expect(points(late)[0].target).toBe(0);
   });
 
-  it('returns null for one light, for one shape for all, and when nothing would change', () => {
-    expect(suggestShapes([])).toBeNull();
-    expect(suggestShapes([light('Ceiling Light', 'light.a')])).toBeNull();
+  it('distinguishes the reasons no shapes are suggested', () => {
+    expect(suggestShapes([])).toEqual({ curves: null, unavailable: 'needsLights' });
+    expect(suggestShapes([light('Ceiling Light', 'light.a')])).toEqual({
+      curves: null,
+      unavailable: 'needsLights',
+    });
     // Every light would get Late: the room would stay dark until 40%.
     expect(
       suggestShapes([light('Ceiling Light', 'light.a'), light('Kitchen Pendants', 'light.b')])
-    ).toBeNull();
-    expect(suggestShapes([light('Alpha', 'light.a'), light('Beta', 'light.b')])).toBeNull();
+    ).toEqual({ curves: null, unavailable: 'sameShape' });
+    expect(suggestShapes([light('Alpha', 'light.a'), light('Beta', 'light.b')])).toEqual({
+      curves: null,
+      unavailable: 'sameShape',
+    });
     // The lights already have the shapes their names give.
     expect(
       suggestShapes([
@@ -255,13 +261,13 @@ describe('suggestShapes', () => {
         light('Sofa Lamp', 'light.b', points(early)),
         light('Hallway', 'light.c'),
       ])
-    ).toBeNull();
+    ).toEqual({ curves: null, unavailable: 'alreadyMatches' });
     // One light off its guessed shape is enough for a suggestion.
     expect(
       suggestShapes([
         light('Ceiling Light', 'light.a', points(late)),
         light('Sofa Lamp', 'light.b'),
-      ])
+      ]).curves
     ).not.toBeNull();
   });
 
@@ -272,7 +278,7 @@ describe('suggestShapes', () => {
       { ...light('Sofa Lamp', 'light.b'), color: '#ef5350' },
       light('Ceiling Light', 'light.a'),
     ];
-    const suggested = suggestShapes(curves)!;
+    const suggested = suggestShapes(curves).curves!;
     expect(suggested).toHaveLength(curves.length);
     expect(suggested.map((curve) => curve.entityId)).toEqual(curves.map((c) => c.entityId));
     expect(suggested.map((curve) => curve.friendlyName)).toEqual(curves.map((c) => c.friendlyName));
@@ -289,7 +295,10 @@ describe('suggestShapes', () => {
       for (const b of shapes) {
         if (a === b) continue;
         pairs++;
-        const suggested = suggestShapes([light(NAMED[a], 'light.a'), light(NAMED[b], 'light.b')]);
+        const { curves: suggested } = suggestShapes([
+          light(NAMED[a], 'light.a'),
+          light(NAMED[b], 'light.b'),
+        ]);
         expect(suggested, `${a} with ${b}`).not.toBeNull();
         expect(
           suggested!.some((curve) => sampleCurveAt(curve.controlPoints, 1) > 0),
@@ -305,7 +314,7 @@ describe('suggestShapes', () => {
       light('Hallway', 'light.b'),
       light('Landing', 'light.c', OLDER_DEFAULT),
     ];
-    const suggested = suggestShapes(curves)!;
+    const suggested = suggestShapes(curves).curves!;
     expect(suggested[1].controlPoints).toEqual(curves[1].controlPoints);
     expect(suggested[2].controlPoints).toEqual(DEFAULT);
     expect(suggested[2].controlPoints).not.toEqual(curves[2].controlPoints);
@@ -314,7 +323,7 @@ describe('suggestShapes', () => {
       suggestShapes([
         light('Ceiling Light', 'light.a', points(late)),
         light('Landing', 'light.c', OLDER_DEFAULT),
-      ])
+      ]).curves
     ).not.toBeNull();
   });
 });

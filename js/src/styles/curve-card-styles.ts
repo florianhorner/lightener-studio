@@ -1,6 +1,6 @@
 import { css, unsafeCSS } from 'lit';
-import { MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
-import { EDITOR_GRAPH_MAX_HEIGHT } from '../utils/graph-math.js';
+import { COMPACT_SHELL, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
+import { COMPACT_GRAPH_VIEWPORT_SHARE, EDITOR_GRAPH_MAX_HEIGHT } from '../utils/graph-math.js';
 import { FIRST_USE_TIMING } from '../utils/motion.js';
 
 /** Card width from which the lights sit beside the graph; the card places chips and Undo by it too. */
@@ -87,8 +87,15 @@ export const curveCardStyles = css`
     background-color: var(--edit-bed);
     box-shadow: inset 0 -2px 0 #2563eb;
   }
-  .header > h2 {
+  .card-heading {
     flex: 1 1 160px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .card-group-name {
+    color: var(--secondary-text);
+    font-size: var(--text-sm);
+    line-height: 1.4;
   }
   .header > .editor-toolbar {
     margin-left: auto;
@@ -190,6 +197,11 @@ export const curveCardStyles = css`
   .edit-row > curve-footer {
     flex: 0 0 auto;
     margin-left: auto;
+  }
+  .shape-prompt {
+    display: none;
+    color: var(--secondary-text);
+    font-size: var(--text-sm);
   }
   /* One line of guidance or a message that needs an action, only while it exists. */
   .message-line {
@@ -556,6 +568,33 @@ export const curveCardStyles = css`
   .side-rail {
     padding-top: 16px;
     border-top: 1px solid var(--divider);
+  }
+  @container ${COMPACT_SHELL} {
+    .card.hosted .workspace {
+      --lightener-fit-legend-to-viewport: 1;
+      --curve-graph-min-height: 160px;
+      --curve-graph-max-height: clamp(
+        160px,
+        calc(var(--lightener-viewport-height, 100dvh) * ${COMPACT_GRAPH_VIEWPORT_SHARE}),
+        ${DEFAULT_CURVE_GRAPH_MAX_HEIGHT_PX}px
+      );
+    }
+    .card.hosted .room-surface {
+      margin-top: calc(-20px - var(--graph-pad-trim, 0px));
+      padding-bottom: 4px;
+    }
+    .card.hosted .edit-row {
+      padding-bottom: 4px;
+    }
+    .card.hosted .preview-toggle-btn {
+      min-height: 44px;
+    }
+    .card.hosted .side-rail {
+      padding-top: 4px;
+    }
+    .shape-prompt {
+      display: block;
+    }
   }
   /* From 1000px of card width the stacked list would split into three narrow
        columns, so the lights move beside the graph instead: graph and Room on

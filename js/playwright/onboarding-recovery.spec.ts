@@ -406,7 +406,7 @@ for (const viewport of [
 }
 
 for (const width of [320, 375, 390, 430, 1280]) {
-  test(`panel header offers New group… in the ⋮ menu and opens native setup at ${width}px`, async ({
+  test(`panel header offers New group in the ⋮ menu and opens native setup at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -416,12 +416,12 @@ for (const width of [320, 375, 390, 430, 1280]) {
     await expect(groupHeadline(page)).toHaveText('Existing room');
     // The switcher lists groups only.
     await openGroupMenu(page);
-    await expect(page.getByRole('menuitem', { name: 'New group…', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('menuitem', { name: 'New group', exact: true })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await openMoreMenu(page);
     const item = newGroupItem(page);
     await expect(item).toBeVisible();
-    expect(await item.textContent()).toContain('New group…');
+    expect(await item.textContent()).toContain('New group');
     const layout = await item.evaluate((element) => {
       const menu = element.closest('.more-menu')!;
       const range = document.createRange();
@@ -439,9 +439,9 @@ for (const width of [320, 375, 390, 430, 1280]) {
       };
     });
 
-    expect(layout.before, 'New group… follows Edit lights…').toBe('Edit lights…');
-    expect(layout.after, 'New group… sits directly before Delete group…').toBe('Delete group…');
-    expect(layout.labelLines, 'New group… stays on one line').toBe(1);
+    expect(layout.before, 'New group follows Edit lights').toBe('Edit lights');
+    expect(layout.after, 'New group sits directly before Delete group').toBe('Delete group');
+    expect(layout.labelLines, 'New group stays on one line').toBe(1);
     expect(layout.clipped, 'the label stays inside the item').toBe(false);
     expect(layout.itemHeight, 'the item is a usable target').toBeGreaterThanOrEqual(32);
     expect(layout.menuLeft).toBeGreaterThanOrEqual(0);
@@ -477,9 +477,9 @@ for (const width of [320, 375, 390, 430, 1280]) {
       // A scoped link chooses the first group; it never hides the others.
       await expect(groupItem(page, 'light.existing')).toBeVisible();
       await expect(groupItem(page, 'light.new_room')).toBeVisible();
-      // The switcher lists groups only; New group… is a ⋮ item for administrators,
+      // The switcher lists groups only; New group is a ⋮ item for administrators,
       // on a scoped route as everywhere else.
-      await expect(page.getByRole('menuitem', { name: 'New group…', exact: true })).toHaveCount(0);
+      await expect(page.getByRole('menuitem', { name: 'New group', exact: true })).toHaveCount(0);
       await page.keyboard.press('Escape');
       await expect(page.locator(GROUP_MENU)).toBeHidden();
       await openMoreMenu(page);

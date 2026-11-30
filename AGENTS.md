@@ -37,7 +37,8 @@
   viewport space and working controls, not just isolated presentation layouts.
   Preserve the stacked layout below 1000px of card width (graph, Room
   brightness, then the shape chips and Undo row, kept empty in View for
-  administrators (while suggested shapes show, their line takes that row's
+  administrators except for the select-a-light prompt at 500px of sidebar
+  width and below (while suggested shapes show, their line takes that row's
   place), and one message line under Room, above the light list) and
   the two lanes from 1000px (graph and Room left, one column of lights right)
   unless a layout change is explicitly requested. From 640px of panel header
@@ -49,6 +50,13 @@
   behavior against the previous prototype, including hover, selection clearing,
   name disclosure, help and reduced motion. Test native width bounds on wide
   monitors as well as ordinary desktop and phone sizes.
+- At 500px of usable sidebar width and below, keep the Home Assistant menu,
+  curve mark, group switcher and editor commands on one line. Keep Cancel and
+  Save worded and Undo beside the shape chips. Give the list the remaining
+  visible height, with normal page scrolling when a full light row cannot fit.
+- A dashboard card defaults to its configured group's Home Assistant name.
+  Show the group name below a distinct custom title. The dashboard card
+  settings own group selection.
 - Enable Joy animations by default, including the sidebar editor. Preserve
   per-moment opt-outs and operating-system reduced-motion preferences.
 - Keep the full Home Assistant light name and the entity-ID reveal on hover,
@@ -75,8 +83,8 @@
   with one exception: turning Preview on lights on while suggested shapes show
   adopts them first. Show me how never plays by itself.
   One header exit slot holds Edit, Done, Cancel and Save, and one ⋮ menu holds
-  Show me how, Suggest shapes (administrators), Edit lights…, New group…
-  (administrators, sidebar only) and Delete group…. There is no help button,
+  Show me how, Suggest shapes (administrators), Edit lights, New group
+  (administrators, sidebar only) and Delete group. There is no help button,
   Manage row or per-light eye. Watch includes every light.
 
 ## Canvas help and editor structure
@@ -126,7 +134,7 @@
   the group's config entry, never to its entity ID: a group created again under
   an old name is a new group.
 - A showing suggestion has an empty Undo history; adopting it is exactly one
-  step back to the shapes from before. Removing a light with Edit lights… keeps
+  step back to the shapes from before. Removing a light with Edit lights keeps
   a suggestion that showed by itself for the lights that are left.
 - Room is drawn at 30% only while Room was never moved; it is not stored.
   Adoption keeps the position on screen in memory.
@@ -237,7 +245,7 @@ with browser automation and save screenshots/snapshots under `.context/proof/<sl
    was wiped, complete onboarding again with locally chosen credentials.
 3. Open Settings -> Devices & Services -> Add Integration, search for
    `Lightener Studio`, and select it. From the Lightener Studio editor, the
-   **New group…** item in the header **⋮** menu (administrators, sidebar only)
+   **New group** item in the header **⋮** menu (administrators, sidebar only)
    should navigate to `/config/integrations/dashboard/add?brand=lightener_studio`.
    In HA 2026.2, the older `?domain=lightener_studio` route lands on the dashboard
    instead of opening the provider; use `?brand=` for route checks.
@@ -253,7 +261,7 @@ with browser automation and save screenshots/snapshots under `.context/proof/<sl
    page, or open the Lightener Studio integration page and choose **Configure**
    beside the group. Both should open `/lightener-editor?config_entry=…` with
    the group just created as the headline. The scoped link only picks the first
-   group: the switcher still lists every group and the **⋮** menu keeps **New group…**. In German,
+   group: the switcher still lists every group and the **⋮** menu keeps **New group**. In German,
    these actions are **Besuchen** and **Konfigurieren**.
 6. In the editor, verify `light.onboarding_proof` is selected and both member
    lights are listed. On this first open the editor shows suggested shapes: the

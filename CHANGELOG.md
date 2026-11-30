@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Suggest shapes** says why it is unavailable in a line under the menu item: fewer than two lights, lights that all suggest the same shape, shapes that already match, shapes still loading, editing unavailable, a suggestion already showing or a draft offered for recovery (`lightener-curve-card.modes.test.ts`: "Suggest shapes explains why it is disabled" pins the first three).
+
+### Changed
+
+- **Sidebar editor at phone width.** At 500px of sidebar width and below, the Home Assistant menu, the curve mark, the group switcher and the editor commands share one line with 44px targets; Cancel and Save keep their words and Edit shows only its icon. The light list takes the visible height left under its controls and scrolls inside, leaving room for messages below it; the page scrolls normally when not one whole row fits. The graph is capped at 32% of the visible viewport. Room brightness shows its value in a caption above a 56px strip, and the shape row asks to select a light while none is selected (`editor-modes.spec.ts`, `lightener-curve-card-long-name.spec.ts`, `toolbar-containment.spec.ts`).
+- A dashboard card's heading defaults to the group's Home Assistant name. A custom title shows the group name below it.
+- The **⋮** menu labels **Edit lights**, **New group** and **Delete group** drop their ellipses.
+- The sidebar's bottom padding includes the device's safe-area inset, and the list beside the graph leaves room for it.
+
+### Fixed
+
+- The card bundle waits for Home Assistant's `home-assistant` element to be defined before it registers its own elements, so it registers after Home Assistant's startup code has run (`toolbar-containment.spec.ts`: "the dashboard bundle waits for the Home Assistant shell on an early import").
+
 ## [2.18.0] - 2026-11-17
 
 Every change since 2.17.3. The 2.18.0-rc and 2.18.0-beta sections below record the order in which they landed.

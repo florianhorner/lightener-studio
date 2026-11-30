@@ -1,5 +1,14 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { chooseGroup, moreButton, openGroupMenu, openMoreMenu } from './panel-header';
+import {
+  GROUP_SWITCHER,
+  chooseGroup,
+  groupHeadline,
+  groupItem,
+  moreButton,
+  openGroupMenu,
+  openMoreMenu,
+} from './panel-header';
+import { COMPACT_GRAPH_VIEWPORT_SHARE } from '../src/utils/graph-math';
 
 /**
  * View and Edit mode, end to end in a real browser with the hosted panel
@@ -111,6 +120,21 @@ async function dragBy(page: Page, from: { x: number; y: number }, dx: number, dy
   await page.mouse.move(from.x + dx / 2, from.y + dy / 2, { steps: 3 });
   await page.mouse.move(from.x + dx, from.y + dy, { steps: 3 });
 }
+async function touchDrag(page: Page, from: { x: number; y: number }, dx: number, dy: number) {
+  const session = await page.context().newCDPSession(page);
+  try {
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+    for (let step = 1; step <= 6; step++) {
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: from.x + (dx * step) / 6, y: from.y + (dy * step) / 6 }],
+      });
+    }
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } finally {
+    await session.detach();
+  }
+}
 /** Select a light and apply a starting shape through the real controls: a changed draft with history. */
 async function editThroughControls(page: Page, name = 'Ceiling Light') {
   await page
@@ -153,8 +177,284 @@ test.describe('exit-slot keyboard focus', () => {
   }
 });
 
+for (const viewport of [
+  { width: 375, height: 667 },
+  { width: 390, height: 844 },
+]) {
+  test.describe(`compact sidebar at ${viewport.width}×${viewport.height}`, () => {
+    test.use({ viewport, hasTouch: true });
+
+    test('the last light can be edited, undone, cancelled and saved without leaving the list position', async ({
+      page,
+      browserName,
+    }) => {
+      await ready(page, 'count=20&longnames=1&narrow=1');
+      const list = page.locator('curve-legend .legend');
+      const rows = list.locator('.legend-item');
+      await expect(rows).toHaveCount(20);
+      await expect(page.locator('.shape-prompt')).toHaveText('Select a light to choose a shape');
+      await expect(page.locator('.shape-prompt')).toBeVisible();
+      await expect
+        .poll(() =>
+          list.evaluate((element) => ({
+            wholeRows:
+              [...element.children].filter(
+                (row) =>
+                  row.getBoundingClientRect().bottom <= element.getBoundingClientRect().bottom
+              ).length >= 2,
+            scrolls: element.scrollHeight > element.clientHeight,
+            bodyFits: document.documentElement.scrollHeight <= window.innerHeight + 1,
+          }))
+        )
+        .toEqual({ wholeRows: true, scrolls: true, bodyFits: true });
+      const graph = await graphBox(page);
+      expect(graph.height).toBeLessThanOrEqual(viewport.height * COMPACT_GRAPH_VIEWPORT_SHARE + 1);
+      if (browserName === 'chromium') {
+        const first = (await rows.first().locator('brightness-bar input').boundingBox())!;
+        await touchDrag(
+          page,
+          { x: first.x + first.width / 2, y: first.y + first.height / 2 },
+          0,
+          -100
+        );
+        await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+        await expectMode(page, 'view');
+      }
+      // Use a stable starting offset after the swipe's momentum has ended.
+      await list.evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+      });
+      const scrollTop = await list.evaluate((element) => element.scrollTop);
+      const row = rows.last();
+      await expect(row).toBeInViewport({ ratio: 1 });
+      const target = await page.evaluate(() => {
+        const curves = window.__TOOLBAR__.panel._card._curves as Array<{ entityId: string }>;
+        return curves.at(-1)!.entityId;
+      });
+      const readGraph = () =>
+        page.locator('curve-graph').evaluate((element, entityId) => {
+          const graph = element as HTMLElement & {
+            curves: Array<{ entityId: string; controlPoints: unknown }>;
+          };
+          return graph.curves.find((curve) => curve.entityId === entityId)?.controlPoints;
+        }, target);
+      const startingPoints = await readGraph();
+      const starting = JSON.parse((await snapshot(page)).curves) as Array<{ entityId: string }>;
+      const dragLastLight = async () => {
+        const bar = row.locator('brightness-bar input');
+        const bounds = (await bar.boundingBox())!;
+        const value = Number(await bar.inputValue());
+        const start = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+        const dx = value > 25 ? -50 : 50;
+        if (browserName === 'chromium') await touchDrag(page, start, dx, 0);
+        else {
+          await dragBy(page, start, dx);
+          await page.mouse.up();
+        }
+        await expect(saveButton(page)).toBeEnabled();
+        await expect.poll(readGraph).not.toEqual(startingPoints);
+      };
+      const expectSamePosition = async () => {
+        await expect(row).toBeInViewport({ ratio: 1 });
+        await expect(room(page)).toBeInViewport({ ratio: 1 });
+        expect(await graphBox(page)).toEqual(graph);
+        expect(await list.evaluate((element) => element.scrollTop)).toBe(scrollTop);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      };
+
+      await dragLastLight();
+      await expectSamePosition();
+      await expect(page.locator('.shape-prompt')).toBeHidden();
+      const cancel = page.getByRole('button', { name: 'Cancel changes', exact: true });
+      for (const button of [undo(page), cancel, saveButton(page)])
+        await expect(button).toBeInViewport({ ratio: 1 });
+      await undo(page).tap();
+      await expect.poll(readGraph).toEqual(startingPoints);
+      await expectSamePosition();
+
+      await dragLastLight();
+      await cancel.tap();
+      await expectMode(page, 'view');
+      await expect.poll(readGraph).toEqual(startingPoints);
+      await expectSamePosition();
+
+      await dragLastLight();
+      await saveButton(page).tap();
+      await expectMode(page, 'view');
+      await expectSamePosition();
+      const { saves, services } = await page.evaluate(() => ({
+        saves: window.__TOOLBAR__.saves,
+        services: window.__TOOLBAR__.services,
+      }));
+      expect(saves.map((write) => Object.keys(write as object))).toEqual([[target]]);
+      expect(services).toHaveLength(0);
+
+      await page.reload();
+      await expect(rows).toHaveCount(20);
+      await expect.poll(readGraph).not.toEqual(startingPoints);
+      const saved = JSON.parse((await snapshot(page)).curves) as Array<{ entityId: string }>;
+      expect(saved.filter((curve) => curve.entityId !== target)).toEqual(
+        starting.filter((curve) => curve.entityId !== target)
+      );
+    });
+  });
+}
+
+test('compact header fits the menu and edit commands at 320px and can reveal a long group name', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await ready(page, 'count=20&long=1&narrow=1');
+  const header = page.locator('.panel-toolbar');
+  const group = page.locator(GROUP_SWITCHER);
+  const groupLabel = groupHeadline(page);
+  const before = await header.boundingBox();
+  const switcherBefore = await group.boundingBox();
+  await expect
+    .poll(() => groupLabel.evaluate((label) => label.scrollWidth > label.clientWidth))
+    .toBe(true);
+  await openGroupMenu(page);
+  const fullName = groupItem(page, 'light.room').locator('.menu-label');
+  await expect(fullName).toHaveText('Living room with a very long group name for the toolbar');
+  expect(await fullName.evaluate((label) => label.scrollWidth)).toBeLessThanOrEqual(
+    await fullName.evaluate((label) => label.clientWidth)
+  );
+  await page.keyboard.press('Escape');
+  await expect(group).toBeFocused();
+  await editPill(page).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expectMode(page, 'view');
+  expect(await group.boundingBox()).toEqual(switcherBefore);
+  await editThroughControls(page, 'Ceiling Light');
+  const bounds = (await header.boundingBox())!;
+  expect(bounds).toEqual(before);
+  expect(await group.boundingBox()).toEqual(switcherBefore);
+  await expect(saveButton(page)).toHaveText('Save');
+  const cancel = page.getByRole('button', { name: 'Cancel changes', exact: true });
+  await expect(cancel).toHaveText('Cancel');
+  for (const button of [
+    page.locator('#sidebar-menu-button'),
+    group,
+    cancel,
+    saveButton(page),
+    moreButton(page),
+  ]) {
+    const box = (await button.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+    expect(box.y + box.height).toBeLessThanOrEqual(bounds.y + bounds.height);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('compact list respects the safe area and returns to page scrolling when a row cannot fit', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 667 });
+  await ready(page, 'count=6&narrow=1');
+  const caption = page.locator('curve-scrubber .room-caption');
+  await expect(caption).toBeVisible();
+  await expect(caption.locator('span')).toHaveText('Room brightness');
+  await expect(page.locator('curve-graph .x-axis-label')).toBeHidden();
+  expect((await room(page).boundingBox())!.height).toBe(56);
+  await room(page).press('Home');
+  await expect(caption.locator('strong')).toHaveText('Off');
+  await expect(room(page)).toHaveValue('0');
+  const ticks = page.locator('curve-graph .tick-label').filter({ hasText: /^100%$/ });
+  await expect(ticks).toHaveCount(2);
+  const graph = await graphBox(page);
+  for (const tick of await ticks.all()) {
+    const box = (await tick.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(graph.left + graph.width);
+  }
+  await expectMode(page, 'view');
+  const list = page.locator('curve-legend .legend');
+  await page.locator('lightener-editor-panel').evaluate((panel: HTMLElement) => {
+    panel.style.setProperty('--safe-area-inset-bottom', '34px');
+    window.dispatchEvent(new Event('resize'));
+  });
+  await expect
+    .poll(() => list.evaluate((element) => element.getBoundingClientRect().bottom))
+    .toBeLessThanOrEqual(667 - 34 - 8);
+  await expect(list).toHaveAttribute('data-viewport-scroll', '');
+
+  await page.setViewportSize({ width: 390, height: 290 });
+  await expect.poll(async () => (await graphBox(page)).height).toBe(160);
+  await expect(list).not.toHaveAttribute('data-viewport-scroll');
+  await expect
+    .poll(() => list.evaluate((element) => element.scrollHeight === element.clientHeight))
+    .toBe(true);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollHeight))
+    .toBeGreaterThan(290);
+
+  await page.setViewportSize({ width: 667, height: 390 });
+  await expect(list).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 667 });
+  await expect(list).toHaveAttribute('data-viewport-scroll', '');
+});
+
+test('a message under the compact list stays on screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 667 });
+  await ready(page, 'count=12&narrow=1');
+  const list = page.locator('curve-legend .legend');
+  await expect(list).toHaveAttribute('data-viewport-scroll', '');
+  await page.locator('lightener-curve-card').evaluate((card) => {
+    (card as unknown as { _manageError: string })._manageError = 'Could not delete group.';
+  });
+  const error = page.locator('lightener-curve-card .side-rail .error');
+  await expect(error).toBeVisible();
+  await expect
+    .poll(() => error.evaluate((element) => element.getBoundingClientRect().bottom))
+    .toBeLessThanOrEqual(667);
+  await expect(list).toHaveAttribute('data-viewport-scroll', '');
+});
+
+test('the wide sidebar list leaves room for the safe area', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await ready(page, 'count=12');
+  await page.locator('lightener-editor-panel').evaluate((panel: HTMLElement) => {
+    panel.style.setProperty('--safe-area-inset-bottom', '34px');
+    window.dispatchEvent(new Event('resize'));
+  });
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollHeight))
+    .toBeLessThanOrEqual(900);
+});
+
+test('the panel keeps the safe area between phone and desktop widths', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 900 });
+  await ready(page, 'count=4');
+  const panel = page.locator('lightener-editor-panel');
+  await panel.evaluate((element: HTMLElement) =>
+    element.style.setProperty('--safe-area-inset-bottom', '21px')
+  );
+  await expect
+    .poll(() => panel.evaluate((element) => getComputedStyle(element).paddingBottom))
+    .toBe('43px');
+});
+
+test('pinch zoom leaves the compact graph and list sizes alone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 667 });
+  await ready(page, 'count=12&narrow=1');
+  const list = page.locator('curve-legend .legend');
+  await expect(list).toHaveAttribute('data-viewport-scroll', '');
+  const before = await graphBox(page);
+  await page.evaluate(() => {
+    const vv = window.visualViewport!;
+    const height = vv.height;
+    Object.defineProperty(vv, 'scale', { configurable: true, get: () => 2 });
+    Object.defineProperty(vv, 'height', { configurable: true, get: () => height / 2 });
+    vv.dispatchEvent(new Event('resize'));
+  });
+  await page.waitForTimeout(100);
+  expect((await graphBox(page)).height).toBe(before.height);
+  await expect(list).toHaveAttribute('data-viewport-scroll', '');
+});
+
 test.describe('opens in View', () => {
-  test.use({ viewport: { width: 1440, height: 900 } });
+  test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
 
   test('no chips, no All lights, an Edit pill, ⋮ last; Room, Watch, hover and the switcher stay in View', async ({
     page,
@@ -184,7 +484,9 @@ test.describe('opens in View', () => {
     await page.mouse.click(slider.x + slider.width * 0.3, slider.y + slider.height / 2);
     await expectMode(page, 'view');
     // Hovering a light row.
-    await page.locator('curve-legend .legend-item').nth(1).hover();
+    const row = page.locator('curve-legend .legend-item').nth(1);
+    await row.locator('.row-select-btn').hover();
+    await expect(row).toHaveClass(/\bhovered\b/);
     await expectMode(page, 'view');
     // Watch on and off.
     await watch(page).click();
@@ -403,13 +705,15 @@ test.describe('leaving Edit', () => {
     expect(await exitState(page)).toBe('clean');
     await watch(page).click();
     await expect(page.getByRole('switch', { name: WATCH, checked: true })).toBeVisible();
-    const services = await page.evaluate(() => window.__TOOLBAR__.services.length);
+    const lightCount = await page.locator('curve-legend .legend-item').count();
+    const sent = () => page.evaluate(() => window.__TOOLBAR__.services.length);
+    await expect.poll(sent).toBe(lightCount);
     await page.getByRole('button', { name: 'Done', exact: true }).click();
     await expectMode(page, 'view');
     expect(await exitState(page)).toBe('view');
     await expect(page.getByRole('switch', { name: WATCH, checked: true })).toBeVisible();
     // Done sends nothing: no restore, no save.
-    expect(await page.evaluate(() => window.__TOOLBAR__.services.length)).toBe(services);
+    expect(await sent()).toBe(lightCount);
     expect(await page.evaluate(() => window.__TOOLBAR__.saves.length)).toBe(0);
   });
 
@@ -552,7 +856,8 @@ test.describe('Escape per mode', () => {
 
   test('closes the ⋮ menu in the hosted header and returns focus to ⋮', async ({ page }) => {
     await ready(page);
-    await openMoreMenu(page);
+    await moreButton(page).press('Enter');
+    await expect(page.locator('.more-menu')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('.more-menu')).toHaveCount(0);
     await expect(moreButton(page)).toBeFocused();
@@ -703,7 +1008,7 @@ test.describe('one visible copy at the 640px and 1100px shell boundaries', () =>
 test.describe('⋮ menu', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('lists Show me how, Suggest shapes, Edit lights…, New group… and Delete group…; Edit lights… opens the membership dialog', async ({
+  test('lists Show me how, Suggest shapes, Edit lights, New group and Delete group; Edit lights opens the membership dialog', async ({
     page,
   }) => {
     await ready(page);
@@ -711,11 +1016,11 @@ test.describe('⋮ menu', () => {
     await expect(page.locator('.more-menu .more-item')).toHaveText([
       'Show me how',
       'Suggest shapes',
-      'Edit lights…',
-      'New group…',
-      'Delete group…',
+      'Edit lights',
+      'New group',
+      'Delete group',
     ]);
-    await page.getByRole('button', { name: 'Edit lights…', exact: true }).click();
+    await page.getByRole('button', { name: 'Edit lights', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Edit lights' });
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('.list')).toHaveAttribute('aria-busy', 'false');
@@ -724,10 +1029,10 @@ test.describe('⋮ menu', () => {
     expect(await page.evaluate(() => window.__TOOLBAR__.saves.length)).toBe(0);
   });
 
-  test('Delete group… asks first and, left unconfirmed, deletes nothing', async ({ page }) => {
+  test('Delete group asks first and, left unconfirmed, deletes nothing', async ({ page }) => {
     await ready(page);
     await more(page).click();
-    await page.getByRole('button', { name: 'Delete group…', exact: true }).click();
+    await page.getByRole('button', { name: 'Delete group', exact: true }).click();
     await expect(page.locator('curve-legend .delete-group-confirm')).toBeVisible();
     await settle(page);
     // Not confirmed: no delete or removal request left the card, and the group is intact.
