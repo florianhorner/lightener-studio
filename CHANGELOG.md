@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.18.1-rc.1] - 2026-12-01
+
 ### Added
 
 - **Suggest shapes** says why it is unavailable in a line under the menu item: fewer than two lights, lights that all suggest the same shape, shapes that already match, shapes still loading, editing unavailable, a suggestion already showing or a draft offered for recovery (`lightener-curve-card.modes.test.ts`: "Suggest shapes explains why it is disabled" pins the first three).
