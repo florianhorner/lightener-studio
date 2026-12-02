@@ -814,6 +814,10 @@ function t(t,e,i,s){var r,n=arguments.length,o=n<3?e:null===s?s=Object.getOwnPro
     .card {
       padding: 12px;
     }
+    /* A title that fits beside the commands keeps one row; a long one wraps them below. */
+    .card-heading {
+      flex: 1 1 auto;
+    }
     .header,
     .card.embedded .header {
       margin-bottom: 8px;

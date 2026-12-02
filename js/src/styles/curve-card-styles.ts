@@ -721,6 +721,10 @@ export const curveCardStyles = css`
     .card {
       padding: 12px;
     }
+    /* A title that fits beside the commands keeps one row; a long one wraps them below. */
+    .card-heading {
+      flex: 1 1 auto;
+    }
     .header,
     .card.embedded .header {
       margin-bottom: 8px;

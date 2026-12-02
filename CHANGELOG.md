@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Suggestion buttons on narrow phones.** The suggestion's two buttons keep at least 6px beside their labels; where **Edit suggested shapes** cannot share the row (320px), the pair stacks with **Keep saved shapes** above (`editor-modes.spec.ts`: "suggestion labels keep their padding" at 320, 360 and 390px).
 - **Touch targets on tablets.** On a touch screen of any width, **Preview on lights**, **All lights**, the header's exit button and **⋮** are 44px tall; Edit and Done keep their words. Mouse-driven windows keep their compact sizes (`editor-modes.spec.ts`: "a touch tablet at 768px keeps 44px targets with their words").
 - **Shape chip names on phones** are 12px instead of 10px (`editor-modes.spec.ts`: "phone shape chips show their names at 12px without cutting them").
+- **Dashboard card header on phones.** A narrow card keeps a short title on the same row as Edit and the menu button; a title too long for that row still wraps them below, and the header keeps one layout across View and Edit (`lightener-curve-card-long-name.spec.ts`: "a narrow dashboard card keeps a short title beside Edit").
 
 ## [2.18.1-rc.1] - 2026-12-01
 
