@@ -1,5 +1,5 @@
 import { css } from 'lit';
-import { COMPACT_SHELL, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
+import { COARSE_MEDIA, COMPACT_SHELL, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
 import { previewToggleStyles } from '../components/preview-toggle.js';
 
 /** 44px commands, shared by a phone viewport and a compact sidebar on a wider screen. */
@@ -377,6 +377,18 @@ export const editorCommandStyles = css`
   @media (prefers-reduced-motion: reduce) {
     .exit-button {
       transition: none;
+    }
+  }
+  /* Touch screens wider than a phone (a tablet): 44px targets, words kept. */
+  @media ${COARSE_MEDIA} {
+    .exit-button,
+    .more-button,
+    .editor-toolbar .preview-toggle-btn {
+      min-height: 44px;
+    }
+    .more-button {
+      width: 44px;
+      height: 44px;
     }
   }
   /* Phones: 44px targets; the pencil may drop its word. The exit slot keeps its

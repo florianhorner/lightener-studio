@@ -5,7 +5,7 @@ import type { LevelInputDetail } from './brightness-bar.js';
 import './brightness-bar.js';
 import type { LightCurve, LightLevelIntent, LightLevelInput } from '../utils/types.js';
 import { LEGEND_SHAPES, sampleCurveAt } from '../utils/graph-math.js';
-import { COMPACT_SHELL, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
+import { COARSE_MEDIA, COMPACT_SHELL, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
 import { safeDefine } from '../utils/safe-define.js';
 import { UI } from '../utils/strings.js';
 import { WATCH_FLICKER_MS, WATCH_WAKE_STAGGER_MS } from '../utils/motion.js';
@@ -155,7 +155,7 @@ export class CurveLegend extends LitElement {
         transition: none;
       }
     }
-    @media ${MOBILE_MEDIA} {
+    @media ${MOBILE_MEDIA}, ${COARSE_MEDIA} {
       ${phoneRowTargets}
     }
     .legend-label {

@@ -23,3 +23,9 @@ export const COMPACT_SHELL = css`lightener-shell ${MOBILE_MEDIA}`;
  * the graph's x-axis title. Use as: `` @media ${SHORT_MEDIA} { ... } ``.
  */
 export const SHORT_MEDIA = css`(max-height: ${unsafeCSS(SHORT_VIEWPORT_MAX_HEIGHT_PX)}px)`;
+
+/**
+ * A touch screen, whatever its width (a tablet): controls keep 44px targets.
+ * Use as: `` @media ${COARSE_MEDIA} { ... } ``.
+ */
+export const COARSE_MEDIA = css`(pointer: coarse)`;

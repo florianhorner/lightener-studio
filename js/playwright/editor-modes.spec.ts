@@ -1496,3 +1496,28 @@ test('Suggest shapes on a group with saved shapes shows Keep saved shapes', asyn
   expect(await snapshot(page)).toEqual(before);
   expect(await page.evaluate(() => window.__TOOLBAR__.services.length)).toBe(0);
 });
+
+for (const touch of [true, false]) {
+  test.describe(`a ${touch ? 'touch' : 'mouse'} tablet at 768px`, () => {
+    test.use({ hasTouch: touch, viewport: { width: 768, height: 1024 } });
+    test(`${touch ? 'keeps 44px targets with their words' : 'keeps the compact desktop sizes'}`, async ({
+      page,
+    }) => {
+      await ready(page, 'count=6');
+      await page.locator('curve-legend .legend-item').first().locator('.row-select-btn').click();
+      await expectMode(page, 'edit');
+      const size = touch ? 44 : undefined;
+      for (const target of [
+        watch(page),
+        page.locator('curve-legend .all-lights'),
+        page.getByRole('button', { name: 'Done', exact: true }),
+        moreButton(page),
+      ]) {
+        const height = (await target.boundingBox())!.height;
+        if (size) expect(height).toBeGreaterThanOrEqual(size);
+        else expect(height).toBeLessThan(44);
+      }
+      await expect(page.getByRole('button', { name: 'Done', exact: true })).toHaveText('Done');
+    });
+  });
+}
