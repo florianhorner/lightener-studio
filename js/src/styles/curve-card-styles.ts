@@ -1,5 +1,5 @@
 import { css, unsafeCSS } from 'lit';
-import { COMPACT_SHELL, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
+import { COMPACT_SHELL, MOBILE_MEDIA, SHORT_MEDIA } from '../utils/breakpoint-styles.js';
 import { COMPACT_GRAPH_VIEWPORT_SHARE, EDITOR_GRAPH_MAX_HEIGHT } from '../utils/graph-math.js';
 import { FIRST_USE_TIMING } from '../utils/motion.js';
 
@@ -8,6 +8,8 @@ export const TWO_LANE_MIN_WIDTH = 1000;
 
 // Shared with the card's CSS.registerProperty fallback.
 export const DEFAULT_CURVE_GRAPH_MAX_HEIGHT_PX = EDITOR_GRAPH_MAX_HEIGHT;
+/** Header, Room and its line under the graph on a short screen, in CSS px. */
+export const SHORT_VIEWPORT_CHROME_PX = 180;
 
 export const curveCardStyles = css`
   @property --curve-graph-max-height {
@@ -568,6 +570,20 @@ export const curveCardStyles = css`
   .side-rail {
     padding-top: 16px;
     border-top: 1px solid var(--divider);
+  }
+  /* A short screen, such as a phone on its side, keeps the whole graph and
+       Room on the first screen. Taller screens keep the normal cap. */
+  @media ${SHORT_MEDIA} {
+    .room-surface {
+      margin-top: calc(-1 * var(--room-tuck, 12px));
+    }
+    .card.hosted .workspace {
+      --curve-graph-max-height: clamp(
+        160px,
+        calc(var(--lightener-viewport-height, 100dvh) - ${SHORT_VIEWPORT_CHROME_PX}px),
+        ${DEFAULT_CURVE_GRAPH_MAX_HEIGHT_PX}px
+      );
+    }
   }
   @container ${COMPACT_SHELL} {
     .card.hosted .workspace {

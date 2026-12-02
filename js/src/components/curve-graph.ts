@@ -12,7 +12,7 @@ import {
 } from '../utils/types.js';
 import { prepareBrightnessConfig } from '../utils/interpolation.js';
 import { MOBILE_BREAKPOINT_MEDIA_QUERY } from '../utils/breakpoints.js';
-import { COMPACT_SHELL, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
+import { COMPACT_SHELL, MOBILE_MEDIA, SHORT_MEDIA } from '../utils/breakpoint-styles.js';
 import {
   PAD_LEFT,
   PAD_TOP,
@@ -838,6 +838,15 @@ export class CurveGraph extends LitElement {
       }
     }
     @container ${COMPACT_SHELL} {
+      .x-axis-label {
+        display: none;
+      }
+      .last-x-tick {
+        text-anchor: end;
+      }
+    }
+    /* On a short screen the Room caption names the axis instead. */
+    @media ${SHORT_MEDIA} {
       .x-axis-label {
         display: none;
       }

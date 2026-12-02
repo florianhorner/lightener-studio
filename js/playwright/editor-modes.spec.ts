@@ -454,6 +454,44 @@ for (const viewport of [
   });
 }
 
+for (const viewport of [
+  { width: 750, height: 342 },
+  { width: 667, height: 375 },
+]) {
+  test(`a phone on its side shows the whole graph and Room on the first screen at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await ready(page, 'count=20');
+    const caption = page.locator('curve-scrubber .room-caption');
+    await expect(caption).toBeVisible();
+    await expect(page.locator('curve-graph .x-axis-label')).toBeHidden();
+    await expect
+      .poll(async () => (await room(page).boundingBox())!.y + (await room(page).boundingBox())!.height)
+      .toBeLessThanOrEqual(viewport.height);
+    const graph = await graphBox(page);
+    expect(graph.height).toBeGreaterThanOrEqual(160);
+    const xTickBottom = await page.evaluate(() =>
+      Math.max(
+        ...[
+          ...window.__TOOLBAR__.panel._card
+            .shadowRoot!.querySelector('curve-graph')!
+            .shadowRoot!.querySelectorAll('.tick-label[text-anchor="middle"]'),
+        ].map((el) => el.getBoundingClientRect().bottom)
+      )
+    );
+    expect((await caption.boundingBox())!.y).toBeGreaterThanOrEqual(xTickBottom);
+  });
+}
+
+test('a tall desktop window keeps the full graph and its x-axis title', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await ready(page, 'count=6');
+  await expect(page.locator('curve-graph .x-axis-label')).toBeVisible();
+  await expect(page.locator('curve-scrubber .room-caption')).toBeHidden();
+  expect((await graphBox(page)).height).toBe(520);
+});
+
 test('a message under the compact list stays on screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 667 });
   await ready(page, 'count=12&narrow=1');

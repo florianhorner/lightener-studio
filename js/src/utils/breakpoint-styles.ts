@@ -1,6 +1,6 @@
 import { css, unsafeCSS } from 'lit';
 
-import { MOBILE_BREAKPOINT_PX } from './breakpoints.js';
+import { MOBILE_BREAKPOINT_PX, SHORT_VIEWPORT_MAX_HEIGHT_PX } from './breakpoints.js';
 
 /**
  * Lit `css` fragment for the shared mobile-breakpoint media condition.
@@ -17,3 +17,9 @@ export const MOBILE_MEDIA = css`(max-width: ${unsafeCSS(MOBILE_BREAKPOINT_PX)}px
  * without a phone viewport. Use as: `` @container ${COMPACT_SHELL} { ... } ``.
  */
 export const COMPACT_SHELL = css`lightener-shell ${MOBILE_MEDIA}`;
+
+/**
+ * A short viewport, such as a phone on its side: the Room caption replaces
+ * the graph's x-axis title. Use as: `` @media ${SHORT_MEDIA} { ... } ``.
+ */
+export const SHORT_MEDIA = css`(max-height: ${unsafeCSS(SHORT_VIEWPORT_MAX_HEIGHT_PX)}px)`;
