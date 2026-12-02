@@ -1442,6 +1442,29 @@ test('the tip that follows a declined suggestion speaks the same two levels', as
   expect(await levels('.coach-prompt .coach-copy')).toEqual(prompt);
 });
 
+for (const width of [320, 360, 390]) {
+  test(`suggestion labels keep their padding at ${width}px, stacking Keep above when they cannot share the row`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await ready(page);
+    await suggestFromMenu(page);
+    const buttons = await suggestionButtons(page).evaluateAll((els) =>
+      els.map((el) => {
+        const box = el.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const text = range.getBoundingClientRect();
+        return { top: box.top, pad: Math.min(text.left - box.left, box.right - text.right) };
+      })
+    );
+    for (const button of buttons) expect(button.pad).toBeGreaterThanOrEqual(6);
+    // Keep saved shapes, then Edit suggested shapes: stacked only where both cannot fit.
+    if (width === 320) expect(buttons[1].top).toBeGreaterThan(buttons[0].top);
+    else expect(buttons[1].top).toBe(buttons[0].top);
+  });
+}
+
 test('Suggest shapes on a group with saved shapes shows Keep saved shapes', async ({ page }) => {
   await ready(page);
   await expect(suggestion(page)).toHaveCount(0);

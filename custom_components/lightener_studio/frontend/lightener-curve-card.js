@@ -829,6 +829,10 @@ function t(t,e,i,s){var r,n=arguments.length,o=n<3?e:null===s?s=Object.getOwnPro
     }
     .suggestion-actions .exit-button {
       flex: 1 1 0;
+      /* Never narrower than the label and 6px each side, so a long label
+         stacks the pair instead of touching its border. */
+      min-width: max-content;
+      padding-inline: 6px;
     }
   }
   @media (prefers-reduced-motion: reduce) {

@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **Phone graph labels.** On short phone screens the graph's tick and axis text keeps at least 11px; the y labels take their extra room from the plot, so the graph keeps its size. The compact Room brightness caption now starts below the x labels instead of on them, at every graph height (`editor-modes.spec.ts`: "the Room caption clears readable x labels" at 390x844, 390x664, 360x640 and 320x568).
 - **Phone on its side.** On screens 500px tall or shorter the sidebar graph is sized from the visible height, so the whole graph and Room brightness fit on the first screen; the Room caption names the axis there instead of the graph's title (`editor-modes.spec.ts`: "a phone on its side shows the whole graph and Room on the first screen" at 750x342 and 667x375; taller windows keep the 520px graph).
+- **Suggestion buttons on narrow phones.** The suggestion's two buttons keep at least 6px beside their labels; where **Edit suggested shapes** cannot share the row (320px), the pair stacks with **Keep saved shapes** above (`editor-modes.spec.ts`: "suggestion labels keep their padding" at 320, 360 and 390px).
 
 ## [2.18.1-rc.1] - 2026-12-01
 
