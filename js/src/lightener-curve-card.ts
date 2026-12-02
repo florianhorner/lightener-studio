@@ -147,6 +147,8 @@ type SavedReadOperation = { context: number; generation: number };
 
 const CARD_VERSION = '2.18.1';
 const CANCEL_ANIM_DURATION_MS = 300;
+/** How far an x tick's descenders reach under its baseline, in em (generous for Roboto and system fonts). */
+const TICK_DESCENT_EM = 0.25;
 const toolbarOwners = new WeakMap<HTMLElement, LightenerCurveCard>();
 
 /** One continuous edit owns the Undo snapshot and deferred-load boundary. */
@@ -2810,7 +2812,7 @@ export class LightenerCurveCard extends LitElement {
     const svg = graph?.renderRoot?.querySelector('svg');
     const plot = svg?.querySelector<SVGRectElement>('.plot-frame');
     const matrix = svg?.getScreenCTM?.();
-    if (!dock || !room || !plot || !matrix || typeof DOMPoint === 'undefined') return;
+    if (!dock || !room || !svg || !plot || !matrix || typeof DOMPoint === 'undefined') return;
     const left = new DOMPoint(plot.x.baseVal.value, 0).matrixTransform(matrix).x;
     const right = new DOMPoint(plot.x.baseVal.value + plot.width.baseVal.value, 0).matrixTransform(
       matrix
@@ -2819,9 +2821,21 @@ export class LightenerCurveCard extends LitElement {
     room.style.setProperty('--room-axis-left', `${Math.max(0, left - bounds.left)}px`);
     room.style.setProperty('--room-axis-right', `${Math.max(0, bounds.right - right)}px`);
     // A grown plot keeps native-size x labels; the grip follows them up.
-    dock
-      .querySelector<HTMLElement>('.room-surface')
-      ?.style.setProperty('--graph-pad-trim', `${bottomPadTrimFor(matrix.d)}px`);
+    const surface = dock.querySelector<HTMLElement>('.room-surface');
+    surface?.style.setProperty('--graph-pad-trim', `${bottomPadTrimFor(matrix.d)}px`);
+    // The compact Room caption starts just under the x labels' descenders.
+    const tick = svg.querySelector<SVGTextElement>('.tick-label[text-anchor="middle"]');
+    const baseline = tick?.y?.baseVal?.numberOfItems ? tick.y.baseVal.getItem(0).value : NaN;
+    const size = tick ? parseFloat(getComputedStyle(tick).fontSize) : NaN;
+    const svgBottom = svg.getBoundingClientRect().bottom;
+    if (surface && Number.isFinite(baseline) && Number.isFinite(size) && svgBottom > 0) {
+      const inkBottom = matrix.f + matrix.d * (baseline + size * TICK_DESCENT_EM);
+      // Whole pixels: the dock hold and row positions are measured in them.
+      surface.style.setProperty(
+        '--room-tuck',
+        `${Math.max(0, Math.floor(svgBottom - inkBottom - 1))}px`
+      );
+    }
   }
 
   private _setPresetGraphTrial(preset: PresetDef | null): void {

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Phone graph labels.** On short phone screens the graph's tick and axis text keeps at least 11px; the y labels take their extra room from the plot, so the graph keeps its size. The compact Room brightness caption now starts below the x labels instead of on them, at every graph height (`editor-modes.spec.ts`: "the Room caption clears readable x labels" at 390x844, 390x664, 360x640 and 320x568).
+
 ## [2.18.1-rc.1] - 2026-12-01
 
 ### Added

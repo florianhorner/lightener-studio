@@ -579,8 +579,11 @@ export const curveCardStyles = css`
         ${DEFAULT_CURVE_GRAPH_MAX_HEIGHT_PX}px
       );
     }
+    /* The Room caption sits under the x labels, never on them (measured). */
+    .room-surface {
+      margin-top: calc(-1 * var(--room-tuck, 12px));
+    }
     .card.hosted .room-surface {
-      margin-top: calc(-20px - var(--graph-pad-trim, 0px));
       padding-bottom: 4px;
     }
     .card.hosted .edit-row {

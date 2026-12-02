@@ -31,6 +31,10 @@ import {
   plotWidthFor,
   labelScaleFor,
   bottomPadTrimFor,
+  textScaleFor,
+  textRoomFor,
+  GRAPH_TEXT_MIN_PX,
+  Y_TICK_ANCHOR,
   DEFAULT_GRAPH_MAX_HEIGHT,
 } from './graph-math.js';
 
@@ -92,6 +96,27 @@ describe('labelScaleFor / bottomPadTrimFor', () => {
     expect(PAD_BOTTOM * scale - bottomPadTrimFor(scale)).toBeCloseTo(
       (PAD_BOTTOM * DEFAULT_GRAPH_MAX_HEIGHT) / VB_H
     );
+  });
+});
+
+describe('textScaleFor / textRoomFor', () => {
+  it('keeps the label scale wherever text already renders at the floor or larger', () => {
+    expect(textScaleFor(1, 12)).toBe(1);
+    expect(textScaleFor(2, 10)).toBe(labelScaleFor(2));
+    expect(textRoomFor(1)).toBe(0);
+    expect(textRoomFor(0.6)).toBe(0);
+  });
+
+  it('raises text on a shrunk phone graph to the floor and frees matching room left of the plot', () => {
+    // 320x568: the 32% cap draws the graph at about 0.733.
+    const scale = 0.733;
+    const text = textScaleFor(scale, 12);
+    expect(12 * text * scale).toBeCloseTo(GRAPH_TEXT_MIN_PX);
+    expect(textRoomFor(text)).toBeCloseTo(Y_TICK_ANCHOR * (text - 1));
+  });
+
+  it('falls back to the label scale before the graph has a size', () => {
+    expect(textScaleFor(0, 12)).toBe(1);
   });
 });
 

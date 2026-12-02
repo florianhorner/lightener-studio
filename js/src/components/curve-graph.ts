@@ -22,6 +22,8 @@ import {
   VB_H,
   VB_W,
   labelScaleFor,
+  textRoomFor,
+  textScaleFor,
   EDITOR_GRAPH_MAX_HEIGHT,
   toSvgX,
   toSvgY,
@@ -291,6 +293,10 @@ export class CurveGraph extends LitElement {
   @state() private _isMobile = false;
   /** Preserve native text proportions; cap enlargement above the normal graph size. */
   @state() private _labelScale = 1;
+  /** Tick and axis text: the label scale, floored so short phones keep it readable. */
+  @state() private _textScale = 1;
+  /** ViewBox units left of the plot that enlarged y labels take from the plot width. */
+  @state() private _textRoom = 0;
   /** Released point's marker offset while it settles (visual only; data never moves). */
   @state() private _settle: { curve: number; point: number; dy: number } | null = null;
   /** The line flashing because a dragged point landed on it; keyed so a repeat restarts it. */
@@ -595,13 +601,13 @@ export class CurveGraph extends LitElement {
     }
     .axis-label {
       fill: var(--secondary-text, #616161);
-      font-size: calc(10px * var(--graph-label-scale, 1));
+      font-size: calc(10px * var(--graph-text-scale, 1));
       font-weight: 500;
       font-family: inherit;
     }
     .tick-label {
       fill: var(--secondary-text, #616161);
-      font-size: calc(10px * var(--graph-label-scale, 1));
+      font-size: calc(10px * var(--graph-text-scale, 1));
       font-weight: 500;
       font-family: inherit;
     }
@@ -822,7 +828,7 @@ export class CurveGraph extends LitElement {
       }
       .axis-label,
       .tick-label {
-        font-size: calc(12px * var(--graph-label-scale, 1));
+        font-size: calc(12px * var(--graph-text-scale, 1));
       }
       .hint {
         font-size: 14px;
@@ -1797,7 +1803,7 @@ export class CurveGraph extends LitElement {
           x2="${this._x(100)}" y2="${toSvgY(t)}" />
         <!-- X tick labels -->
         <text class=${t === 100 ? 'tick-label last-x-tick' : 'tick-label'} text-anchor="middle"
-          x="${this._x(t)}" y="${toSvgY(0) + 16 * this._labelScale}">${t}%</text>
+          x="${this._x(t)}" y="${toSvgY(0) + 16 * this._textScale}">${t}%</text>
         <!-- Y tick labels -->
         <text class="tick-label" text-anchor="end" dominant-baseline="middle"
           x="${PAD_LEFT - 6}" y="${toSvgY(t)}">${t}%</text>
@@ -1807,12 +1813,12 @@ export class CurveGraph extends LitElement {
       ${
         this.showXAxisLabel
           ? svg`<text class="axis-label x-axis-label" text-anchor="middle"
-              x="${PAD_LEFT + this._plotW / 2}" y="${toSvgY(0) + 32 * this._labelScale}">${UI.scrubber.title}</text>`
+              x="${PAD_LEFT + this._plotW / 2}" y="${toSvgY(0) + 32 * this._textScale}">${UI.scrubber.title}</text>`
           : nothing
       }
       <text class="axis-label" text-anchor="middle"
-        transform="rotate(-90, 10, ${PAD_TOP + GRAPH_H / 2})"
-        x="10" y="${PAD_TOP + GRAPH_H / 2}">${UI.graph.yAxisLabel}</text>
+        transform="rotate(-90, ${this._yTitleX()}, ${PAD_TOP + GRAPH_H / 2})"
+        x="${this._yTitleX()}" y="${PAD_TOP + GRAPH_H / 2}">${UI.graph.yAxisLabel}</text>
     `;
   }
 
@@ -2371,7 +2377,13 @@ export class CurveGraph extends LitElement {
 
   private _onMqlChange = (e: MediaQueryListEvent): void => {
     this._isMobile = e.matches;
+    this._updateLabelScale();
   };
+
+  /** The y-axis title keeps its native distance from the enlarged y labels. */
+  private _yTitleX(): number {
+    return this._textScale > 1 ? 10 * this._textScale - this._textRoom : 10;
+  }
 
   private _onWindowBlur = (): void => {
     this.cancelInteraction();
@@ -2387,10 +2399,22 @@ export class CurveGraph extends LitElement {
     // Percentages and mixed calculations can remain unresolved in computed
     // styles. Only a pixel length can be compared with the measured box.
     const maxHeight = heightCap.endsWith('px') ? Number(heightCap.slice(0, -2)) : NaN;
-    const plotW = plotWidthFor(bounds.width, maxHeight);
-    const scale = Math.min(bounds.width / (PAD_LEFT + plotW + PAD_RIGHT), bounds.height / VB_H);
+    const fullW = plotWidthFor(bounds.width, maxHeight);
+    const scale = Math.min(bounds.width / (PAD_LEFT + fullW + PAD_RIGHT), bounds.height / VB_H);
     this._labelScale = labelScaleFor(scale);
-    if (Math.abs(plotW - this._plotW) < 0.01) return;
+    // Mobile text is set at 12px, other text at 10px (see the stylesheet).
+    const textScale = textScaleFor(scale, this._isMobile ? 12 : 10);
+    const textMoved = Math.abs(textScale - this._textScale) >= 0.001;
+    this._textScale = textScale;
+    this._textRoom = textRoomFor(textScale);
+    // The labels take their room from the plot, so the drawn scale holds.
+    const plotW = fullW - this._textRoom;
+    if (Math.abs(plotW - this._plotW) < 0.01) {
+      // The x labels moved under a box of the same size; Room follows them.
+      if (textMoved)
+        void this.updateComplete.then(() => this.dispatchEvent(new Event('plot-resize')));
+      return;
+    }
     this._plotW = plotW;
     // The box keeps its size, so tell the card its plot edges moved.
     void this.updateComplete.then(() => this.dispatchEvent(new Event('plot-resize')));
@@ -2621,11 +2645,14 @@ export class CurveGraph extends LitElement {
   render() {
     return html`
       <svg
-        viewBox="0 0 ${PAD_LEFT + this._plotW + PAD_RIGHT} ${VB_H}"
+        viewBox="${-this._textRoom} 0 ${this._textRoom +
+        PAD_LEFT +
+        this._plotW +
+        PAD_RIGHT} ${VB_H}"
         preserveAspectRatio="xMinYMid meet"
         role="group"
         aria-label="Brightness curve editor graph"
-        style="--graph-label-scale: ${this._labelScale}"
+        style="--graph-label-scale: ${this._labelScale}; --graph-text-scale: ${this._textScale}"
         @pointermove=${this._onPointerMove}
         @pointerup=${this._onPointerUp}
         @lostpointercapture=${this._onPointerUp}

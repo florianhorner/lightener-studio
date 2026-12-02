@@ -395,6 +395,65 @@ test('compact list respects the safe area and returns to page scrolling when a r
   await expect(list).toHaveAttribute('data-viewport-scroll', '');
 });
 
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 390, height: 664 },
+  { width: 360, height: 640 },
+  { width: 320, height: 568 },
+]) {
+  test(`the Room caption clears readable x labels at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await ready(page, 'count=20&narrow=1');
+    const geometry = () =>
+      page.evaluate(() => {
+        const card = window.__TOOLBAR__.panel._card.shadowRoot!;
+        const svg = card.querySelector('curve-graph')!.shadowRoot!.querySelector('svg')!;
+        const caption = card
+          .querySelector('curve-scrubber')!
+          .shadowRoot!.querySelector('.room-caption')!
+          .getBoundingClientRect();
+        const ticks = [...svg.querySelectorAll<SVGTextElement>('.tick-label')];
+        const scale = svg.getScreenCTM()!.d;
+        const box = (el: Element) => el.getBoundingClientRect();
+        const yTitle = box(
+          [...svg.querySelectorAll('.axis-label')].find(
+            (el) => !el.classList.contains('x-axis-label')
+          )!
+        );
+        return {
+          captionTop: caption.top,
+          xTickBottom: Math.max(
+            ...ticks
+              .filter((el) => el.getAttribute('text-anchor') === 'middle')
+              .map((el) => box(el).bottom)
+          ),
+          rendered: Math.min(...ticks.map((el) => parseFloat(getComputedStyle(el).fontSize) * scale)),
+          yTicksLeft: Math.min(
+            ...ticks
+              .filter((el) => el.getAttribute('text-anchor') === 'end')
+              .filter((el) => box(el).bottom > yTitle.top && box(el).top < yTitle.bottom)
+              .map((el) => box(el).left)
+          ),
+          yTitleRight: yTitle.right,
+          yTitleLeft: yTitle.left,
+          svgLeft: box(svg).left,
+        };
+      });
+    await expect.poll(async () => (await geometry()).captionTop).toBeGreaterThanOrEqual(
+      (await geometry()).xTickBottom
+    );
+    const g = await geometry();
+    expect(g.rendered).toBeGreaterThanOrEqual(10.99);
+    // The rotated title's line box reaches about 2px past the graph's edge at every size; its glyphs do not.
+    expect(g.yTitleLeft).toBeGreaterThanOrEqual(g.svgLeft - 2);
+    // Enlarged y labels keep the native spacing to the y-axis title (line boxes touch by about 2px at 390x844).
+    expect(g.yTicksLeft).toBeGreaterThanOrEqual(g.yTitleRight - 2);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(viewport.height);
+  });
+}
+
 test('a message under the compact list stays on screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 667 });
   await ready(page, 'count=12&narrow=1');
@@ -1146,7 +1205,10 @@ for (const viewport of [
       const row = page.locator('curve-legend .legend-item').nth(1);
       const before = await stillness(page);
       if (entry === 'a row tap') {
-        await row.locator('.row-select-btn').click();
+        // Click where the row is, like a person: locator.click() first scrolls
+        // the list by its scroll padding when the row sits near the fade.
+        const target = (await row.locator('.row-select-btn').boundingBox())!;
+        await page.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
         await page.mouse.move(1, 1);
       } else {
         const input = row.locator('brightness-bar input');
