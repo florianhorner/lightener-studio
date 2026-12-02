@@ -328,7 +328,10 @@ test('compact header fits the menu and edit commands at 320px and can reveal a l
   await editThroughControls(page, 'Ceiling Light');
   const bounds = (await header.boundingBox())!;
   expect(bounds).toEqual(before);
-  expect(await group.boundingBox()).toEqual(switcherBefore);
+  // Cancel and Save take room from the end of the name; the switcher stays put.
+  const switcherChanged = (await group.boundingBox())!;
+  expect(switcherChanged.x).toBe(switcherBefore!.x);
+  expect(switcherChanged.width).toBeLessThan(switcherBefore!.width);
   await expect(saveButton(page)).toHaveText('Save');
   const cancel = page.getByRole('button', { name: 'Cancel changes', exact: true });
   await expect(cancel).toHaveText('Cancel');
@@ -346,6 +349,22 @@ test('compact header fits the menu and edit commands at 320px and can reveal a l
     expect(box.y + box.height).toBeLessThanOrEqual(bounds.y + bounds.height);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('at 360px the group name shows in full in View and keeps its place entering Edit', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  await ready(page, 'count=6&narrow=1');
+  const group = page.locator(GROUP_SWITCHER);
+  const label = groupHeadline(page);
+  await expect(label).toHaveText('Living room');
+  expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const view = await group.boundingBox();
+  await page.locator('curve-legend .legend-item').first().locator('.row-select-btn').click();
+  await expectMode(page, 'edit');
+  await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+  expect(await group.boundingBox()).toEqual(view);
 });
 
 test('compact list respects the safe area and returns to page scrolling when a row cannot fit', async ({

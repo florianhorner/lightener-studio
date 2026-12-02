@@ -1409,8 +1409,14 @@ function t(t,e,i,s){var r,n=arguments.length,o=n<3?e:null===s?s=Object.getOwnPro
     .exit-slot {
       gap: 4px;
     }
-    /* Room for Cancel and Save in wider fallback fonts too, so Edit never narrows the switcher. */
+    /* Edit, Done and Saved share Done's width, so entering Edit leaves the
+       group name where it is; it gives up room only while Cancel and Save (or
+       Replay and Done) show, which hold room for wider fallback fonts too. */
     .exit-slot:not([data-state='empty']) {
+      min-width: 80px;
+    }
+    .exit-slot[data-state='changed'],
+    .exit-slot[data-state='tutorial'] {
       min-width: 128px;
     }
     ${Di}
