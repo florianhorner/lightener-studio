@@ -1521,3 +1521,23 @@ for (const touch of [true, false]) {
     });
   });
 }
+
+test('phone shape chips show their names at 12px without cutting them', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await ready(page, 'count=6');
+  await page.locator('curve-legend .legend-item').first().locator('.row-select-btn').click();
+  await expectMode(page, 'edit');
+  const names = await page
+    .locator('.shape-chip-name')
+    .evaluateAll((els) =>
+      els
+        .filter((el) => el.getBoundingClientRect().width > 0)
+        .map((el) => [el.textContent, getComputedStyle(el).fontSize, el.scrollWidth <= el.clientWidth])
+    );
+  expect(names).toEqual([
+    ['Equal', '12px', true],
+    ['Dim', '12px', true],
+    ['Early', '12px', true],
+    ['Late', '12px', true],
+  ]);
+});

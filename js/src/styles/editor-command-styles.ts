@@ -4,6 +4,10 @@ import { previewToggleStyles } from '../components/preview-toggle.js';
 
 /** 44px commands, shared by a phone viewport and a compact sidebar on a wider screen. */
 const phoneCommandTargets = css`
+  /* Chip names read at the 12px of the other small copy on a phone. */
+  .shape-chip-name {
+    font-size: 12px;
+  }
   .exit-button,
   .more-button {
     min-height: 44px;

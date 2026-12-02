@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Phone on its side.** On screens 500px tall or shorter the sidebar graph is sized from the visible height, so the whole graph and Room brightness fit on the first screen; the Room caption names the axis there instead of the graph's title (`editor-modes.spec.ts`: "a phone on its side shows the whole graph and Room on the first screen" at 750x342 and 667x375; taller windows keep the 520px graph).
 - **Suggestion buttons on narrow phones.** The suggestion's two buttons keep at least 6px beside their labels; where **Edit suggested shapes** cannot share the row (320px), the pair stacks with **Keep saved shapes** above (`editor-modes.spec.ts`: "suggestion labels keep their padding" at 320, 360 and 390px).
 - **Touch targets on tablets.** On a touch screen of any width, **Preview on lights**, **All lights**, the header's exit button and **⋮** are 44px tall; Edit and Done keep their words. Mouse-driven windows keep their compact sizes (`editor-modes.spec.ts`: "a touch tablet at 768px keeps 44px targets with their words").
+- **Shape chip names on phones** are 12px instead of 10px (`editor-modes.spec.ts`: "phone shape chips show their names at 12px without cutting them").
 
 ## [2.18.1-rc.1] - 2026-12-01
 

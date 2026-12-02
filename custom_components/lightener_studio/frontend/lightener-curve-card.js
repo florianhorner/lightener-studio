@@ -1004,6 +1004,10 @@ function t(t,e,i,s){var r,n=arguments.length,o=n<3?e:null===s?s=Object.getOwnPro
       </button>
     </div>
   </div>`}const Di=a`
+  /* Chip names read at the 12px of the other small copy on a phone. */
+  .shape-chip-name {
+    font-size: 12px;
+  }
   .exit-button,
   .more-button {
     min-height: 44px;
