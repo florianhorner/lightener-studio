@@ -5249,6 +5249,7 @@ export class LightenerCurveCard extends LitElement {
                       .showXAxisLabel=${true}
                       .scrubberPosition=${this._shownRoomPosition}
                       .watching=${this._previewActive}
+                      .suggesting=${!!this._suggested}
                       .previewCurve=${this._presetPreviewCurve}
                       .exampleEntityId=${this._invitation.curve?.entityId ?? null}
                       .exampleInput=${this._invitationInput}

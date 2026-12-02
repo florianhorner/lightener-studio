@@ -102,6 +102,8 @@ const TOUCH_TAP_MOVE_TOLERANCE_PX = 12;
 const SYNTHETIC_DBLCLICK_SUPPRESS_MS = 450;
 const SCRUBBER_DOT_RADIUS = 4;
 const SCRUBBER_DIM_BLEED = 2;
+/** Past-Room dim while suggested shapes show; the usual dim is 0.8. */
+const SUGGESTION_DIM_OPACITY = 0.5;
 /** Reach dimming outside an active point's range: hover or focus, then drag. */
 const REACH_DIM_HOVER = 0.28;
 const REACH_DIM_DRAG = 0.45;
@@ -265,6 +267,8 @@ export class CurveGraph extends LitElement {
   @property({ type: Number }) scrubberPosition: number | null = null;
   /** Watch is on: the Room edge is drawn in the warm colour of real light. */
   @property({ type: Boolean }) watching = false;
+  /** Suggested shapes are on screen: the part past Room stays readable for judging them. */
+  @property({ type: Boolean, reflect: true }) suggesting = false;
   /** Names the x-axis Room brightness; the Room grip under it has no visible label. */
   @property({ type: Boolean }) showXAxisLabel = false;
   @property({ attribute: false }) previewCurve: LightCurve | null = null;
@@ -853,6 +857,10 @@ export class CurveGraph extends LitElement {
       .last-x-tick {
         text-anchor: end;
       }
+    }
+    /* Suggested shapes are judged whole, so their part past Room dims less. */
+    :host([suggesting]) .scrubber-dim {
+      fill-opacity: ${SUGGESTION_DIM_OPACITY};
     }
     /* The Room edge: lit to its left, dimmed to its right. */
     .scrubber-line {

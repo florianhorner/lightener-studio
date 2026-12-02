@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Shape chip names on phones** are 12px instead of 10px (`editor-modes.spec.ts`: "phone shape chips show their names at 12px without cutting them").
 - **Dashboard card header on phones.** A narrow card keeps a short title on the same row as Edit and the menu button; a title too long for that row still wraps them below, and the header keeps one layout across View and Edit (`lightener-curve-card-long-name.spec.ts`: "a narrow dashboard card keeps a short title beside Edit").
 - **Group name in the phone header.** In View the sidebar header no longer holds room for Cancel and Save, so the group name gets about 50px more: "Living room" shows in full from 360px. Entering Edit leaves it in place; it shortens only while Cancel and Save (or Replay and Done) show (`editor-modes.spec.ts`: "at 360px the group name shows in full in View and keeps its place entering Edit").
+- **Suggested shapes past Room.** While suggested shapes show, the part of the graph past Room brightness dims to 50% instead of 80%, so the shapes being judged stay readable, also in dark themes; the usual dim returns once the suggestion is answered (`editor-modes.spec.ts`: "suggested shapes stay readable past Room").
 
 ## [2.18.1-rc.1] - 2026-12-01
 

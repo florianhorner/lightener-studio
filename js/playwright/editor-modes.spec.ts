@@ -1484,6 +1484,29 @@ for (const width of [320, 360, 390]) {
   });
 }
 
+test('suggested shapes stay readable past Room; the usual dim returns once answered', async ({
+  page,
+}) => {
+  await ready(page, FIRST_OPEN);
+  await expect(suggestion(page)).toBeVisible();
+  const dim = () =>
+    page.evaluate(
+      () =>
+        getComputedStyle(
+          window.__TOOLBAR__.panel._card
+            .shadowRoot!.querySelector('curve-graph')!
+            .shadowRoot!.querySelector('.scrubber-dim')!
+        ).fillOpacity
+    );
+  expect(await dim()).toBe('0.5');
+  await page.getByRole('button', { name: 'Keep all lights equal', exact: true }).click();
+  await expect(suggestion(page)).toHaveCount(0);
+  await expect(page.locator('curve-graph')).not.toHaveAttribute('suggesting');
+  // Room left 30% with the suggestion; moved back there, the usual dim applies.
+  await room(page).press('Home');
+  await expect.poll(dim).toBe('0.8');
+});
+
 test('Suggest shapes on a group with saved shapes shows Keep saved shapes', async ({ page }) => {
   await ready(page);
   await expect(suggestion(page)).toHaveCount(0);
