@@ -1474,3 +1474,47 @@ describe('curve-graph list hover and line weights', () => {
     expect(line(graph, '#d97706').style.opacity).toBe('1');
   });
 });
+
+describe('curve-graph Tab stops', () => {
+  beforeEach(() => {
+    document.body.replaceChildren();
+  });
+
+  function makeGraph(count: number) {
+    const graph = document.createElement('curve-graph') as CurveGraph;
+    graph.curves = Array.from({ length: count }, (_, i) => ({
+      entityId: `light.l${i}`,
+      friendlyName: `Light ${i}`,
+      controlPoints: [
+        { lightener: 1, target: 1 },
+        { lightener: 50, target: 50 },
+        { lightener: 100, target: 100 },
+      ],
+      color: '#2563eb',
+    }));
+    document.body.appendChild(graph);
+    return graph;
+  }
+
+  const tabbable = (graph: CurveGraph) =>
+    [...graph.shadowRoot!.querySelectorAll<SVGElement>('.hit-circle')]
+      .filter((el) => el.getAttribute('tabindex') === '0')
+      .map((el) => Number(el.dataset.curve));
+
+  it('puts one light of a large group in the Tab order: the first, the selected or the example', async () => {
+    const graph = makeGraph(20);
+    await graph.updateComplete;
+    expect(graph.shadowRoot!.querySelectorAll('.hit-circle')).toHaveLength(60);
+    expect(tabbable(graph)).toEqual([0, 0, 0]);
+
+    graph.selectedCurveId = 'light.l7';
+    await graph.updateComplete;
+    expect(tabbable(graph)).toEqual([7, 7, 7]);
+
+    // The example plays on an unselected light: its points take the stops.
+    graph.selectedCurveId = null;
+    graph.exampleEntityId = 'light.l3';
+    await graph.updateComplete;
+    expect(tabbable(graph)).toEqual([3, 3, 3]);
+  });
+});

@@ -2273,7 +2273,7 @@ export class CurveGraph extends LitElement {
               r="${this._isMobile ? 28 : 22}"
               fill="transparent"
               pointer-events="all"
-              tabindex="0"
+              tabindex=${this._pointTabbable(curveIdx) ? '0' : '-1'}
               role="button"
               aria-describedby=${curve.entityId === this.exampleEntityId ? `example-${this._uid}` : nothing}
               aria-label="${curve.friendlyName} point ${cp.lightener}% group brightness to ${cp.target}% light brightness. ${pi === 0 ? 'Arrow Up/Down to adjust starting brightness. Cannot be moved horizontally.' : this._isHeldPoint(curveIdx, pi) ? 'Arrow Up/Down to adjust brightness at full room brightness. Cannot be moved horizontally.' : isEndPoint(curve.controlPoints, pi) ? 'Arrow keys move, Enter adds a nearby point.' : 'Arrow keys move, Enter adds a nearby point, Space removes.'}"
@@ -2396,6 +2396,20 @@ export class CurveGraph extends LitElement {
     this._isMobile = e.matches;
     this._updateLabelScale();
   };
+
+  /**
+   * One light's points are Tab stops, so a large group does not put every
+   * point of every light before the list: the selected light's, the
+   * example's, or with neither the first light's, so the keyboard can still
+   * reach the graph from View. Selecting a light in the list moves them.
+   */
+  private _pointTabbable(curveIdx: number): boolean {
+    const entityId = this.curves[curveIdx]?.entityId;
+    if (entityId === undefined) return false;
+    if (this.exampleEntityId !== null && entityId === this.exampleEntityId) return true;
+    if (this.selectedCurveId !== null) return entityId === this.selectedCurveId;
+    return this.exampleEntityId === null && curveIdx === 0;
+  }
 
   /** The y-axis title keeps its native distance from the enlarged y labels. */
   private _yTitleX(): number {
