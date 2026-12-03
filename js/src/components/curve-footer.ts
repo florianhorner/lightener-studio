@@ -1,6 +1,6 @@
 import { LitElement, html, css } from 'lit';
 import { property } from 'lit/decorators.js';
-import { COMPACT_SHELL, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
+import { COARSE_MEDIA, COMPACT_SHELL, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
 import { safeDefine } from '../utils/safe-define.js';
 import { UI } from '../utils/strings.js';
 
@@ -116,7 +116,7 @@ export class CurveFooter extends LitElement {
         animation: none;
       }
     }
-    @media ${MOBILE_MEDIA} {
+    @media ${MOBILE_MEDIA}, ${COARSE_MEDIA} {
       button {
         min-height: 44px;
       }

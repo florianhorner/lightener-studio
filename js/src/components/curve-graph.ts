@@ -841,6 +841,15 @@ export class CurveGraph extends LitElement {
         font-size: 11px;
       }
     }
+    /* The x-axis title stays at its native size; only the ticks take the floor. */
+    .x-axis-label {
+      font-size: calc(10px * var(--graph-label-scale, 1));
+    }
+    @media ${MOBILE_MEDIA} {
+      .x-axis-label {
+        font-size: calc(12px * var(--graph-label-scale, 1));
+      }
+    }
     @container ${COMPACT_SHELL} {
       .x-axis-label {
         display: none;
@@ -1830,7 +1839,7 @@ export class CurveGraph extends LitElement {
       ${
         this.showXAxisLabel
           ? svg`<text class="axis-label x-axis-label" text-anchor="middle"
-              x="${PAD_LEFT + this._plotW / 2}" y="${toSvgY(0) + 32 * this._textScale}">${UI.scrubber.title}</text>`
+              x="${PAD_LEFT + this._plotW / 2}" y="${this._xTitleY()}">${UI.scrubber.title}</text>`
           : nothing
       }
       <text class="axis-label" text-anchor="middle"
@@ -2409,6 +2418,17 @@ export class CurveGraph extends LitElement {
     if (this.exampleEntityId !== null && entityId === this.exampleEntityId) return true;
     if (this.selectedCurveId !== null) return entityId === this.selectedCurveId;
     return this.exampleEntityId === null && curveIdx === 0;
+  }
+
+  /**
+   * The x-axis title keeps its native size and place; enlarged x labels push
+   * it down only by their own growth, and never past the viewBox edge.
+   */
+  private _xTitleY(): number {
+    const base = this._isMobile ? 12 : 10;
+    const growth = Math.max(0, this._textScale - this._labelScale);
+    const y = toSvgY(0) + 32 * this._labelScale + (16 + base * 0.25) * growth;
+    return Math.min(y, VB_H - base * 0.25 * this._labelScale);
   }
 
   /** The y-axis title keeps its native distance from the enlarged y labels. */

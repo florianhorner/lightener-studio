@@ -76,9 +76,11 @@ export class CurveScrubber extends LitElement {
       .room-caption strong {
         font-variant-numeric: tabular-nums;
       }
-      /* The caption carries the value. */
+      /* The caption carries the value; the grip, now below the caption,
+         keeps a visible track so it reads as Room's control. */
       brightness-bar {
         --brightness-edge-value-display: none;
+        --brightness-edge-track: var(--secondary-text-color, #616161);
       }
     }
     @container ${COMPACT_SHELL} {

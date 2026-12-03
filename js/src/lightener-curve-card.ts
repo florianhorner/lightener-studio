@@ -2769,6 +2769,14 @@ export class LightenerCurveCard extends LitElement {
       : parseFloat(getComputedStyle(this).getPropertyValue('--lightener-rail-bottom-gap'));
     const fill = Math.floor(window.innerHeight - top - (Number.isFinite(gap) ? gap : 28));
     workspace.style.setProperty('--lightener-rail-fill', `${Math.max(0, fill)}px`);
+    // A short screen sizes the graph from this too, so a phone turned on its
+    // side never keeps the height measured while it stood upright.
+    const vv = window.visualViewport;
+    setStyleIfChanged(
+      workspace,
+      '--lightener-viewport-height',
+      `${vv ? vv.height * vv.scale : window.innerHeight}px`
+    );
   }
 
   private _observeLayout(): void {

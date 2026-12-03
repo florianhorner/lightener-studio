@@ -490,6 +490,15 @@ for (const viewport of [
       .toBeLessThanOrEqual(viewport.height);
     const graph = await graphBox(page);
     expect(graph.height).toBeGreaterThanOrEqual(160);
+    // Wider than a phone, the text base is 10px; the floor still keeps 11px.
+    const rendered = await page.evaluate(() => {
+      const svg = window.__TOOLBAR__.panel._card
+        .shadowRoot!.querySelector('curve-graph')!
+        .shadowRoot!.querySelector('svg')!;
+      const tick = svg.querySelector('.tick-label')!;
+      return parseFloat(getComputedStyle(tick).fontSize) * svg.getScreenCTM()!.d;
+    });
+    expect(rendered).toBeGreaterThanOrEqual(10.99);
     const xTickBottom = await page.evaluate(() =>
       Math.max(
         ...[
@@ -502,6 +511,48 @@ for (const viewport of [
     expect((await caption.boundingBox())!.y).toBeGreaterThanOrEqual(xTickBottom);
   });
 }
+
+test('turning the phone keeps Room on the plot edges and the caption under the x labels', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await ready(page, 'count=6&narrow=1');
+  const aligned = () =>
+    page.evaluate(() => {
+      const card = window.__TOOLBAR__.panel._card.shadowRoot!;
+      const svg = card.querySelector('curve-graph')!.shadowRoot!.querySelector('svg')!;
+      const plot = svg.querySelector('.plot-frame')!.getBoundingClientRect();
+      const bar = card
+        .querySelector('curve-scrubber')!
+        .shadowRoot!.querySelector('brightness-bar')!
+        .getBoundingClientRect();
+      const caption = card
+        .querySelector('curve-scrubber')!
+        .shadowRoot!.querySelector('.room-caption')!
+        .getBoundingClientRect();
+      const ticks = [...svg.querySelectorAll('.tick-label[text-anchor="middle"]')].map(
+        (el) => el.getBoundingClientRect().bottom
+      );
+      return {
+        left: Math.abs(bar.left - plot.left) <= 1,
+        right: Math.abs(bar.right - plot.right) <= 1,
+        clear: caption.top >= Math.max(...ticks),
+      };
+    });
+  const expected = { left: true, right: true, clear: true };
+  await expect.poll(aligned).toEqual(expected);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(aligned).toEqual(expected);
+  // The height measured upright must not linger: Room stays on the first screen.
+  await expect
+    .poll(async () => {
+      const box = (await room(page).boundingBox())!;
+      return box.y + box.height <= 390;
+    })
+    .toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(aligned).toEqual(expected);
+});
 
 test('a tall desktop window keeps the full graph and its x-axis title', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -1560,6 +1611,18 @@ for (const touch of [true, false]) {
         else expect(height).toBeLessThan(44);
       }
       await expect(page.getByRole('button', { name: 'Done', exact: true })).toHaveText('Done');
+      // A draft: Cancel, Save and Undo follow the same target size.
+      await page.locator('.edit-row .shape-chip, .header-chips .shape-chip').last().click();
+      for (const target of [
+        page.getByRole('button', { name: 'Cancel changes' }).first(),
+        page.getByRole('button', { name: /^Save changes/ }).first(),
+        undo(page).first(),
+      ]) {
+        await expect(target).toBeVisible();
+        const height = (await target.boundingBox())!.height;
+        if (size) expect(height).toBeGreaterThanOrEqual(size);
+        else expect(height).toBeLessThan(44);
+      }
     });
   });
 }
