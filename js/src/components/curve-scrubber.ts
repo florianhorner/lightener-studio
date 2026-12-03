@@ -5,7 +5,7 @@ import { sampleCurveAt } from '../utils/graph-math.js';
 import type { LevelInputDetail } from './brightness-bar.js';
 import { safeDefine } from '../utils/safe-define.js';
 import { UI } from '../utils/strings.js';
-import { COMPACT_SHELL, SHORT_MEDIA } from '../utils/breakpoint-styles.js';
+import { COMPACT_ROOM_HEIGHT, COMPACT_SHELL, SHORT_MEDIA } from '../utils/breakpoint-styles.js';
 import './brightness-bar.js';
 import { previewToggleStyles, renderPreviewToggle } from './preview-toggle.js';
 
@@ -100,7 +100,7 @@ export class CurveScrubber extends LitElement {
         font-variant-numeric: tabular-nums;
       }
       brightness-bar {
-        --brightness-edge-height: 56px;
+        --brightness-edge-height: ${COMPACT_ROOM_HEIGHT};
         --brightness-edge-track: var(--secondary-text-color, #616161);
         --brightness-edge-value-display: none;
         --edge-color: var(--primary-text-color, #212121);

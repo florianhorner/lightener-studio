@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Hovering a light changes only the list's hover class and no longer measures the list to keep the fade that shows more lights below (`curve-legend.test.ts`: "fades the edge of a scrolling list with %i lights"; `editor-modes.spec.ts`: "the compact list keeps its fade while a row is hovered").
+- The guide says that an empty card title keeps the default heading.
+
 ### Fixed
 
 - **Phone graph labels.** On short phone screens the graph's tick and axis text keeps at least 11px; the y labels take their extra room from the plot, so the graph keeps its size, and a dashboard card's x-axis title keeps its own size below the larger labels. The compact Room brightness caption now starts below the x labels instead of on them, measured from where the labels end (`editor-modes.spec.ts`: "the Room caption clears readable x labels" at 390x844, 390x664, 360x640 and 320x568).

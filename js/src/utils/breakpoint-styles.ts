@@ -1,6 +1,11 @@
 import { css, unsafeCSS } from 'lit';
 
-import { MOBILE_BREAKPOINT_PX, SHORT_VIEWPORT_MAX_HEIGHT_PX } from './breakpoints.js';
+import {
+  COMPACT_ROOM_HEIGHT_PX,
+  MOBILE_BREAKPOINT_PX,
+  SHORT_VIEWPORT_MAX_HEIGHT_PX,
+  TOUCH_TARGET_PX,
+} from './breakpoints.js';
 
 /**
  * Lit `css` fragment for the shared mobile-breakpoint media condition.
@@ -30,3 +35,9 @@ export const SHORT_MEDIA = css`(max-height: ${unsafeCSS(SHORT_VIEWPORT_MAX_HEIGH
  * Use as: `` @media ${COARSE_MEDIA} { ... } ``.
  */
 export const COARSE_MEDIA = css`(pointer: coarse)`;
+
+/** `TOUCH_TARGET_PX` as a CSS length. */
+export const TOUCH_TARGET = unsafeCSS(`${TOUCH_TARGET_PX}px`);
+
+/** `COMPACT_ROOM_HEIGHT_PX` as a CSS length. */
+export const COMPACT_ROOM_HEIGHT = unsafeCSS(`${COMPACT_ROOM_HEIGHT_PX}px`);

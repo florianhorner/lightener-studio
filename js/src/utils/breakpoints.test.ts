@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MOBILE_BREAKPOINT_MEDIA_QUERY, MOBILE_BREAKPOINT_PX } from './breakpoints.js';
+import { COMPACT_ROOM_HEIGHT, TOUCH_TARGET } from './breakpoint-styles.js';
 import { CurveGraph } from '../components/curve-graph.js';
 import { CurveLegend } from '../components/curve-legend.js';
 import { CurveScrubber } from '../components/curve-scrubber.js';
@@ -21,5 +22,12 @@ describe('responsive breakpoints', () => {
 
     expect(cssText).toContain('@media (max-width: 500px)');
     expect(cssText).not.toContain('@media (max-width: 499px)');
+  });
+
+  it('renders the shared touch target and compact Room height as CSS lengths', () => {
+    expect(TOUCH_TARGET.cssText).toBe('44px');
+    expect(COMPACT_ROOM_HEIGHT.cssText).toBe('56px');
+    expect(CurveScrubber.styles.cssText).toContain('--brightness-edge-height: 56px;');
+    expect(CurveFooter.styles.cssText).toContain('min-height: 44px;');
   });
 });

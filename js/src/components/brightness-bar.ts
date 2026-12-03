@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
+import { TOUCH_TARGET } from '../utils/breakpoint-styles.js';
 import { property, state } from 'lit/decorators.js';
 import { safeDefine } from '../utils/safe-define.js';
 
@@ -187,7 +188,7 @@ export class BrightnessBar extends LitElement {
     /* Rail: the label sits above a slim track inset 8px on both sides. The
        input still covers the whole surface, so targets and drags are unchanged. */
     :host([appearance='rail']) .bar {
-      height: 44px;
+      height: ${TOUCH_TARGET};
       border-radius: 0;
       overflow: visible;
       background: transparent;
