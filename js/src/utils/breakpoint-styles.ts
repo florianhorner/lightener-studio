@@ -19,10 +19,11 @@ export const MOBILE_MEDIA = css`(max-width: ${unsafeCSS(MOBILE_BREAKPOINT_PX)}px
 export const COMPACT_SHELL = css`lightener-shell ${MOBILE_MEDIA}`;
 
 /**
- * A short viewport, such as a phone on its side: the Room caption replaces
- * the graph's x-axis title. Use as: `` @media ${SHORT_MEDIA} { ... } ``.
+ * A short landscape viewport, such as a phone on its side: the Room caption
+ * replaces the graph's x-axis title. Portrait stays out, so an on-screen
+ * keyboard that shortens a standing phone never switches the layout. Use as: `` @media ${SHORT_MEDIA} { ... } ``.
  */
-export const SHORT_MEDIA = css`(max-height: ${unsafeCSS(SHORT_VIEWPORT_MAX_HEIGHT_PX)}px)`;
+export const SHORT_MEDIA = css`(max-height: ${unsafeCSS(SHORT_VIEWPORT_MAX_HEIGHT_PX)}px) and (orientation: landscape)`;
 
 /**
  * A touch screen, whatever its width (a tablet): controls keep 44px targets.

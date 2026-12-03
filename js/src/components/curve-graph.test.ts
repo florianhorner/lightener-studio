@@ -2,7 +2,7 @@
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CurveGraph } from './curve-graph.js';
-import { toSvgX, toSvgY } from '../utils/graph-math.js';
+import { toSvgX, toSvgY, VB_H } from '../utils/graph-math.js';
 
 beforeAll(async () => {
   Object.defineProperty(window, 'matchMedia', {
@@ -1516,5 +1516,45 @@ describe('curve-graph Tab stops', () => {
     graph.exampleEntityId = 'light.l3';
     await graph.updateComplete;
     expect(tabbable(graph)).toEqual([3, 3, 3]);
+  });
+});
+
+describe('curve-graph x-axis title', () => {
+  beforeEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('keeps its native place, moves down only by the ticks growth, and never leaves the viewBox', async () => {
+    const graph = document.createElement('curve-graph') as CurveGraph;
+    graph.curves = [
+      {
+        entityId: 'light.a',
+        friendlyName: 'A',
+        controlPoints: [
+          { lightener: 1, target: 1 },
+          { lightener: 100, target: 100 },
+        ],
+        color: '#2563eb',
+      },
+    ];
+    graph.showXAxisLabel = true;
+    document.body.appendChild(graph);
+    await graph.updateComplete;
+    const titleY = () =>
+      Number(graph.shadowRoot!.querySelector('.x-axis-label')!.getAttribute('y'));
+    const native = titleY();
+    expect(native).toBe(toSvgY(0) + 32);
+
+    const state = graph as unknown as { _textScale: number; _labelScale: number };
+    state._textScale = 1.1;
+    graph.requestUpdate();
+    await graph.updateComplete;
+    expect(titleY()).toBeGreaterThan(native);
+    expect(titleY()).toBeLessThanOrEqual(VB_H);
+
+    state._textScale = 4;
+    graph.requestUpdate();
+    await graph.updateComplete;
+    expect(titleY()).toBeLessThan(VB_H);
   });
 });

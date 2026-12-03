@@ -24,6 +24,9 @@ import {
   labelScaleFor,
   textRoomFor,
   textScaleFor,
+  GRAPH_TEXT_BASE_PX,
+  GRAPH_TEXT_BASE_MOBILE_PX,
+  TICK_DESCENT_EM,
   EDITOR_GRAPH_MAX_HEIGHT,
   toSvgX,
   toSvgY,
@@ -605,13 +608,13 @@ export class CurveGraph extends LitElement {
     }
     .axis-label {
       fill: var(--secondary-text, #616161);
-      font-size: calc(10px * var(--graph-text-scale, 1));
+      font-size: calc(${GRAPH_TEXT_BASE_PX}px * var(--graph-text-scale, 1));
       font-weight: 500;
       font-family: inherit;
     }
     .tick-label {
       fill: var(--secondary-text, #616161);
-      font-size: calc(10px * var(--graph-text-scale, 1));
+      font-size: calc(${GRAPH_TEXT_BASE_PX}px * var(--graph-text-scale, 1));
       font-weight: 500;
       font-family: inherit;
     }
@@ -832,7 +835,7 @@ export class CurveGraph extends LitElement {
       }
       .axis-label,
       .tick-label {
-        font-size: calc(12px * var(--graph-text-scale, 1));
+        font-size: calc(${GRAPH_TEXT_BASE_MOBILE_PX}px * var(--graph-text-scale, 1));
       }
       .hint {
         font-size: 14px;
@@ -843,12 +846,7 @@ export class CurveGraph extends LitElement {
     }
     /* The x-axis title stays at its native size; only the ticks take the floor. */
     .x-axis-label {
-      font-size: calc(10px * var(--graph-label-scale, 1));
-    }
-    @media ${MOBILE_MEDIA} {
-      .x-axis-label {
-        font-size: calc(12px * var(--graph-label-scale, 1));
-      }
+      --graph-text-scale: var(--graph-label-scale, 1);
     }
     @container ${COMPACT_SHELL} {
       .x-axis-label {
@@ -2425,10 +2423,10 @@ export class CurveGraph extends LitElement {
    * it down only by their own growth, and never past the viewBox edge.
    */
   private _xTitleY(): number {
-    const base = this._isMobile ? 12 : 10;
+    const base = this._isMobile ? GRAPH_TEXT_BASE_MOBILE_PX : GRAPH_TEXT_BASE_PX;
     const growth = Math.max(0, this._textScale - this._labelScale);
-    const y = toSvgY(0) + 32 * this._labelScale + (16 + base * 0.25) * growth;
-    return Math.min(y, VB_H - base * 0.25 * this._labelScale);
+    const y = toSvgY(0) + 32 * this._labelScale + (16 + base * TICK_DESCENT_EM) * growth;
+    return Math.min(y, VB_H - base * TICK_DESCENT_EM * this._labelScale);
   }
 
   /** The y-axis title keeps its native distance from the enlarged y labels. */
@@ -2453,8 +2451,10 @@ export class CurveGraph extends LitElement {
     const fullW = plotWidthFor(bounds.width, maxHeight);
     const scale = Math.min(bounds.width / (PAD_LEFT + fullW + PAD_RIGHT), bounds.height / VB_H);
     this._labelScale = labelScaleFor(scale);
-    // Mobile text is set at 12px, other text at 10px (see the stylesheet).
-    const textScale = textScaleFor(scale, this._isMobile ? 12 : 10);
+    const textScale = textScaleFor(
+      scale,
+      this._isMobile ? GRAPH_TEXT_BASE_MOBILE_PX : GRAPH_TEXT_BASE_PX
+    );
     const textMoved = Math.abs(textScale - this._textScale) >= 0.001;
     this._textScale = textScale;
     this._textRoom = textRoomFor(textScale);

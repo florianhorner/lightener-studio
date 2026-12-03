@@ -117,6 +117,9 @@ describe('textScaleFor / textRoomFor', () => {
 
   it('falls back to the label scale before the graph has a size', () => {
     expect(textScaleFor(0, 12)).toBe(1);
+    for (const scale of [-1, NaN]) expect(Number.isFinite(textScaleFor(scale, 10))).toBe(true);
+    expect(textScaleFor(1, 0)).toBe(labelScaleFor(1));
+    expect(textRoomFor(NaN)).toBe(0);
   });
 });
 

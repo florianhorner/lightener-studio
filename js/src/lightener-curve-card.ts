@@ -60,7 +60,7 @@ import {
   type Summary,
   randomId,
 } from './utils/editor-draft.js';
-import { bottomPadTrimFor, sampleCurveAt } from './utils/graph-math.js';
+import { bottomPadTrimFor, sampleCurveAt, TICK_DESCENT_EM } from './utils/graph-math.js';
 import { canSelectCurve, interpolateControlPoints, toggleSelection } from './utils/card-logic.js';
 import {
   addPointEdit,
@@ -147,8 +147,6 @@ type SavedReadOperation = { context: number; generation: number };
 
 const CARD_VERSION = '2.18.1';
 const CANCEL_ANIM_DURATION_MS = 300;
-/** How far an x tick's descenders reach under its baseline, in em (generous for Roboto and system fonts). */
-const TICK_DESCENT_EM = 0.25;
 const toolbarOwners = new WeakMap<HTMLElement, LightenerCurveCard>();
 
 /** One continuous edit owns the Undo snapshot and deferred-load boundary. */
@@ -2825,17 +2823,18 @@ export class LightenerCurveCard extends LitElement {
     const right = new DOMPoint(plot.x.baseVal.value + plot.width.baseVal.value, 0).matrixTransform(
       matrix
     ).x;
+    // Every layout read first, then the writes.
     const bounds = room.getBoundingClientRect();
-    room.style.setProperty('--room-axis-left', `${Math.max(0, left - bounds.left)}px`);
-    room.style.setProperty('--room-axis-right', `${Math.max(0, bounds.right - right)}px`);
-    // A grown plot keeps native-size x labels; the grip follows them up.
     const surface = dock.querySelector<HTMLElement>('.room-surface');
-    surface?.style.setProperty('--graph-pad-trim', `${bottomPadTrimFor(matrix.d)}px`);
-    // The compact Room caption starts just under the x labels' descenders.
     const tick = svg.querySelector<SVGTextElement>('.tick-label[text-anchor="middle"]');
     const baseline = tick?.y?.baseVal?.numberOfItems ? tick.y.baseVal.getItem(0).value : NaN;
     const size = tick ? parseFloat(getComputedStyle(tick).fontSize) : NaN;
     const svgBottom = svg.getBoundingClientRect().bottom;
+    room.style.setProperty('--room-axis-left', `${Math.max(0, left - bounds.left)}px`);
+    room.style.setProperty('--room-axis-right', `${Math.max(0, bounds.right - right)}px`);
+    // A grown plot keeps native-size x labels; the grip follows them up.
+    surface?.style.setProperty('--graph-pad-trim', `${bottomPadTrimFor(matrix.d)}px`);
+    // The compact Room caption starts just under the x labels' descenders.
     if (surface && Number.isFinite(baseline) && Number.isFinite(size) && svgBottom > 0) {
       const inkBottom = matrix.f + matrix.d * (baseline + size * TICK_DESCENT_EM);
       // Whole pixels: the dock hold and row positions are measured in them.

@@ -29,6 +29,12 @@ export function labelScaleFor(scale: number): number {
   return scale > 0 ? Math.min(1, DEFAULT_GRAPH_MAX_HEIGHT / VB_H / scale) : 1;
 }
 
+/** Tick and axis text size before scaling, in viewBox units (the stylesheet's 10px and 12px). */
+export const GRAPH_TEXT_BASE_PX = 10;
+export const GRAPH_TEXT_BASE_MOBILE_PX = 12;
+/** How far x-label descenders reach under the baseline, in em (generous for Roboto and system fonts). */
+export const TICK_DESCENT_EM = 0.25;
+
 /** Tick and axis text never renders smaller than this, in CSS px, however far the graph shrinks. */
 export const GRAPH_TEXT_MIN_PX = 11;
 
