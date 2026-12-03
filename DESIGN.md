@@ -162,7 +162,7 @@ How a mode reads without hue: Edit mode is the header bed plus its blue rule plu
 
 ### Controls
 
-One geometry, weight by consequence. Desktop controls are 36px tall; phones keep 44px targets.
+One geometry, weight by consequence. Desktop controls are 36px tall; phones and touch screens of any width keep 44px targets.
 
 | Control | Treatment |
 |---|---|
@@ -237,7 +237,7 @@ States: hover is a 6% primary-text wash, pressed 10%; keyboard focus is a 2px ri
 
 ### Scrubber
 
-- Room brightness has no slider bar. The boundary between the lit plot (left) and the plot dimmed by 80% (right) is the control: drag the edge line in the graph or its grip under the x-axis. Axes stay above the dimming. While Preview on lights is on, the edge and grip are warm.
+- Room brightness has no slider bar. The boundary between the lit plot (left) and the plot dimmed by 80% (right; 50% while suggested shapes show, so they can be judged whole) is the control: drag the edge line in the graph or its grip under the x-axis. Axes stay above the dimming. While Preview on lights is on, the edge and grip are warm.
 - The grip strip aligns with the SVG plot endpoints at every width, including custom graph sizing. It stays a 48px target with vertical touch scrolling; the value sits beside the grip and stays visible.
 - At zero the Room value reads Off; the position itself stays numeric and light commands are unchanged.
 - A meaning line under the grip says what the room shows at that position: "All 20 lights on", "18 of 20 lights on" or "All lights off". While suggested shapes show the line reads "18 of 20 lights would be on", "All 20 lights would be on" or "All lights would be off". Every member light counts, and a light is on above 0%. While Preview on lights is on a dot leads the line and it reads "Your room follows · …"; with unsaved changes it reads "Previewing unsaved changes · Save keeps the shapes." The switch itself sits at the end of this line, except in a 1100px panel header.
@@ -265,7 +265,7 @@ States: hover is a 6% primary-text wash, pressed 10%; keyboard focus is a 2px ri
 - Hovering a row dims the other rows. Hover is presentation only and follows the graph's hover rules.
 - Rails keep relative drag: a drag moves the value by the pointer's travel, and pressing elsewhere on a rail does not jump to that spot.
 - In Edit All lights sits at the end of the `Lights` band, with the pressed and clearing behavior described under the curve card.
-- Up to 8 lights show without an inner scroll on ordinary cards. Larger groups scroll inside the list, at most 470px or 60% of the viewport when stacked, or the height described above beside the graph. At 500px of usable sidebar width and below, the graph keeps its natural size up to a cap of 32% of the visible viewport, with a minimum cap of 160px. The list uses the remaining height above the bottom safe area, including for small groups. When a full light row cannot fit, the page scrolls normally. While rows are hidden below, the list's bottom edge fades out over 28px, and keyboard focus scrolls clear of the fade. Every group size uses the same row height.
+- Up to 8 lights show without an inner scroll on ordinary cards. Larger groups scroll inside the list, at most 470px or 60% of the viewport when stacked, or the height described above beside the graph. At 500px of usable sidebar width and below, the graph keeps its natural size up to a cap of 32% of the visible viewport, with a minimum cap of 160px; this cap applies even on a short viewport, and wider sidebars on viewports 500px tall or shorter cap the graph at the visible height minus its header and Room (160 to 520px). The list uses the remaining height above the bottom safe area, including for small groups. When a full light row cannot fit, the page scrolls normally. While rows are hidden below, the list's bottom edge fades out over 28px, and keyboard focus scrolls clear of the fade. Every group size uses the same row height.
 - Group management lives in the header's ⋮ menu: Edit lights, New group (administrators, sidebar panel only) and Delete group. Delete confirms inline above the list. Escape or a press outside closes the ⋮ menu and returns focus to it.
 
 ### Hidden Parents
@@ -276,7 +276,7 @@ States: hover is a 6% primary-text wash, pressed 10%; keyboard focus is a 2px ri
 
 ### Panel
 
-- The panel header has the Home Assistant menu when the sidebar is collapsed, the brand curve mark (accessible name "Lightener Studio"), the group name with its switcher, the card's controls and ⋮ last. The card supplies its controls through an internal mount. In Edit the header takes `--edit-bed`. Between 500px and 560px of usable sidebar width the group headline takes a second row. At 500px and below, everything fits on one line with worded Cancel and Save and 44px touch targets. The group name truncates in the header and wraps in the group menu.
+- The panel header has the Home Assistant menu when the sidebar is collapsed, the brand curve mark (accessible name "Lightener Studio"), the group name with its switcher, the card's controls and ⋮ last. The card supplies its controls through an internal mount. In Edit the header takes `--edit-bed`. Between 500px and 560px of usable sidebar width the group headline takes a second row. At 500px and below, everything fits on one line with worded Cancel and Save and 44px touch targets. In View the header holds no room for Cancel and Save, so the group name uses it; the name shortens only while Cancel and Save, or Replay and Done, show. The group name truncates in the header and wraps in the group menu.
 - The switcher is panel-owned and outside editor shortcuts. Arrow keys, Home, End and Escape work in the switcher and its menu; the menu items are 44px tall below 560px. The switcher lists groups only. New group is an item in the ⋮ menu, between Edit lights and Delete group; it appears only in the sidebar panel, for administrators, and is absent during a setup-link handoff.
 - A scoped `?config_entry=` link (a device-page Visit, a Configure action) chooses which group opens first and wins over the last group used. It never filters the list or hides New group from the ⋮ menu; switching groups writes `config_entry` back to the URL so a reload returns to the current group. A group that is not in the loaded list opens nothing and the recovery message shows beside the switcher.
 - Unsaved group switches use an inline confirmation bar, never a blocking browser dialog.
