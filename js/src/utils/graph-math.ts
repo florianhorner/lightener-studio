@@ -29,6 +29,37 @@ export function labelScaleFor(scale: number): number {
   return scale > 0 ? Math.min(1, DEFAULT_GRAPH_MAX_HEIGHT / VB_H / scale) : 1;
 }
 
+/** Tick and axis text size before scaling, in viewBox units (the stylesheet's 10px and 12px). */
+export const GRAPH_TEXT_BASE_PX = 10;
+export const GRAPH_TEXT_BASE_MOBILE_PX = 12;
+/** How far x-label descenders reach under the baseline, in em (generous for Roboto and system fonts). */
+export const TICK_DESCENT_EM = 0.25;
+
+/** Tick and axis text never renders smaller than this, in CSS px, however far the graph shrinks. */
+export const GRAPH_TEXT_MIN_PX = 11;
+
+/**
+ * Text size relative to its stylesheet size (`basePx` viewBox units): the
+ * label scale, raised so text drawn at `scale` stays at GRAPH_TEXT_MIN_PX.
+ */
+export function textScaleFor(scale: number, basePx: number): number {
+  const labelScale = labelScaleFor(scale);
+  if (!(scale > 0) || !(basePx > 0)) return labelScale;
+  return Math.max(labelScale, GRAPH_TEXT_MIN_PX / (basePx * scale));
+}
+
+/** Where the y tick labels end, in viewBox units; enlarged text grows leftward from here. */
+export const Y_TICK_ANCHOR = PAD_LEFT - 6;
+
+/**
+ * ViewBox units added left of the plot so enlarged y labels and the y-axis
+ * title keep their native spacing. The plot gives up the same width, so the
+ * drawn scale does not change.
+ */
+export function textRoomFor(textScale: number): number {
+  return textScale > 1 ? Y_TICK_ANCHOR * (textScale - 1) : 0;
+}
+
 /**
  * CSS px left empty under the native-size x labels once the plot grows:
  * the bottom padding scales with the plot, the labels it holds do not.

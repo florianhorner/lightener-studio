@@ -1327,3 +1327,83 @@ declare global {
     __LIGHTENER_SAVED__?: Record<string, unknown>[];
   }
 }
+
+test('a narrow dashboard card keeps a short title beside Edit and ⋮, and entering Edit moves nothing', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/js/playwright/fixtures/long-name-card.html?mode=standalone');
+  const card = page.locator('lightener-curve-card').first();
+  await expect(card.locator('curve-legend .legend-item').first()).toBeVisible();
+  // No title: the heading is the group's short name.
+  await card.evaluate((host) => {
+    const el = host as HTMLElement & { _config: Record<string, unknown>; setConfig(c: unknown): void };
+    const { title: _title, ...config } = el._config;
+    el.setConfig(config);
+  });
+  await expect(card.locator('.card-heading h2')).toHaveText('Lightener');
+  const layout = () =>
+    card.evaluate((host) => {
+      const root = host.shadowRoot!;
+      const box = (selector: string) => root.querySelector(selector)!.getBoundingClientRect();
+      return {
+        heading: Math.round(box('.card-heading').top),
+        headingBottom: Math.round(box('.card-heading').bottom),
+        toolbar: Math.round(box('.header > .editor-toolbar').top),
+        header: Math.round(box('.header').height),
+        graph: Math.round(box('curve-graph').top),
+      };
+    });
+  const view = await layout();
+  // Heading and commands share one row: the toolbar starts above the heading's bottom.
+  expect(view.toolbar).toBeLessThan(view.headingBottom);
+  await card.locator('curve-legend .legend-item').first().locator('.row-select-btn').click();
+  await expect(card.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+  expect(await layout()).toEqual(view);
+  // Late changes every starting shape the fixture uses.
+  await card.locator('.edit-row .shape-chip').last().click();
+  await expect(card.getByRole('button', { name: 'Cancel changes' })).toBeVisible();
+  await expect(card.getByRole('button', { name: /^Save changes/ })).toBeVisible();
+  expect(await layout()).toEqual(view);
+});
+
+for (const scenario of [
+  { name: 'a 320px phone', viewport: { width: 320, height: 700 }, cardWidth: null },
+  { name: 'a narrow desktop column', viewport: { width: 1280, height: 900 }, cardWidth: 300 },
+]) {
+  test(`a narrow dashboard card keeps its x-axis title inside the graph on ${scenario.name}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(scenario.viewport);
+    await page.goto('/js/playwright/fixtures/long-name-card.html?mode=standalone');
+    const card = page.locator('lightener-curve-card').first();
+    await expect(card.locator('curve-legend .legend-item').first()).toBeVisible();
+    if (scenario.cardWidth) {
+      await card.evaluate((host, width) => {
+        (host as HTMLElement).style.width = `${width}px`;
+        (host as HTMLElement).style.display = 'block';
+      }, scenario.cardWidth);
+    }
+    const geometry = () =>
+      card.evaluate((host) => {
+        const svg = host.shadowRoot!.querySelector('curve-graph')!.shadowRoot!.querySelector('svg')!;
+        const title = svg.querySelector('.x-axis-label');
+        const ticks = [...svg.querySelectorAll('.tick-label[text-anchor="middle"]')];
+        const scale = svg.getScreenCTM()!.d;
+        return {
+          shown: !!title && getComputedStyle(title).display !== 'none',
+          titleTop: title ? title.getBoundingClientRect().top : 0,
+          titleBottom: title ? title.getBoundingClientRect().bottom : 0,
+          tickBottom: Math.max(...ticks.map((el) => el.getBoundingClientRect().bottom)),
+          svgBottom: svg.getBoundingClientRect().bottom,
+          tickPx: parseFloat(getComputedStyle(ticks[0]).fontSize) * scale,
+        };
+      });
+    await expect.poll(async () => (await geometry()).tickPx).toBeGreaterThanOrEqual(10.99);
+    const g = await geometry();
+    expect(g.shown).toBe(true);
+    // Line boxes may touch by a pixel; the title stays under the ticks and inside the graph.
+    expect(g.titleTop).toBeGreaterThanOrEqual(g.tickBottom - 2);
+    expect(g.titleBottom).toBeLessThanOrEqual(g.svgBottom + 1);
+  });
+}

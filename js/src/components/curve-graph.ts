@@ -12,7 +12,7 @@ import {
 } from '../utils/types.js';
 import { prepareBrightnessConfig } from '../utils/interpolation.js';
 import { MOBILE_BREAKPOINT_MEDIA_QUERY } from '../utils/breakpoints.js';
-import { COMPACT_SHELL, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
+import { COMPACT_SHELL, MOBILE_MEDIA, SHORT_MEDIA } from '../utils/breakpoint-styles.js';
 import {
   PAD_LEFT,
   PAD_TOP,
@@ -22,6 +22,11 @@ import {
   VB_H,
   VB_W,
   labelScaleFor,
+  textRoomFor,
+  textScaleFor,
+  GRAPH_TEXT_BASE_PX,
+  GRAPH_TEXT_BASE_MOBILE_PX,
+  TICK_DESCENT_EM,
   EDITOR_GRAPH_MAX_HEIGHT,
   toSvgX,
   toSvgY,
@@ -100,6 +105,8 @@ const TOUCH_TAP_MOVE_TOLERANCE_PX = 12;
 const SYNTHETIC_DBLCLICK_SUPPRESS_MS = 450;
 const SCRUBBER_DOT_RADIUS = 4;
 const SCRUBBER_DIM_BLEED = 2;
+/** Past-Room dim while suggested shapes show; the usual dim is 0.8. */
+const SUGGESTION_DIM_OPACITY = 0.5;
 /** Reach dimming outside an active point's range: hover or focus, then drag. */
 const REACH_DIM_HOVER = 0.28;
 const REACH_DIM_DRAG = 0.45;
@@ -263,6 +270,8 @@ export class CurveGraph extends LitElement {
   @property({ type: Number }) scrubberPosition: number | null = null;
   /** Watch is on: the Room edge is drawn in the warm colour of real light. */
   @property({ type: Boolean }) watching = false;
+  /** Suggested shapes are on screen: the part past Room stays readable for judging them. */
+  @property({ type: Boolean, reflect: true }) suggesting = false;
   /** Names the x-axis Room brightness; the Room grip under it has no visible label. */
   @property({ type: Boolean }) showXAxisLabel = false;
   @property({ attribute: false }) previewCurve: LightCurve | null = null;
@@ -291,6 +300,10 @@ export class CurveGraph extends LitElement {
   @state() private _isMobile = false;
   /** Preserve native text proportions; cap enlargement above the normal graph size. */
   @state() private _labelScale = 1;
+  /** Tick and axis text: the label scale, floored so short phones keep it readable. */
+  @state() private _textScale = 1;
+  /** ViewBox units left of the plot that enlarged y labels take from the plot width. */
+  @state() private _textRoom = 0;
   /** Released point's marker offset while it settles (visual only; data never moves). */
   @state() private _settle: { curve: number; point: number; dy: number } | null = null;
   /** The line flashing because a dragged point landed on it; keyed so a repeat restarts it. */
@@ -595,13 +608,13 @@ export class CurveGraph extends LitElement {
     }
     .axis-label {
       fill: var(--secondary-text, #616161);
-      font-size: calc(10px * var(--graph-label-scale, 1));
+      font-size: calc(${GRAPH_TEXT_BASE_PX}px * var(--graph-text-scale, 1));
       font-weight: 500;
       font-family: inherit;
     }
     .tick-label {
       fill: var(--secondary-text, #616161);
-      font-size: calc(10px * var(--graph-label-scale, 1));
+      font-size: calc(${GRAPH_TEXT_BASE_PX}px * var(--graph-text-scale, 1));
       font-weight: 500;
       font-family: inherit;
     }
@@ -822,7 +835,7 @@ export class CurveGraph extends LitElement {
       }
       .axis-label,
       .tick-label {
-        font-size: calc(12px * var(--graph-label-scale, 1));
+        font-size: calc(${GRAPH_TEXT_BASE_MOBILE_PX}px * var(--graph-text-scale, 1));
       }
       .hint {
         font-size: 14px;
@@ -831,6 +844,10 @@ export class CurveGraph extends LitElement {
         font-size: 11px;
       }
     }
+    /* The x-axis title stays at its native size; only the ticks take the floor. */
+    .x-axis-label {
+      --graph-text-scale: var(--graph-label-scale, 1);
+    }
     @container ${COMPACT_SHELL} {
       .x-axis-label {
         display: none;
@@ -838,6 +855,19 @@ export class CurveGraph extends LitElement {
       .last-x-tick {
         text-anchor: end;
       }
+    }
+    /* On a short screen the Room caption names the axis instead. */
+    @media ${SHORT_MEDIA} {
+      .x-axis-label {
+        display: none;
+      }
+      .last-x-tick {
+        text-anchor: end;
+      }
+    }
+    /* Suggested shapes are judged whole, so their part past Room dims less. */
+    :host([suggesting]) .scrubber-dim {
+      fill-opacity: ${SUGGESTION_DIM_OPACITY};
     }
     /* The Room edge: lit to its left, dimmed to its right. */
     .scrubber-line {
@@ -1797,7 +1827,7 @@ export class CurveGraph extends LitElement {
           x2="${this._x(100)}" y2="${toSvgY(t)}" />
         <!-- X tick labels -->
         <text class=${t === 100 ? 'tick-label last-x-tick' : 'tick-label'} text-anchor="middle"
-          x="${this._x(t)}" y="${toSvgY(0) + 16 * this._labelScale}">${t}%</text>
+          x="${this._x(t)}" y="${toSvgY(0) + 16 * this._textScale}">${t}%</text>
         <!-- Y tick labels -->
         <text class="tick-label" text-anchor="end" dominant-baseline="middle"
           x="${PAD_LEFT - 6}" y="${toSvgY(t)}">${t}%</text>
@@ -1807,12 +1837,12 @@ export class CurveGraph extends LitElement {
       ${
         this.showXAxisLabel
           ? svg`<text class="axis-label x-axis-label" text-anchor="middle"
-              x="${PAD_LEFT + this._plotW / 2}" y="${toSvgY(0) + 32 * this._labelScale}">${UI.scrubber.title}</text>`
+              x="${PAD_LEFT + this._plotW / 2}" y="${this._xTitleY()}">${UI.scrubber.title}</text>`
           : nothing
       }
       <text class="axis-label" text-anchor="middle"
-        transform="rotate(-90, 10, ${PAD_TOP + GRAPH_H / 2})"
-        x="10" y="${PAD_TOP + GRAPH_H / 2}">${UI.graph.yAxisLabel}</text>
+        transform="rotate(-90, ${this._yTitleX()}, ${PAD_TOP + GRAPH_H / 2})"
+        x="${this._yTitleX()}" y="${PAD_TOP + GRAPH_H / 2}">${UI.graph.yAxisLabel}</text>
     `;
   }
 
@@ -2250,7 +2280,7 @@ export class CurveGraph extends LitElement {
               r="${this._isMobile ? 28 : 22}"
               fill="transparent"
               pointer-events="all"
-              tabindex="0"
+              tabindex=${this._pointTabbable(curveIdx) ? '0' : '-1'}
               role="button"
               aria-describedby=${curve.entityId === this.exampleEntityId ? `example-${this._uid}` : nothing}
               aria-label="${curve.friendlyName} point ${cp.lightener}% group brightness to ${cp.target}% light brightness. ${pi === 0 ? 'Arrow Up/Down to adjust starting brightness. Cannot be moved horizontally.' : this._isHeldPoint(curveIdx, pi) ? 'Arrow Up/Down to adjust brightness at full room brightness. Cannot be moved horizontally.' : isEndPoint(curve.controlPoints, pi) ? 'Arrow keys move, Enter adds a nearby point.' : 'Arrow keys move, Enter adds a nearby point, Space removes.'}"
@@ -2371,7 +2401,38 @@ export class CurveGraph extends LitElement {
 
   private _onMqlChange = (e: MediaQueryListEvent): void => {
     this._isMobile = e.matches;
+    this._updateLabelScale();
   };
+
+  /**
+   * One light's points are Tab stops, so a large group does not put every
+   * point of every light before the list: the selected light's, the
+   * example's, or with neither the first light's, so the keyboard can still
+   * reach the graph from View. Selecting a light in the list moves them.
+   */
+  private _pointTabbable(curveIdx: number): boolean {
+    const entityId = this.curves[curveIdx]?.entityId;
+    if (entityId === undefined) return false;
+    if (this.exampleEntityId !== null && entityId === this.exampleEntityId) return true;
+    if (this.selectedCurveId !== null) return entityId === this.selectedCurveId;
+    return this.exampleEntityId === null && curveIdx === 0;
+  }
+
+  /**
+   * The x-axis title keeps its native size and place; enlarged x labels push
+   * it down only by their own growth, and never past the viewBox edge.
+   */
+  private _xTitleY(): number {
+    const base = this._isMobile ? GRAPH_TEXT_BASE_MOBILE_PX : GRAPH_TEXT_BASE_PX;
+    const growth = Math.max(0, this._textScale - this._labelScale);
+    const y = toSvgY(0) + 32 * this._labelScale + (16 + base * TICK_DESCENT_EM) * growth;
+    return Math.min(y, VB_H - base * TICK_DESCENT_EM * this._labelScale);
+  }
+
+  /** The y-axis title keeps its native distance from the enlarged y labels. */
+  private _yTitleX(): number {
+    return this._textScale > 1 ? 10 * this._textScale - this._textRoom : 10;
+  }
 
   private _onWindowBlur = (): void => {
     this.cancelInteraction();
@@ -2387,10 +2448,24 @@ export class CurveGraph extends LitElement {
     // Percentages and mixed calculations can remain unresolved in computed
     // styles. Only a pixel length can be compared with the measured box.
     const maxHeight = heightCap.endsWith('px') ? Number(heightCap.slice(0, -2)) : NaN;
-    const plotW = plotWidthFor(bounds.width, maxHeight);
-    const scale = Math.min(bounds.width / (PAD_LEFT + plotW + PAD_RIGHT), bounds.height / VB_H);
+    const fullW = plotWidthFor(bounds.width, maxHeight);
+    const scale = Math.min(bounds.width / (PAD_LEFT + fullW + PAD_RIGHT), bounds.height / VB_H);
     this._labelScale = labelScaleFor(scale);
-    if (Math.abs(plotW - this._plotW) < 0.01) return;
+    const textScale = textScaleFor(
+      scale,
+      this._isMobile ? GRAPH_TEXT_BASE_MOBILE_PX : GRAPH_TEXT_BASE_PX
+    );
+    const textMoved = Math.abs(textScale - this._textScale) >= 0.001;
+    this._textScale = textScale;
+    this._textRoom = textRoomFor(textScale);
+    // The labels take their room from the plot, so the drawn scale holds.
+    const plotW = fullW - this._textRoom;
+    if (Math.abs(plotW - this._plotW) < 0.01) {
+      // The x labels moved under a box of the same size; Room follows them.
+      if (textMoved)
+        void this.updateComplete.then(() => this.dispatchEvent(new Event('plot-resize')));
+      return;
+    }
     this._plotW = plotW;
     // The box keeps its size, so tell the card its plot edges moved.
     void this.updateComplete.then(() => this.dispatchEvent(new Event('plot-resize')));
@@ -2621,11 +2696,14 @@ export class CurveGraph extends LitElement {
   render() {
     return html`
       <svg
-        viewBox="0 0 ${PAD_LEFT + this._plotW + PAD_RIGHT} ${VB_H}"
+        viewBox="${-this._textRoom} 0 ${this._textRoom +
+        PAD_LEFT +
+        this._plotW +
+        PAD_RIGHT} ${VB_H}"
         preserveAspectRatio="xMinYMid meet"
         role="group"
         aria-label="Brightness curve editor graph"
-        style="--graph-label-scale: ${this._labelScale}"
+        style="--graph-label-scale: ${this._labelScale}; --graph-text-scale: ${this._textScale}"
         @pointermove=${this._onPointerMove}
         @pointerup=${this._onPointerUp}
         @lostpointercapture=${this._onPointerUp}

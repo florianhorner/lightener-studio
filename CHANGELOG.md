@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Phone graph labels.** On short phone screens the graph's tick and axis text keeps at least 11px; the y labels take their extra room from the plot, so the graph keeps its size, and a dashboard card's x-axis title keeps its own size below the larger labels. The compact Room brightness caption now starts below the x labels instead of on them, measured from where the labels end (`editor-modes.spec.ts`: "the Room caption clears readable x labels" at 390x844, 390x664, 360x640 and 320x568).
+- **Phone on its side.** On landscape screens 500px tall or shorter the sidebar graph is sized from the visible height, so the whole graph and Room brightness fit on the first screen; the Room caption names the axis there instead of the graph's title, and turning the phone remeasures the visible height (`editor-modes.spec.ts`: "a phone on its side shows the whole graph and Room on the first screen" at 750x342 and 667x375; taller windows keep the 520px graph).
+- **Suggestion buttons on narrow phones.** The suggestion's two buttons keep at least 6px beside their labels; where a label cannot share the row, the pair stacks with **Keep saved shapes** above (`editor-modes.spec.ts`: "suggestion labels keep their padding" at 320, 360 and 390px).
+- **Touch targets on tablets.** On a touch screen of any width, **Preview on lights**, **All lights**, the header's exit button, **⋮**, and Cancel, Save and Undo under the graph are 44px tall; Edit and Done keep their words. Mouse-driven windows keep their compact sizes (`editor-modes.spec.ts`: "a touch tablet at 768px keeps 44px targets with their words").
+- **Shape chip names on phones** are 12px instead of 10px (`editor-modes.spec.ts`: "phone shape chips show their names at 12px without cutting them").
+- **Dashboard card header on phones.** A narrow card keeps a short title on the same row as Edit and the menu button; a title too long for that row still wraps them below, and the header keeps one layout across View and Edit (`lightener-curve-card-long-name.spec.ts`: "a narrow dashboard card keeps a short title beside Edit").
+- **Group name in the phone header.** In View the sidebar header no longer holds room for Cancel and Save, so the group name gets about 50px more: "Living room" shows in full from 360px. Entering Edit leaves it in place; it shortens only while Cancel and Save (or Replay and Done) show (`editor-modes.spec.ts`: "at 360px the group name shows in full in View and keeps its place entering Edit").
+- **Suggested shapes past Room.** While suggested shapes show, the part of the graph past Room brightness dims to 50% instead of 80%, so the shapes being judged stay readable, also in dark themes; the usual dim returns once the suggestion is answered (`editor-modes.spec.ts`: "suggested shapes stay readable past Room").
+- **Keyboard: one light's points in the Tab order.** A 20-light group put all 80 graph points in the Tab order before the light list. Now only the selected light's points are Tab stops (the example's while Show me how runs, the first light's while nothing is selected); select another light in the list to reach its points (`curve-graph.test.ts`: "puts one light of a large group in the Tab order").
+
 ## [2.18.1-rc.1] - 2026-12-01
 
 ### Added

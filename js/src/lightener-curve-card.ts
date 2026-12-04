@@ -60,7 +60,7 @@ import {
   type Summary,
   randomId,
 } from './utils/editor-draft.js';
-import { bottomPadTrimFor, sampleCurveAt } from './utils/graph-math.js';
+import { bottomPadTrimFor, sampleCurveAt, TICK_DESCENT_EM } from './utils/graph-math.js';
 import { canSelectCurve, interpolateControlPoints, toggleSelection } from './utils/card-logic.js';
 import {
   addPointEdit,
@@ -2767,6 +2767,14 @@ export class LightenerCurveCard extends LitElement {
       : parseFloat(getComputedStyle(this).getPropertyValue('--lightener-rail-bottom-gap'));
     const fill = Math.floor(window.innerHeight - top - (Number.isFinite(gap) ? gap : 28));
     workspace.style.setProperty('--lightener-rail-fill', `${Math.max(0, fill)}px`);
+    // A short screen sizes the graph from this too, so a phone turned on its
+    // side never keeps the height measured while it stood upright.
+    const vv = window.visualViewport;
+    setStyleIfChanged(
+      workspace,
+      '--lightener-viewport-height',
+      `${vv ? vv.height * vv.scale : window.innerHeight}px`
+    );
   }
 
   private _observeLayout(): void {
@@ -2810,18 +2818,31 @@ export class LightenerCurveCard extends LitElement {
     const svg = graph?.renderRoot?.querySelector('svg');
     const plot = svg?.querySelector<SVGRectElement>('.plot-frame');
     const matrix = svg?.getScreenCTM?.();
-    if (!dock || !room || !plot || !matrix || typeof DOMPoint === 'undefined') return;
+    if (!dock || !room || !svg || !plot || !matrix || typeof DOMPoint === 'undefined') return;
     const left = new DOMPoint(plot.x.baseVal.value, 0).matrixTransform(matrix).x;
     const right = new DOMPoint(plot.x.baseVal.value + plot.width.baseVal.value, 0).matrixTransform(
       matrix
     ).x;
+    // Every layout read first, then the writes.
     const bounds = room.getBoundingClientRect();
+    const surface = dock.querySelector<HTMLElement>('.room-surface');
+    const tick = svg.querySelector<SVGTextElement>('.tick-label[text-anchor="middle"]');
+    const baseline = tick?.y?.baseVal?.numberOfItems ? tick.y.baseVal.getItem(0).value : NaN;
+    const size = tick ? parseFloat(getComputedStyle(tick).fontSize) : NaN;
+    const svgBottom = svg.getBoundingClientRect().bottom;
     room.style.setProperty('--room-axis-left', `${Math.max(0, left - bounds.left)}px`);
     room.style.setProperty('--room-axis-right', `${Math.max(0, bounds.right - right)}px`);
     // A grown plot keeps native-size x labels; the grip follows them up.
-    dock
-      .querySelector<HTMLElement>('.room-surface')
-      ?.style.setProperty('--graph-pad-trim', `${bottomPadTrimFor(matrix.d)}px`);
+    surface?.style.setProperty('--graph-pad-trim', `${bottomPadTrimFor(matrix.d)}px`);
+    // The compact Room caption starts just under the x labels' descenders.
+    if (surface && Number.isFinite(baseline) && Number.isFinite(size) && svgBottom > 0) {
+      const inkBottom = matrix.f + matrix.d * (baseline + size * TICK_DESCENT_EM);
+      // Whole pixels: the dock hold and row positions are measured in them.
+      surface.style.setProperty(
+        '--room-tuck',
+        `${Math.max(0, Math.floor(svgBottom - inkBottom - 1))}px`
+      );
+    }
   }
 
   private _setPresetGraphTrial(preset: PresetDef | null): void {
@@ -5235,6 +5256,7 @@ export class LightenerCurveCard extends LitElement {
                       .showXAxisLabel=${true}
                       .scrubberPosition=${this._shownRoomPosition}
                       .watching=${this._previewActive}
+                      .suggesting=${!!this._suggested}
                       .previewCurve=${this._presetPreviewCurve}
                       .exampleEntityId=${this._invitation.curve?.entityId ?? null}
                       .exampleInput=${this._invitationInput}

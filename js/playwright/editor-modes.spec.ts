@@ -328,7 +328,10 @@ test('compact header fits the menu and edit commands at 320px and can reveal a l
   await editThroughControls(page, 'Ceiling Light');
   const bounds = (await header.boundingBox())!;
   expect(bounds).toEqual(before);
-  expect(await group.boundingBox()).toEqual(switcherBefore);
+  // Cancel and Save take room from the end of the name; the switcher stays put.
+  const switcherChanged = (await group.boundingBox())!;
+  expect(switcherChanged.x).toBe(switcherBefore!.x);
+  expect(switcherChanged.width).toBeLessThan(switcherBefore!.width);
   await expect(saveButton(page)).toHaveText('Save');
   const cancel = page.getByRole('button', { name: 'Cancel changes', exact: true });
   await expect(cancel).toHaveText('Cancel');
@@ -346,6 +349,22 @@ test('compact header fits the menu and edit commands at 320px and can reveal a l
     expect(box.y + box.height).toBeLessThanOrEqual(bounds.y + bounds.height);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('at 360px the group name shows in full in View and keeps its place entering Edit', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  await ready(page, 'count=6&narrow=1');
+  const group = page.locator(GROUP_SWITCHER);
+  const label = groupHeadline(page);
+  await expect(label).toHaveText('Living room');
+  expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const view = await group.boundingBox();
+  await page.locator('curve-legend .legend-item').first().locator('.row-select-btn').click();
+  await expectMode(page, 'edit');
+  await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+  expect(await group.boundingBox()).toEqual(view);
 });
 
 test('compact list respects the safe area and returns to page scrolling when a row cannot fit', async ({
@@ -393,6 +412,154 @@ test('compact list respects the safe area and returns to page scrolling when a r
   await expect(list).toBeVisible();
   await page.setViewportSize({ width: 390, height: 667 });
   await expect(list).toHaveAttribute('data-viewport-scroll', '');
+});
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 390, height: 664 },
+  { width: 360, height: 640 },
+  { width: 320, height: 568 },
+]) {
+  test(`the Room caption clears readable x labels at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await ready(page, 'count=20&narrow=1');
+    const geometry = () =>
+      page.evaluate(() => {
+        const card = window.__TOOLBAR__.panel._card.shadowRoot!;
+        const svg = card.querySelector('curve-graph')!.shadowRoot!.querySelector('svg')!;
+        const caption = card
+          .querySelector('curve-scrubber')!
+          .shadowRoot!.querySelector('.room-caption')!
+          .getBoundingClientRect();
+        const ticks = [...svg.querySelectorAll<SVGTextElement>('.tick-label')];
+        const scale = svg.getScreenCTM()!.d;
+        const box = (el: Element) => el.getBoundingClientRect();
+        const yTitle = box(
+          [...svg.querySelectorAll('.axis-label')].find(
+            (el) => !el.classList.contains('x-axis-label')
+          )!
+        );
+        return {
+          captionTop: caption.top,
+          xTickBottom: Math.max(
+            ...ticks
+              .filter((el) => el.getAttribute('text-anchor') === 'middle')
+              .map((el) => box(el).bottom)
+          ),
+          rendered: Math.min(...ticks.map((el) => parseFloat(getComputedStyle(el).fontSize) * scale)),
+          yTicksLeft: Math.min(
+            ...ticks
+              .filter((el) => el.getAttribute('text-anchor') === 'end')
+              .filter((el) => box(el).bottom > yTitle.top && box(el).top < yTitle.bottom)
+              .map((el) => box(el).left)
+          ),
+          yTitleRight: yTitle.right,
+          yTitleLeft: yTitle.left,
+          svgLeft: box(svg).left,
+        };
+      });
+    await expect.poll(async () => (await geometry()).captionTop).toBeGreaterThanOrEqual(
+      (await geometry()).xTickBottom
+    );
+    const g = await geometry();
+    expect(g.rendered).toBeGreaterThanOrEqual(10.99);
+    // The rotated title's line box reaches about 2px past the graph's edge at every size; its glyphs do not.
+    expect(g.yTitleLeft).toBeGreaterThanOrEqual(g.svgLeft - 2);
+    // Enlarged y labels keep the native spacing to the y-axis title (line boxes touch by about 2px at 390x844).
+    expect(g.yTicksLeft).toBeGreaterThanOrEqual(g.yTitleRight - 2);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(viewport.height);
+  });
+}
+
+for (const viewport of [
+  { width: 750, height: 342 },
+  { width: 667, height: 375 },
+]) {
+  test(`a phone on its side shows the whole graph and Room on the first screen at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await ready(page, 'count=20');
+    const caption = page.locator('curve-scrubber .room-caption');
+    await expect(caption).toBeVisible();
+    await expect(page.locator('curve-graph .x-axis-label')).toBeHidden();
+    await expect
+      .poll(async () => (await room(page).boundingBox())!.y + (await room(page).boundingBox())!.height)
+      .toBeLessThanOrEqual(viewport.height);
+    const graph = await graphBox(page);
+    expect(graph.height).toBeGreaterThanOrEqual(160);
+    // Wider than a phone, the text base is 10px; the floor still keeps 11px.
+    const rendered = await page.evaluate(() => {
+      const svg = window.__TOOLBAR__.panel._card
+        .shadowRoot!.querySelector('curve-graph')!
+        .shadowRoot!.querySelector('svg')!;
+      const tick = svg.querySelector('.tick-label')!;
+      return parseFloat(getComputedStyle(tick).fontSize) * svg.getScreenCTM()!.d;
+    });
+    expect(rendered).toBeGreaterThanOrEqual(10.99);
+    const xTickBottom = await page.evaluate(() =>
+      Math.max(
+        ...[
+          ...window.__TOOLBAR__.panel._card
+            .shadowRoot!.querySelector('curve-graph')!
+            .shadowRoot!.querySelectorAll('.tick-label[text-anchor="middle"]'),
+        ].map((el) => el.getBoundingClientRect().bottom)
+      )
+    );
+    expect((await caption.boundingBox())!.y).toBeGreaterThanOrEqual(xTickBottom);
+  });
+}
+
+test('turning the phone keeps Room on the plot edges and the caption under the x labels', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await ready(page, 'count=6&narrow=1');
+  const aligned = () =>
+    page.evaluate(() => {
+      const card = window.__TOOLBAR__.panel._card.shadowRoot!;
+      const svg = card.querySelector('curve-graph')!.shadowRoot!.querySelector('svg')!;
+      const plot = svg.querySelector('.plot-frame')!.getBoundingClientRect();
+      const bar = card
+        .querySelector('curve-scrubber')!
+        .shadowRoot!.querySelector('brightness-bar')!
+        .getBoundingClientRect();
+      const caption = card
+        .querySelector('curve-scrubber')!
+        .shadowRoot!.querySelector('.room-caption')!
+        .getBoundingClientRect();
+      const ticks = [...svg.querySelectorAll('.tick-label[text-anchor="middle"]')].map(
+        (el) => el.getBoundingClientRect().bottom
+      );
+      return {
+        left: Math.abs(bar.left - plot.left) <= 1,
+        right: Math.abs(bar.right - plot.right) <= 1,
+        clear: caption.top >= Math.max(...ticks),
+      };
+    });
+  const expected = { left: true, right: true, clear: true };
+  await expect.poll(aligned).toEqual(expected);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(aligned).toEqual(expected);
+  // The height measured upright must not linger: Room stays on the first screen.
+  await expect
+    .poll(async () => {
+      const box = (await room(page).boundingBox())!;
+      return box.y + box.height <= 390;
+    })
+    .toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(aligned).toEqual(expected);
+});
+
+test('a tall desktop window keeps the full graph and its x-axis title', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await ready(page, 'count=6');
+  await expect(page.locator('curve-graph .x-axis-label')).toBeVisible();
+  await expect(page.locator('curve-scrubber .room-caption')).toBeHidden();
+  expect((await graphBox(page)).height).toBe(520);
 });
 
 test('a message under the compact list stays on screen', async ({ page }) => {
@@ -1144,9 +1311,16 @@ for (const viewport of [
       await expect(suggestion(page)).toBeVisible();
       await expectMode(page, 'view');
       const row = page.locator('curve-legend .legend-item').nth(1);
+      // Bring the row on screen first: with wider fonts (CI's) it starts below
+      // the fold at 320x700, and the test's own scroll is not a layout move.
+      await row.locator('brightness-bar input').scrollIntoViewIfNeeded();
+      await settle(page);
       const before = await stillness(page);
       if (entry === 'a row tap') {
-        await row.locator('.row-select-btn').click();
+        // Click where the row is, like a person: locator.click() first scrolls
+        // the list by its scroll padding when the row sits near the fade.
+        const target = (await row.locator('.row-select-btn').boundingBox())!;
+        await page.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
         await page.mouse.move(1, 1);
       } else {
         const input = row.locator('brightness-bar input');
@@ -1342,6 +1516,52 @@ test('the tip that follows a declined suggestion speaks the same two levels', as
   expect(await levels('.coach-prompt .coach-copy')).toEqual(prompt);
 });
 
+for (const width of [320, 360, 390]) {
+  test(`suggestion labels keep their padding at ${width}px, stacking Keep above when they cannot share the row`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await ready(page);
+    await suggestFromMenu(page);
+    const buttons = await suggestionButtons(page).evaluateAll((els) =>
+      els.map((el) => {
+        const box = el.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const text = range.getBoundingClientRect();
+        return { top: box.top, pad: Math.min(text.left - box.left, box.right - text.right) };
+      })
+    );
+    for (const button of buttons) expect(button.pad).toBeGreaterThanOrEqual(6);
+    // Keep saved shapes, then Edit suggested shapes: stacked only where both cannot fit.
+    if (width === 320) expect(buttons[1].top).toBeGreaterThan(buttons[0].top);
+    else expect(buttons[1].top).toBe(buttons[0].top);
+  });
+}
+
+test('suggested shapes stay readable past Room; the usual dim returns once answered', async ({
+  page,
+}) => {
+  await ready(page, FIRST_OPEN);
+  await expect(suggestion(page)).toBeVisible();
+  const dim = () =>
+    page.evaluate(
+      () =>
+        getComputedStyle(
+          window.__TOOLBAR__.panel._card
+            .shadowRoot!.querySelector('curve-graph')!
+            .shadowRoot!.querySelector('.scrubber-dim')!
+        ).fillOpacity
+    );
+  expect(await dim()).toBe('0.5');
+  await page.getByRole('button', { name: 'Keep all lights equal', exact: true }).click();
+  await expect(suggestion(page)).toHaveCount(0);
+  await expect(page.locator('curve-graph')).not.toHaveAttribute('suggesting');
+  // Room left 30% with the suggestion; moved back there, the usual dim applies.
+  await room(page).press('Home');
+  await expect.poll(dim).toBe('0.8');
+});
+
 test('Suggest shapes on a group with saved shapes shows Keep saved shapes', async ({ page }) => {
   await ready(page);
   await expect(suggestion(page)).toHaveCount(0);
@@ -1372,4 +1592,62 @@ test('Suggest shapes on a group with saved shapes shows Keep saved shapes', asyn
   await expectMode(page, 'view');
   expect(await snapshot(page)).toEqual(before);
   expect(await page.evaluate(() => window.__TOOLBAR__.services.length)).toBe(0);
+});
+
+for (const touch of [true, false]) {
+  test.describe(`a ${touch ? 'touch' : 'mouse'} tablet at 768px`, () => {
+    test.use({ hasTouch: touch, viewport: { width: 768, height: 1024 } });
+    test(`${touch ? 'keeps 44px targets with their words' : 'keeps the compact desktop sizes'}`, async ({
+      page,
+    }) => {
+      await ready(page, 'count=6');
+      await page.locator('curve-legend .legend-item').first().locator('.row-select-btn').click();
+      await expectMode(page, 'edit');
+      const size = touch ? 44 : undefined;
+      for (const target of [
+        watch(page),
+        page.locator('curve-legend .all-lights'),
+        page.getByRole('button', { name: 'Done', exact: true }),
+        moreButton(page),
+      ]) {
+        const height = (await target.boundingBox())!.height;
+        if (size) expect(height).toBeGreaterThanOrEqual(size);
+        else expect(height).toBeLessThan(44);
+      }
+      await expect(page.getByRole('button', { name: 'Done', exact: true })).toHaveText('Done');
+      // A draft: Cancel, Save and Undo follow the same target size.
+      await page.locator('.edit-row .shape-chip, .header-chips .shape-chip').last().click();
+      for (const target of [
+        page.getByRole('button', { name: 'Cancel changes' }).first(),
+        page.getByRole('button', { name: /^Save changes/ }).first(),
+        undo(page).first(),
+      ]) {
+        await expect(target).toBeVisible();
+        const height = (await target.boundingBox())!.height;
+        if (size) expect(height).toBeGreaterThanOrEqual(size);
+        else expect(height).toBeLessThan(44);
+      }
+    });
+  });
+}
+
+test('phone shape chips show their names at 12px without cutting them', async ({ page }) => {
+  // 360px: at 320px a wide fallback font (CI's) can cut "Equal" by a few pixels.
+  await page.setViewportSize({ width: 360, height: 800 });
+  await ready(page, 'count=6');
+  await page.locator('curve-legend .legend-item').first().locator('.row-select-btn').click();
+  await expectMode(page, 'edit');
+  const names = await page
+    .locator('.shape-chip-name')
+    .evaluateAll((els) =>
+      els
+        .filter((el) => el.getBoundingClientRect().width > 0)
+        .map((el) => [el.textContent, getComputedStyle(el).fontSize, el.scrollWidth <= el.clientWidth])
+    );
+  expect(names).toEqual([
+    ['Equal', '12px', true],
+    ['Dim', '12px', true],
+    ['Early', '12px', true],
+    ['Late', '12px', true],
+  ]);
 });

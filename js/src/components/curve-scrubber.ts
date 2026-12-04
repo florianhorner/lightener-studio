@@ -5,7 +5,7 @@ import { sampleCurveAt } from '../utils/graph-math.js';
 import type { LevelInputDetail } from './brightness-bar.js';
 import { safeDefine } from '../utils/safe-define.js';
 import { UI } from '../utils/strings.js';
-import { COMPACT_SHELL } from '../utils/breakpoint-styles.js';
+import { COMPACT_SHELL, SHORT_MEDIA } from '../utils/breakpoint-styles.js';
 import './brightness-bar.js';
 import { previewToggleStyles, renderPreviewToggle } from './preview-toggle.js';
 
@@ -58,6 +58,30 @@ export class CurveScrubber extends LitElement {
     }
     .room-caption {
       display: none;
+    }
+    /* A short screen names the axis here, where the graph has no room for it. */
+    @media ${SHORT_MEDIA} {
+      .scrubber-panel {
+        gap: 4px;
+      }
+      .room-caption {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        color: var(--primary-text-color, #212121);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 18px;
+      }
+      .room-caption strong {
+        font-variant-numeric: tabular-nums;
+      }
+      /* The caption carries the value; the grip, now below the caption,
+         keeps a visible track so it reads as Room's control. */
+      brightness-bar {
+        --brightness-edge-value-display: none;
+        --brightness-edge-track: var(--secondary-text-color, #616161);
+      }
     }
     @container ${COMPACT_SHELL} {
       .scrubber-panel {

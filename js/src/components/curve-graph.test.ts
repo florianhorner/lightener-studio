@@ -2,7 +2,7 @@
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CurveGraph } from './curve-graph.js';
-import { toSvgX, toSvgY } from '../utils/graph-math.js';
+import { toSvgX, toSvgY, VB_H } from '../utils/graph-math.js';
 
 beforeAll(async () => {
   Object.defineProperty(window, 'matchMedia', {
@@ -1472,5 +1472,89 @@ describe('curve-graph list hover and line weights', () => {
     expect(graph.shadowRoot!.querySelectorAll('.curve-line.hovered')).toHaveLength(0);
     expect(line(graph, '#2563eb').style.opacity).toBe('1');
     expect(line(graph, '#d97706').style.opacity).toBe('1');
+  });
+});
+
+describe('curve-graph Tab stops', () => {
+  beforeEach(() => {
+    document.body.replaceChildren();
+  });
+
+  function makeGraph(count: number) {
+    const graph = document.createElement('curve-graph') as CurveGraph;
+    graph.curves = Array.from({ length: count }, (_, i) => ({
+      entityId: `light.l${i}`,
+      friendlyName: `Light ${i}`,
+      controlPoints: [
+        { lightener: 1, target: 1 },
+        { lightener: 50, target: 50 },
+        { lightener: 100, target: 100 },
+      ],
+      color: '#2563eb',
+    }));
+    document.body.appendChild(graph);
+    return graph;
+  }
+
+  const tabbable = (graph: CurveGraph) =>
+    [...graph.shadowRoot!.querySelectorAll<SVGElement>('.hit-circle')]
+      .filter((el) => el.getAttribute('tabindex') === '0')
+      .map((el) => Number(el.dataset.curve));
+
+  it('puts one light of a large group in the Tab order: the first, the selected or the example', async () => {
+    const graph = makeGraph(20);
+    await graph.updateComplete;
+    expect(graph.shadowRoot!.querySelectorAll('.hit-circle')).toHaveLength(60);
+    expect(tabbable(graph)).toEqual([0, 0, 0]);
+
+    graph.selectedCurveId = 'light.l7';
+    await graph.updateComplete;
+    expect(tabbable(graph)).toEqual([7, 7, 7]);
+
+    // The example plays on an unselected light: its points take the stops.
+    graph.selectedCurveId = null;
+    graph.exampleEntityId = 'light.l3';
+    await graph.updateComplete;
+    expect(tabbable(graph)).toEqual([3, 3, 3]);
+  });
+});
+
+describe('curve-graph x-axis title', () => {
+  beforeEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('keeps its native place, moves down only by the ticks growth, and never leaves the viewBox', async () => {
+    const graph = document.createElement('curve-graph') as CurveGraph;
+    graph.curves = [
+      {
+        entityId: 'light.a',
+        friendlyName: 'A',
+        controlPoints: [
+          { lightener: 1, target: 1 },
+          { lightener: 100, target: 100 },
+        ],
+        color: '#2563eb',
+      },
+    ];
+    graph.showXAxisLabel = true;
+    document.body.appendChild(graph);
+    await graph.updateComplete;
+    const titleY = () =>
+      Number(graph.shadowRoot!.querySelector('.x-axis-label')!.getAttribute('y'));
+    const native = titleY();
+    expect(native).toBe(toSvgY(0) + 32);
+
+    const state = graph as unknown as { _textScale: number; _labelScale: number };
+    state._textScale = 1.1;
+    graph.requestUpdate();
+    await graph.updateComplete;
+    expect(titleY()).toBeGreaterThan(native);
+    expect(titleY()).toBeLessThanOrEqual(VB_H);
+
+    state._textScale = 4;
+    graph.requestUpdate();
+    await graph.updateComplete;
+    expect(titleY()).toBeLessThan(VB_H);
   });
 });

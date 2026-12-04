@@ -1,9 +1,13 @@
 import { css } from 'lit';
-import { COMPACT_SHELL, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
+import { COARSE_MEDIA, COMPACT_SHELL, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
 import { previewToggleStyles } from '../components/preview-toggle.js';
 
 /** 44px commands, shared by a phone viewport and a compact sidebar on a wider screen. */
 const phoneCommandTargets = css`
+  /* Chip names read at the 12px of the other small copy on a phone. */
+  .shape-chip-name {
+    font-size: 12px;
+  }
   .exit-button,
   .more-button {
     min-height: 44px;
@@ -379,6 +383,18 @@ export const editorCommandStyles = css`
       transition: none;
     }
   }
+  /* Touch screens wider than a phone (a tablet): 44px targets, words kept. */
+  @media ${COARSE_MEDIA} {
+    .exit-button,
+    .more-button,
+    .editor-toolbar .preview-toggle-btn {
+      min-height: 44px;
+    }
+    .more-button {
+      width: 44px;
+      height: 44px;
+    }
+  }
   /* Phones: 44px targets; the pencil may drop its word. The exit slot keeps its
      width, so entering Edit never reflows the header under a gesture. */
   @media ${MOBILE_MEDIA} {
@@ -396,8 +412,14 @@ export const editorCommandStyles = css`
     .exit-slot {
       gap: 4px;
     }
-    /* Room for Cancel and Save in wider fallback fonts too, so Edit never narrows the switcher. */
+    /* Edit, Done and Saved share Done's width, so entering Edit leaves the
+       group name where it is; it gives up room only while Cancel and Save (or
+       Replay and Done) show, which hold room for wider fallback fonts too. */
     .exit-slot:not([data-state='empty']) {
+      min-width: 80px;
+    }
+    .exit-slot[data-state='changed'],
+    .exit-slot[data-state='tutorial'] {
       min-width: 128px;
     }
     ${phoneCommandTargets}

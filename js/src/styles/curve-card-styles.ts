@@ -1,5 +1,5 @@
 import { css, unsafeCSS } from 'lit';
-import { COMPACT_SHELL, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
+import { COMPACT_SHELL, MOBILE_MEDIA, SHORT_MEDIA } from '../utils/breakpoint-styles.js';
 import { COMPACT_GRAPH_VIEWPORT_SHARE, EDITOR_GRAPH_MAX_HEIGHT } from '../utils/graph-math.js';
 import { FIRST_USE_TIMING } from '../utils/motion.js';
 
@@ -8,6 +8,8 @@ export const TWO_LANE_MIN_WIDTH = 1000;
 
 // Shared with the card's CSS.registerProperty fallback.
 export const DEFAULT_CURVE_GRAPH_MAX_HEIGHT_PX = EDITOR_GRAPH_MAX_HEIGHT;
+/** Header, Room and its line under the graph on a short screen, in CSS px. */
+export const SHORT_VIEWPORT_CHROME_PX = 180;
 
 export const curveCardStyles = css`
   @property --curve-graph-max-height {
@@ -569,6 +571,20 @@ export const curveCardStyles = css`
     padding-top: 16px;
     border-top: 1px solid var(--divider);
   }
+  /* A short screen, such as a phone on its side, keeps the whole graph and
+       Room on the first screen. Taller screens keep the normal cap. */
+  @media ${SHORT_MEDIA} {
+    .room-surface {
+      margin-top: calc(-1 * var(--room-tuck, 12px));
+    }
+    .card.hosted .workspace {
+      --curve-graph-max-height: clamp(
+        160px,
+        calc(var(--lightener-viewport-height, 100dvh) - ${SHORT_VIEWPORT_CHROME_PX}px),
+        ${DEFAULT_CURVE_GRAPH_MAX_HEIGHT_PX}px
+      );
+    }
+  }
   @container ${COMPACT_SHELL} {
     .card.hosted .workspace {
       --lightener-fit-legend-to-viewport: 1;
@@ -579,8 +595,11 @@ export const curveCardStyles = css`
         ${DEFAULT_CURVE_GRAPH_MAX_HEIGHT_PX}px
       );
     }
+    /* The Room caption sits under the x labels, never on them (measured). */
+    .room-surface {
+      margin-top: calc(-1 * var(--room-tuck, 12px));
+    }
     .card.hosted .room-surface {
-      margin-top: calc(-20px - var(--graph-pad-trim, 0px));
       padding-bottom: 4px;
     }
     .card.hosted .edit-row {
@@ -702,6 +721,10 @@ export const curveCardStyles = css`
     .card {
       padding: 12px;
     }
+    /* A title that fits beside the commands keeps one row; a long one wraps them below. */
+    .card-heading {
+      flex: 1 1 auto;
+    }
     .header,
     .card.embedded .header {
       margin-bottom: 8px;
@@ -717,6 +740,10 @@ export const curveCardStyles = css`
     }
     .suggestion-actions .exit-button {
       flex: 1 1 0;
+      /* Never narrower than the label and 6px each side, so a long label
+         stacks the pair instead of touching its border. */
+      min-width: max-content;
+      padding-inline: 6px;
     }
   }
   @media (prefers-reduced-motion: reduce) {
