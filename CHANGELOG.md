@@ -6,6 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.18.1] - 2026-12-05
+
+Every change since 2.18.0. The 2.18.1-rc sections below record the order in which they landed. Saved shapes, the backend and the WebSocket commands are unchanged.
+
+### Added
+
+- **Suggest shapes** says why it is unavailable in a line under the menu item: fewer than two lights, lights that all suggest the same shape, shapes that already match, shapes still loading, editing unavailable, a suggestion already showing or a draft offered for recovery.
+
+### Changed
+
+- **Sidebar editor at phone width.** At 500px of sidebar width and below, the Home Assistant menu, the curve mark, the group switcher and the editor commands share one line with 44px targets; Cancel and Save keep their words and Edit shows only its icon. In View the header holds no room for Cancel and Save, so the group name uses it. The light list takes the visible height left under its controls and scrolls inside. The graph is capped at 32% of the visible viewport, its tick and axis text keeps at least 11px, and the Room brightness caption sits below the x labels. The shape row asks to select a light while none is selected, and the chip names are 12px.
+- **Phone on its side.** On landscape screens 500px tall or shorter the sidebar graph is sized from the visible height, so the whole graph and Room brightness fit on the first screen.
+- **Touch targets on tablets.** On a touch screen of any width, **Preview on lights**, **All lights**, the header's exit button, **⋮**, Cancel, Save and Undo are 44px tall. Mouse-driven windows keep their compact sizes.
+- A dashboard card's heading defaults to the group's Home Assistant name. A custom title shows the group name below it, and on a phone a short title stays on the same row as Edit and **⋮**.
+- While suggested shapes show, the graph past Room brightness dims to 50% instead of 80%. Where the suggestion's two buttons cannot share the row, they stack with **Keep saved shapes** above.
+- The **⋮** menu labels **Edit lights**, **New group** and **Delete group** drop their ellipses.
+- Only one light's graph points are Tab stops: the selected light's, the example's while Show me how runs, or the first light's while nothing is selected.
+- The sidebar's bottom padding includes the device's safe-area inset.
+
+### Fixed
+
+- The card bundle waits for Home Assistant's `home-assistant` element to be defined before it registers its own elements.
+
+## [2.18.1-rc.2] - 2026-12-04
+
 ### Fixed
 
 - **Phone graph labels.** On short phone screens the graph's tick and axis text keeps at least 11px; the y labels take their extra room from the plot, so the graph keeps its size, and a dashboard card's x-axis title keeps its own size below the larger labels. The compact Room brightness caption now starts below the x labels instead of on them, measured from where the labels end (`editor-modes.spec.ts`: "the Room caption clears readable x labels" at 390x844, 390x664, 360x640 and 320x568).
