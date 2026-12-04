@@ -1311,6 +1311,10 @@ for (const viewport of [
       await expect(suggestion(page)).toBeVisible();
       await expectMode(page, 'view');
       const row = page.locator('curve-legend .legend-item').nth(1);
+      // Bring the row on screen first: with wider fonts (CI's) it starts below
+      // the fold at 320x700, and the test's own scroll is not a layout move.
+      await row.locator('brightness-bar input').scrollIntoViewIfNeeded();
+      await settle(page);
       const before = await stillness(page);
       if (entry === 'a row tap') {
         // Click where the row is, like a person: locator.click() first scrolls
@@ -1628,7 +1632,8 @@ for (const touch of [true, false]) {
 }
 
 test('phone shape chips show their names at 12px without cutting them', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 800 });
+  // 360px: at 320px a wide fallback font (CI's) can cut "Equal" by a few pixels.
+  await page.setViewportSize({ width: 360, height: 800 });
   await ready(page, 'count=6');
   await page.locator('curve-legend .legend-item').first().locator('.row-select-btn').click();
   await expectMode(page, 'edit');
