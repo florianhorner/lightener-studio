@@ -6,11 +6,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Changed
-
-- Hovering a light changes only the list's hover class and no longer measures the list to keep the fade that shows more lights below (`curve-legend.test.ts`: "fades the edge of a scrolling list with %i lights"; `editor-modes.spec.ts`: "the compact list keeps its fade while a row is hovered").
-- The guide says that an empty card title keeps the default heading.
-
 ### Fixed
 
 - **Phone graph labels.** On short phone screens the graph's tick and axis text keeps at least 11px; the y labels take their extra room from the plot, so the graph keeps its size, and a dashboard card's x-axis title keeps its own size below the larger labels. The compact Room brightness caption now starts below the x labels instead of on them, measured from where the labels end (`editor-modes.spec.ts`: "the Room caption clears readable x labels" at 390x844, 390x664, 360x640 and 320x568).
@@ -22,6 +17,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Group name in the phone header.** In View the sidebar header no longer holds room for Cancel and Save, so the group name gets about 50px more: "Living room" shows in full from 360px. Entering Edit leaves it in place; it shortens only while Cancel and Save (or Replay and Done) show (`editor-modes.spec.ts`: "at 360px the group name shows in full in View and keeps its place entering Edit").
 - **Suggested shapes past Room.** While suggested shapes show, the part of the graph past Room brightness dims to 50% instead of 80%, so the shapes being judged stay readable, also in dark themes; the usual dim returns once the suggestion is answered (`editor-modes.spec.ts`: "suggested shapes stay readable past Room").
 - **Keyboard: one light's points in the Tab order.** A 20-light group put all 80 graph points in the Tab order before the light list. Now only the selected light's points are Tab stops (the example's while Show me how runs, the first light's while nothing is selected); select another light in the list to reach its points (`curve-graph.test.ts`: "puts one light of a large group in the Tab order").
+
+### For contributors
+
+- The light list no longer re-measures itself when a light is hovered; the fade that shows more lights below stays in place (`curve-legend.test.ts`: "fades the edge of a scrolling list with %i lights"). Editor behavior is preserved.
+- The card's 44px touch target and 56px compact Room height come from one constant each (`breakpoints.test.ts`: "renders the shared touch target and compact Room height as CSS lengths").
+- The guide says that an empty card title keeps the default heading.
 
 ## [2.18.1-rc.1] - 2026-12-01
 

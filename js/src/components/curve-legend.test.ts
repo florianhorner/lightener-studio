@@ -105,7 +105,7 @@ describe('curve-legend', () => {
     scrollTop = 0;
     list.dispatchEvent(new Event('scroll'));
     expect(list.classList.contains('more-below')).toBe(true);
-    // Hover changes only its own class, so the fade survives without measuring the list again.
+    // Hover changes only the list's hover class, so the fade survives without measuring the list again.
     let layoutReads = 0;
     Object.defineProperty(list, 'scrollHeight', {
       configurable: true,
@@ -113,9 +113,11 @@ describe('curve-legend', () => {
     });
     el.hoveredCurveId = curves[0].entityId;
     await el.updateComplete;
+    expect(list.classList.contains('has-hover')).toBe(true);
     expect(list.classList.contains('more-below')).toBe(true);
     el.hoveredCurveId = null;
     await el.updateComplete;
+    expect(list.classList.contains('has-hover')).toBe(false);
     expect(list.classList.contains('more-below')).toBe(true);
     expect(layoutReads).toBe(0);
     expect(CurveLegendClass.styles.cssText).toMatch(/\.legend\.more-below\s*\{[^}]*mask-image/);
@@ -127,6 +129,13 @@ describe('curve-legend', () => {
   it.each([
     { case: 'rows that scroll', available: 500.6, content: 600, height: '400px', scrolls: true },
     { case: 'rows that all fit', available: 500, content: 300, height: '400px', scrolls: false },
+    {
+      case: 'rows that exactly fill it',
+      available: 500,
+      content: 400,
+      height: '400px',
+      scrolls: false,
+    },
   ])('fits the list to the viewport: $case', async ({ available, content, height, scrolls }) => {
     const el = makeLegend();
     await el.updateComplete;
