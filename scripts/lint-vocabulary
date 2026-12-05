@@ -72,7 +72,7 @@ _match_docs() {
   '
 }
 
-# Component source (js/src/components, the card entry) is the place inline copy
+# Component source (js/src/components, js/src/demo, the card entry) is the place inline copy
 # could sneak in instead of strings.ts. We can only flag the banned terms that
 # never collide with identifiers/CSS there: "click here", "simpl*", "obvious*".
 # Identifier-colliding terms (preview -> previewActive/.preview-*; entit ->
@@ -170,7 +170,7 @@ case "${1:-}" in
         echo "$out" | sed "s|^|${f}:|"
         status=1
       fi
-    done < <(git ls-files -z 'js/src/components/*.ts' 'js/src/lightener-curve-card.ts')
+    done < <(git ls-files -z 'js/src/components/*.ts' 'js/src/demo/*.ts' 'js/src/lightener-curve-card.ts')
     if [ "$status" -ne 0 ]; then exit 1; fi
     echo "OK: card copy (${STRINGS_FILE}), component source, and tracked demo HTML use room-led, jargon-free language."
     ;;

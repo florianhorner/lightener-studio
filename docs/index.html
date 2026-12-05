@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Lightener Studio - Live Demo</title>
+    <title>Lightener Studio · Try it live</title>
     <meta
       name="description"
       content="Shape how each light in a Home Assistant room responds to brightness with a visual curve editor, previewed live."
@@ -19,10 +19,7 @@
       property="og:description"
       content="Shape how each light in a Home Assistant room responds to brightness with a visual curve editor, previewed live."
     />
-    <meta
-      property="og:url"
-      content="https://florianhorner.github.io/lightener-studio/"
-    />
+    <meta property="og:url" content="https://florianhorner.github.io/lightener-studio/" />
     <meta
       property="og:image"
       content="https://florianhorner.github.io/lightener-studio/social-preview.png"
@@ -58,818 +55,477 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@500..700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
     <style>
+      @property --light-0 {
+        syntax: "<number>";
+        inherits: true;
+        initial-value: 0;
+      }
+      @property --light-1 {
+        syntax: "<number>";
+        inherits: true;
+        initial-value: 0;
+      }
+      @property --light-2 {
+        syntax: "<number>";
+        inherits: true;
+        initial-value: 0;
+      }
+      @property --light-3 {
+        syntax: "<number>";
+        inherits: true;
+        initial-value: 0;
+      }
+      @property --level {
+        syntax: "<number>";
+        inherits: true;
+        initial-value: 0;
+      }
       :root {
         color-scheme: dark;
-        font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+        scroll-padding-top: var(--header-height);
+        --header-height: 66px;
+        --page: #0a0a0f;
+        --ink: #eef3f8;
+        --muted: #b9c3cf;
+        --accent: #94d3ff;
+        --line: #35414f;
+        --body-font: "IBM Plex Sans", Arial, sans-serif;
+        --display-font: "Manrope", "IBM Plex Sans", sans-serif;
       }
       * {
         box-sizing: border-box;
       }
       body {
         margin: 0;
-        padding: 0;
-        background: #0a0a0f;
-        color: #ccc;
-        min-height: 100vh;
-        overflow-x: hidden;
-      }
-
-      /* Ambient background glow */
-      .bg-glow {
-        position: fixed;
-        inset: 0;
-        z-index: 0;
-        pointer-events: none;
-        overflow: hidden;
-      }
-      .bg-glow::before {
-        content: "";
-        position: absolute;
-        top: -40%;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 900px;
-        height: 600px;
-        background: radial-gradient(
-          ellipse,
-          rgba(3, 169, 244, 0.08) 0%,
-          transparent 70%
-        );
-      }
-      .bg-glow::after {
-        content: "";
-        position: absolute;
-        bottom: -20%;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 1200px;
-        height: 500px;
-        background: radial-gradient(
-          ellipse,
-          rgba(3, 169, 244, 0.05) 0%,
-          transparent 70%
-        );
-      }
-
-      /* Subtle dot grid */
-      .bg-grid {
-        position: fixed;
-        inset: 0;
-        z-index: 0;
-        pointer-events: none;
-        background-image: radial-gradient(
-          rgba(255, 255, 255, 0.03) 1px,
-          transparent 1px
-        );
-        background-size: 32px 32px;
-      }
-
-      .page-content {
         position: relative;
-        z-index: 1;
-        padding: 56px 24px 48px;
-        min-height: 100vh;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
+        isolation: isolate;
+        background: var(--page);
+        color: var(--ink);
+        font: 16px/1.45 var(--body-font);
+        transition:
+          --light-0 250ms ease-out,
+          --light-1 250ms ease-out,
+          --light-2 250ms ease-out,
+          --light-3 250ms ease-out;
+      }
+      /* The page carries the light. The card stays an opaque Home Assistant surface. */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: -1;
+        background:
+          radial-gradient(
+            ellipse at 2% 38%,
+            rgb(247 212 151 / calc(var(--light-0, 0) * 0.32)),
+            transparent 46%
+          ),
+          radial-gradient(
+            ellipse at 28% 22%,
+            rgb(255 159 84 / calc(var(--light-1, 0) * 0.25)),
+            transparent 48%
+          ),
+          radial-gradient(
+            ellipse at 89% 31%,
+            rgb(255 207 138 / calc(var(--light-2, 0) * 0.27)),
+            transparent 46%
+          ),
+          radial-gradient(
+            ellipse at 100% 80%,
+            rgb(98 200 227 / calc(var(--light-3, 0) * 0.48)),
+            transparent 48%
+          );
+      }
+      @media (min-width: 1100px) {
+        body::before {
+          background:
+            radial-gradient(
+              ellipse at 2% 38%,
+              rgb(247 212 151 / calc(var(--light-0) * 0.32)),
+              transparent 46%
+            ),
+            radial-gradient(
+              ellipse at 20% 22%,
+              rgb(255 159 84 / calc(var(--light-1) * 0.25)),
+              transparent 48%
+            ),
+            radial-gradient(
+              ellipse at 85% 2%,
+              rgb(255 207 138 / calc(var(--light-2) * 0.27)),
+              transparent 42%
+            ),
+            radial-gradient(
+              ellipse at 100% 58%,
+              rgb(98 200 227 / calc(var(--light-3) * 0.48)),
+              transparent 42%
+            );
+        }
+      }
+      a {
+        color: var(--accent);
+      }
+      :where(button, a, [role="slider"]):focus-visible {
+        outline: 2px solid #9cddff;
+        outline-offset: 3px;
+      }
+      ::selection {
+        background: #306389;
+        color: #fff;
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      .shell {
+        width: min(1140px, calc(100% - 64px));
+        margin: auto;
+        padding-bottom: 24px;
       }
 
       /* Header */
-      .demo-header {
-        text-align: center;
-        max-width: 680px;
-        margin: 0 auto 30px;
+      .page-header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: rgb(10 10 15 / 0.82);
       }
-      .demo-header h1 {
-        font-size: 32px;
-        font-family: "Manrope", "IBM Plex Sans", sans-serif;
-        font-weight: 700;
-        color: #fff;
-        margin: 0 0 10px;
-        letter-spacing: -0.03em;
-        text-wrap: balance;
-      }
-      .demo-header h1 span {
-        background: linear-gradient(120deg, #42a5f5, #00bcd4);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-      }
-      .demo-header p {
-        font-size: 16px;
-        color: #8d8d97;
-        margin: 0;
-        line-height: 1.6;
-        text-wrap: pretty;
-      }
-      .demo-header .demo-tagline {
-        font-size: 20px;
-        font-family: "Manrope", "IBM Plex Sans", sans-serif;
-        font-weight: 600;
-        color: #e8e8ee;
-        margin: 0 0 12px;
-        line-height: 1.4;
-        text-wrap: balance;
-      }
-      .demo-kicker {
-        display: inline-flex;
+      .page-header .shell {
+        height: var(--header-height);
+        padding-bottom: 0;
+        display: flex;
         align-items: center;
-        gap: 8px;
-        color: #42a5f5;
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        margin-bottom: 10px;
-        background: rgba(66, 165, 245, 0.1);
-        border: 1px solid rgba(66, 165, 245, 0.25);
-        padding: 5px 12px;
-        border-radius: 999px;
+        justify-content: space-between;
+        gap: 14px;
       }
-      .demo-kicker-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: #42a5f5;
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font: 700 19px var(--display-font);
+        letter-spacing: -0.03em;
+        white-space: nowrap;
+      }
+      .brand svg {
+        width: 34px;
+        height: 34px;
         flex: none;
       }
-      /* Inline text links inside header paragraphs (e.g. "Home Assistant").
-         Scoped to `p a` so the action buttons (.action-link, also <a> in the
-         header) don't inherit the negative margin + underline, which made them
-         overlap each other. */
-      .demo-header p a {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
-        padding: 0 10px;
-        margin: -10px;
-        color: #64b5f6;
-        text-decoration: none;
-        border-bottom: 1px solid rgba(100, 181, 246, 0.3);
-        border-radius: 8px;
-        transition:
-          border-color 0.2s,
-          background-color 0.2s;
-      }
-      .demo-header p a:hover {
-        border-color: #64b5f6;
-        background: rgba(100, 181, 246, 0.08);
-      }
-      .demo-header p a:focus-visible {
-        outline: 2px solid #42a5f5;
-        outline-offset: 2px;
-      }
-      .demo-actions {
+      .project-links {
         display: flex;
-        justify-content: center;
+        align-items: center;
         gap: 10px;
-        margin-top: 22px;
-        flex-wrap: wrap;
       }
-      .action-link {
+      .project-links a {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         min-height: 44px;
         padding: 0 16px;
         border-radius: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        color: #d5d9e2;
-        background: rgba(255, 255, 255, 0.05);
+        font: 600 14px/1.45 var(--body-font);
         text-decoration: none;
-        font-size: 14px;
-        font-weight: 600;
-        transition:
-          color 0.2s,
-          border-color 0.2s,
-          background-color 0.2s;
+        white-space: nowrap;
       }
-      .action-link.primary {
-        border-color: rgba(66, 165, 245, 0.45);
-        background: #1e88e5;
-        color: #fff;
+      .install {
+        background: var(--accent);
+        color: #082238;
       }
-      .action-link:hover {
-        color: #fff;
-        border-color: rgba(100, 181, 246, 0.48);
-        background: rgba(100, 181, 246, 0.12);
+      .install:hover {
+        background: #b4e1ff;
       }
-      .action-link.primary:hover {
-        background: #1976d2;
+      .repo {
+        border: 1px solid var(--line);
+        color: #dedfe7;
       }
-      .action-link:focus-visible {
-        outline: 2px solid #42a5f5;
-        outline-offset: 2px;
+      .repo:hover {
+        background: #1d2630;
       }
-      /* Quiet manual-install fallback under the primary CTAs — a path that
-         never depends on the My Home Assistant redirect resolving. */
-      .demo-subaction {
-        margin-top: 12px;
-      }
-      .demo-subaction a {
-        display: inline-block;
-        padding: 6px 4px;
-        font-size: 13px;
-        color: #8d9bb0;
-        text-decoration: none;
-        border-bottom: 1px solid rgba(141, 155, 176, 0.3);
-        transition:
-          color 0.2s,
-          border-color 0.2s;
-      }
-      .demo-subaction a:hover {
-        color: #cbd3e0;
-        border-color: #8d9bb0;
-      }
-      .demo-subaction a:focus-visible {
-        outline: 2px solid #42a5f5;
-        outline-offset: 2px;
-      }
-      /* Demo zone — the interactive part, set apart from the marketing header
-         by a hairline divider so "pitch" and "play with it" read as two zones. */
-      .demo-zone {
-        width: 100%;
-        max-width: 920px;
-        margin: 34px auto 0;
-        padding-top: 30px;
-        border-top: 1px solid rgba(255, 255, 255, 0.07);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-      }
-      .demo-caption {
-        margin: 22px 0 0;
-        max-width: 640px;
-        text-align: center;
-        font-size: 13px;
-        line-height: 1.6;
-        color: #8d8d97;
-        text-wrap: pretty;
-      }
-      /* Touch caption hidden on pointer devices; swapped in below. */
-      .touch-cap {
+      .repo svg {
         display: none;
-      }
-      /* Touch devices: swap to tap/long-press wording and grow the smaller
-         controls to a 44px minimum touch target. */
-      @media (pointer: coarse) {
-        .pointer-cap {
-          display: none;
-        }
-        .touch-cap {
-          display: block;
-        }
-        .scenario-btn {
-          min-height: 44px;
-        }
-        .demo-subaction a {
-          padding: 13px 4px;
-        }
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
       }
 
-      /* Scenario switcher */
-      .scenario-bar {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        gap: 8px;
-        margin: 4px 0 26px;
-        flex-wrap: wrap;
+      /* The four demo lights that light this page */
+      .page-lighting ul {
+        list-style: none;
+        padding: 0 8px;
+        margin: 0;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        border-bottom: 1px solid #48505c;
+        background: rgb(10 10 15 / 0.35);
       }
-      .scenario-lead {
-        color: #858b98;
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 0.04em;
-        margin-right: 4px;
-      }
-      .scenario-btn {
-        font-family: inherit;
-        font-size: 13px;
-        font-weight: 600;
-        color: #b8bcc6;
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.11);
-        padding: 8px 14px;
-        border-radius: 20px;
-        cursor: pointer;
-        transition:
-          color 0.2s,
-          border-color 0.2s,
-          background-color 0.2s;
-      }
-      .scenario-btn:hover {
-        color: #fff;
-        border-color: rgba(100, 181, 246, 0.48);
-        background: rgba(100, 181, 246, 0.12);
-      }
-      /* Active state is a solid blue fill (colorblind-safe; not color-only). */
-      .scenario-btn[aria-pressed="true"] {
-        color: #fff;
-        background: #1e88e5;
-        border-color: rgba(66, 165, 245, 0.6);
-      }
-      .scenario-btn:focus-visible {
-        outline: 2px solid #42a5f5;
-        outline-offset: 2px;
-      }
-
-      /* Simulated room preview, adapted from the color-temperature demo. */
-      .simulated-room {
+      .fixture {
+        --rgb: 250 212 152;
+        --level: 0;
+        --beam: 115%;
         position: relative;
-        width: 100%;
-        max-width: 920px;
-        margin: 0 0 28px;
-        padding: 22px 22px 24px;
-        border: none;
-        border-radius: 22px;
-        background:
-          radial-gradient(
-            ellipse 68% 52% at 50% -4%,
-            rgba(135, 190, 255, 0.2),
-            transparent 60%
-          ),
-          radial-gradient(
-            ellipse 120% 64% at 50% 108%,
-            rgba(96, 130, 200, 0.22),
-            transparent 66%
-          ),
-          linear-gradient(180deg, #1a2233 0%, #20293d 60%, #182135 100%);
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.07),
-          0 22px 48px -22px rgba(0, 0, 0, 0.85);
-      }
-      .simulated-room-head {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 16px;
-        margin-bottom: 14px;
-        flex-wrap: wrap;
-      }
-      .simulated-room h2 {
-        margin: 0;
-        font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
-        font-size: 13px;
-        font-weight: 600;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: #9aa0ac;
-      }
-      .simulated-room-output {
-        flex: none;
-        font-family: "Manrope", "IBM Plex Sans", sans-serif;
-        font-size: 13px;
-        font-weight: 700;
-        color: #9fd0ff;
-      }
-      .simulated-room-stats {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-        justify-content: flex-end;
-      }
-      .simulated-room-count {
-        flex: none;
-        padding: 3px 8px;
-        border-radius: 999px;
-        border: 1px solid rgba(159, 208, 255, 0.2);
-        background: rgba(159, 208, 255, 0.08);
-        color: #c5d9ef;
-        font-size: 11px;
-        font-weight: 700;
-      }
-      .sim-control {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin: 0 0 16px;
-        color: #9aa0ac;
-        font-size: 12px;
-        font-weight: 700;
-      }
-      .sim-control input {
-        flex: 1;
-        min-width: 120px;
-        accent-color: #1e88e5;
-      }
-      .sim-control span:last-child {
-        min-width: 38px;
-        text-align: right;
-        color: #e7eefc;
-        font-family: "Manrope", "IBM Plex Sans", sans-serif;
-      }
-      .simulated-room-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
-        gap: 14px 12px;
-        max-height: 300px;
-        overflow-y: auto;
-        padding: 32px 8px 18px;
-        -webkit-mask-image: linear-gradient(
-          to bottom,
-          transparent 0,
-          #000 26px,
-          #000 calc(100% - 14px),
-          transparent 100%
-        );
-        mask-image: linear-gradient(
-          to bottom,
-          transparent 0,
-          #000 26px,
-          #000 calc(100% - 14px),
-          transparent 100%
-        );
-      }
-      .simulated-room-scroll-hint {
-        margin-top: 10px;
-        color: #9aa0ac;
-        font-size: 11px;
-        font-weight: 600;
-        text-align: center;
-      }
-      .simulated-room-scroll-hint[hidden] {
-        display: none;
-      }
-      .sim-bulb {
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 7px;
-        text-align: center;
-      }
-      .sim-lamp {
-        width: 54px;
-        height: 54px;
-        display: grid;
-        place-items: center;
-        border-radius: 50%;
-        background: #171923;
-        transition:
-          background-color 0.18s,
-          box-shadow 0.18s,
-          outline-color 0.18s;
-      }
-      .sim-lamp-glass {
-        width: 64%;
-        height: 64%;
-        border-radius: 50%;
-      }
-      .sim-name {
-        width: 100%;
-        max-width: 124px;
-        margin: 0 auto;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font-size: 11px;
-        font-weight: 700;
-        color: #dfe4ef;
-      }
-      .sim-output {
-        font-family: "Manrope", "IBM Plex Sans", sans-serif;
-        font-size: 11px;
-        font-weight: 700;
-        color: #fff;
-      }
-      .sim-badge {
-        padding: 2px 8px;
-        border-radius: 999px;
-        font-size: 9px;
-        font-weight: 700;
-        line-height: 1.3;
-        text-align: center;
-        max-width: 100%;
-        color: #ffd79a;
-        background: rgba(255, 167, 38, 0.1);
-        border: 1px solid rgba(255, 167, 38, 0.24);
-      }
-      .sim-badge.hidden {
-        visibility: hidden;
-      }
-      .sim-empty {
-        grid-column: 1 / -1;
-        margin: 0;
-        padding: 10px 2px;
-        text-align: center;
-        font-size: 13px;
-        color: #8d8d97;
-      }
-
-      .fallback-card {
-        min-height: 426px;
-        padding: 16px;
-        border-radius: 12px;
-        color: var(--primary-text-color);
-        background: var(--ha-card-background);
-        box-shadow: var(--ha-card-box-shadow);
-        overflow: hidden;
-      }
-      .preview-container.hydrated .fallback-card {
-        display: none;
-      }
-      .demo-load-error {
-        max-width: 640px;
-        margin: 16px auto 0;
-        padding: 10px 12px;
-        border-radius: 8px;
-        border: 1px solid rgba(255, 167, 38, 0.24);
-        background: rgba(255, 167, 38, 0.08);
-        color: #ffd79a;
-        font-size: 12px;
-        font-weight: 600;
-        line-height: 1.5;
-        text-align: center;
-      }
-      .demo-load-error[hidden] {
-        display: none;
-      }
-      .fallback-card h3 {
-        margin: 0 0 2px;
-        font-family: "Manrope", "IBM Plex Sans", sans-serif;
-        font-size: 16px;
-        font-weight: 700;
-      }
-      .fallback-card p {
-        margin: 0 0 14px;
-        color: var(--secondary-text-color);
-        font-size: 12px;
-        line-height: 1.45;
-      }
-      .fallback-graph {
-        border-radius: 12px;
-        border: 1px solid var(--divider-color);
-        background: rgba(127, 127, 127, 0.06);
-        padding: 12px;
-      }
-      .fallback-graph svg {
-        display: block;
-        width: 100%;
-        height: auto;
-      }
-      .fallback-axis {
-        fill: var(--secondary-text-color);
-        font-size: 9px;
-        font-weight: 700;
-      }
-      .fallback-grid-line {
-        stroke: var(--divider-color);
-        stroke-width: 1;
-      }
-      .fallback-scrubber {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        margin: 14px 0;
-        padding: 10px 12px;
-        border-radius: 10px;
-        background: rgba(127, 127, 127, 0.08);
-        color: var(--secondary-text-color);
-        font-size: 12px;
-        font-weight: 700;
-      }
-      .fallback-scrubber strong {
-        color: var(--primary-text-color);
-        font-family: "Manrope", "IBM Plex Sans", sans-serif;
-      }
-      .fallback-legend {
-        display: grid;
-        gap: 8px;
-        max-height: 128px;
-        overflow: hidden;
-      }
-      .fallback-legend-row {
-        display: grid;
-        grid-template-columns: 14px 1fr auto;
-        align-items: center;
-        gap: 8px;
-        min-width: 0;
-        color: var(--secondary-text-color);
-        font-size: 12px;
-      }
-      .fallback-dot {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-      }
-      .fallback-name {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        color: var(--primary-text-color);
-        font-weight: 700;
-      }
-
-      /* Faked "Manage lights" dialog — the demo's stand-in for Home Assistant's
-         native options-flow light picker. */
-      .manage-overlay {
-        position: fixed;
-        inset: 0;
-        z-index: 1000;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 20px;
-        background: rgba(4, 4, 8, 0.6);
-        backdrop-filter: blur(3px);
+        min-width: 0;
+        padding: 6px 3px 7px;
+        color: #c7cbd3;
+        transition: --level 250ms ease-out;
       }
-      .manage-dialog {
-        width: 100%;
-        max-width: 440px;
-        max-height: min(86vh, 640px);
-        display: flex;
-        flex-direction: column;
-        background: #1b1b22;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 14px;
-        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
-        overflow: hidden;
+      .fixture[data-removed] svg {
+        opacity: 0.3;
       }
-      .manage-head {
-        padding: 20px 22px 12px;
+      .fixture[data-removed] .fixture-name {
+        color: var(--muted);
       }
-      .manage-head h2 {
-        margin: 0 0 4px;
-        font-family: "Manrope", "IBM Plex Sans", sans-serif;
-        font-size: 18px;
-        font-weight: 700;
-        color: #fff;
-      }
-      .manage-head p {
-        margin: 0;
-        font-size: 13px;
-        color: #9aa0ac;
-        line-height: 1.5;
-      }
-      .manage-list {
-        padding: 6px 12px;
-        overflow-y: auto;
-      }
-      .manage-row {
-        display: flex;
+      .fixture-name {
+        display: inline-flex;
         align-items: center;
-        gap: 12px;
-        padding: 10px;
-        border-radius: 8px;
-        cursor: pointer;
+        gap: 6px;
+        min-width: 0;
+        white-space: nowrap;
+        font-size: 13px;
+        font-weight: 500;
       }
-      .manage-row:hover {
-        background: rgba(255, 255, 255, 0.04);
-      }
-      .manage-row input {
+      .fixture svg {
         width: 18px;
         height: 18px;
-        accent-color: #1e88e5;
-        cursor: pointer;
         flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.45;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
-      .manage-name {
-        font-size: 14px;
-        color: #e6e8ee;
+      .fixture .fixture-marker,
+      .study-key svg {
+        width: 14px;
+        height: 14px;
+        flex: none;
+        fill: var(--marker-color);
+        stroke: #edf6ff;
+        stroke-width: 1;
+        stroke-linejoin: round;
       }
-      .manage-eid {
-        margin-left: auto;
-        font-size: 12px;
-        color: #7a8090;
-        font-family: ui-monospace, "SFMono-Regular", monospace;
+      .fixture .lit {
+        stroke: rgb(var(--rgb));
+        opacity: calc(0.35 + 0.65 * var(--level));
       }
-      .manage-hint {
-        padding: 4px 22px 12px;
-        font-size: 11px;
-        color: #6f7480;
-      }
-      .manage-foot {
-        display: flex;
-        justify-content: flex-end;
-        gap: 10px;
-        padding: 14px 22px 18px;
-        border-top: 1px solid rgba(255, 255, 255, 0.07);
-      }
-      .manage-btn {
-        min-height: 40px;
-        padding: 0 18px;
-        border-radius: 8px;
-        font: inherit;
-        font-size: 14px;
-        font-weight: 600;
-        cursor: pointer;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(255, 255, 255, 0.05);
-        color: #d5d9e2;
-        transition:
-          background-color 0.2s,
-          border-color 0.2s;
-      }
-      .manage-btn:hover:not(:disabled) {
-        background: rgba(100, 181, 246, 0.12);
-        border-color: rgba(100, 181, 246, 0.4);
-        color: #fff;
-      }
-      .manage-btn.primary {
-        background: #1e88e5;
-        border-color: #1e88e5;
-        color: #fff;
-      }
-      .manage-btn.primary:hover:not(:disabled) {
-        background: #1976d2;
-      }
-      .manage-btn:disabled {
-        opacity: 0.45;
-        cursor: not-allowed;
-      }
-      .manage-btn:focus-visible {
-        outline: 2px solid #42a5f5;
-        outline-offset: 2px;
-      }
-
-      /* Cards area */
-      .cards-container {
-        display: flex;
-        justify-content: center;
-        align-items: flex-start;
-        gap: 40px;
-        flex-wrap: wrap;
-        margin-top: 8px;
-      }
-      .preview-container {
-        width: 400px;
-        max-width: 100%;
-        position: relative;
-        filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.42));
-      }
-
-      /* Glow behind cards */
-      .preview-container::before {
+      .fixture::after {
         content: "";
+        pointer-events: none;
         position: absolute;
-        inset: 20px -10px -10px -10px;
-        border-radius: 20px;
-        z-index: -1;
-        opacity: 0;
-        transition: opacity 0.4s ease;
-      }
-      .preview-container.light-theme::before {
+        top: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        width: var(--beam);
+        height: clamp(100px, 13vw, 195px);
+        opacity: var(--level);
         background: radial-gradient(
-          ellipse at center,
-          rgba(66, 165, 245, 0.12) 0%,
-          transparent 70%
+          ellipse at 50% 0%,
+          rgb(var(--rgb) / 0.86) 0%,
+          rgb(var(--rgb) / 0.32) 19%,
+          rgb(var(--rgb) / 0.1) 43%,
+          transparent 72%
         );
+        clip-path: polygon(43% 0, 57% 0, 100% 100%, 0 100%);
       }
-      .preview-container.dark-theme::before {
-        background: radial-gradient(
-          ellipse at center,
-          rgba(3, 169, 244, 0.1) 0%,
-          transparent 70%
+      .fixture.f1 {
+        --rgb: 255 163 86;
+        --beam: 133%;
+      }
+      .fixture.f1::after {
+        clip-path: none;
+      }
+      .fixture.f2 {
+        --rgb: 255 213 149;
+        --beam: 125%;
+      }
+      .fixture.f2::after {
+        clip-path: polygon(38% 0, 62% 0, 100% 86%, 0 86%);
+      }
+      .fixture.f3 {
+        --rgb: 115 218 245;
+        --beam: 95%;
+      }
+      .fixture.f3::after {
+        clip-path: none;
+        height: clamp(65px, 8vw, 130px);
+        background: linear-gradient(
+          to bottom,
+          rgb(var(--rgb) / 0.6),
+          transparent 90%
         );
-      }
-      .preview-container:hover::before {
-        opacity: 1;
-      }
-      .demo-zone.scenario-loading .scenario-btn,
-      .demo-zone.scenario-loading .sim-control input {
-        cursor: wait;
-      }
-      .demo-zone.scenario-loading .simulated-room,
-      .demo-zone.scenario-loading .cards-container {
-        opacity: 0.72;
+        mask-image: linear-gradient(
+          to right,
+          transparent,
+          #000 22% 78%,
+          transparent
+        );
       }
 
-      .label {
-        color: #888;
-        font-size: 11px;
-        font-weight: 500;
-        margin-bottom: 8px;
-        text-transform: uppercase;
-        letter-spacing: 0.12em;
-      }
-      .label::before {
-        content: "";
-        display: inline-block;
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        margin-right: 6px;
-        vertical-align: middle;
+      /* Hero */
+      .hero,
+      .toolbar,
+      .card-frame,
+      .explainer {
         position: relative;
-        top: -1px;
       }
-      .light-theme .label::before {
-        background: #42a5f5;
-        box-shadow: 0 0 6px rgba(66, 165, 245, 0.5);
+      .hero {
+        padding: 20px 0 12px;
       }
-      .dark-theme .label::before {
-        background: #0288d1;
-        box-shadow: 0 0 6px rgba(2, 136, 209, 0.5);
+      h1 {
+        margin: 0;
+        max-width: 30ch;
+        font: 650 clamp(32px, 3.8vw, 56px)/1.07 var(--display-font);
+        letter-spacing: -0.037em;
+        text-wrap: balance;
+      }
+      h1 span {
+        color: var(--accent);
+      }
+      h1,
+      .intro {
+        text-shadow:
+          0 0 2px rgb(10 10 15 / 0.9),
+          0 0 10px rgb(10 10 15 / 0.75);
+      }
+      .intro {
+        max-width: 65ch;
+        margin: 9px 0 0;
+        color: var(--muted);
+        font-size: clamp(15px, 1.23vw, 17px);
+        text-wrap: pretty;
+      }
+      @media (min-width: 1100px) {
+        .demo-layout {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 3.2fr);
+          align-items: start;
+          column-gap: 28px;
+          padding-top: 16px;
+        }
+        .hero {
+          padding: 14px 0 0;
+        }
+        h1 {
+          font-size: clamp(32px, 3vw, 45px);
+        }
       }
 
-      /* Theme variables */
+      /* Demo */
+      .toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+      }
+      .demo-intro p {
+        margin: 2px 0 0;
+        color: var(--muted);
+        /* A dark halo keeps the line readable over a lamp's glow. */
+        text-shadow:
+          0 0 2px rgb(10 10 15 / 0.95),
+          0 0 6px rgb(10 10 15 / 0.85);
+        font: 400 14px/1.45 var(--body-font);
+      }
+      .demo-intro button {
+        /* A 44px hit area that keeps the status line's height. */
+        margin: -12px -4px -12px 2px;
+        padding: 12px 4px;
+        border: 0;
+        background: none;
+        color: var(--accent);
+        font: inherit;
+        text-decoration: underline;
+        cursor: pointer;
+      }
+      .demo-intro button:hover {
+        text-decoration-thickness: 2px;
+      }
+      .theme[hidden] {
+        display: none;
+      }
+      .theme {
+        display: inline-flex;
+        flex-shrink: 0;
+        align-items: center;
+        gap: 3px;
+      }
+      .theme-label {
+        white-space: nowrap;
+        margin-right: 6px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .theme button {
+        min-height: 44px;
+        min-width: 60px;
+        padding: 0 10px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
+        font: 500 14px/1.45 var(--body-font);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      .theme svg {
+        flex-shrink: 0;
+        width: 15px;
+        height: 15px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .theme button[aria-pressed="true"] {
+        border-color: #405663;
+        background: #263a49;
+        color: #ecf6ff;
+      }
+      .theme button[aria-pressed="false"]:hover {
+        background: #1a2530;
+        color: var(--ink);
+      }
+      .card-frame {
+        --demo-graph-max: clamp(195px, calc(100svh - 422px), 520px);
+        font-family: Roboto, Arial, sans-serif;
+        color: var(--primary-text-color);
+        color-scheme: dark;
+      }
+      .card-frame[data-menu-open] {
+        z-index: 3;
+      }
+      .card-frame[data-loading] {
+        min-height: calc(var(--demo-graph-max) + 310px);
+      }
+      .card-frame[data-loading] lightener-curve-card {
+        visibility: hidden;
+      }
+      .card-frame.light-theme {
+        color-scheme: light;
+      }
+      lightener-curve-card {
+        display: block;
+        width: 100%;
+        --curve-graph-max-height: var(--demo-graph-max);
+      }
       .light-theme {
         --primary-text-color: #212121;
         --secondary-text-color: #616161;
@@ -899,92 +555,315 @@
         --success-color: #2563eb;
         --warning-color: #ffa726;
       }
-
-      /* Footer */
-      .demo-footer {
-        margin-top: 48px;
-        text-align: center;
-        padding: 24px;
-        display: flex;
-        justify-content: center;
-        gap: 10px;
-        flex-wrap: wrap;
+      .demo-availability {
+        padding: 10px 0;
+        color: var(--muted);
+        font-family: var(--body-font);
       }
-      .demo-footer a {
+      .demo-availability a {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
         min-height: 44px;
-        font-size: 14px;
-        color: #888;
-        text-decoration: none;
-        padding: 10px 16px;
+      }
+      .demo-availability p {
+        margin: 0 0 8px;
+      }
+      .demo-availability button,
+      .study-action {
+        min-height: 44px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
         border-radius: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        transition:
-          color 0.2s,
-          border-color 0.2s,
-          background-color 0.2s;
+        background: transparent;
+        color: var(--accent);
+        font: inherit;
+        cursor: pointer;
       }
-      .demo-footer a:hover {
-        color: #999;
-        border-color: rgba(255, 255, 255, 0.12);
-        background: rgba(255, 255, 255, 0.04);
+      .demo-availability button {
+        margin-right: 8px;
       }
-      .demo-footer a:focus-visible {
-        outline: 2px solid #42a5f5;
-        outline-offset: 2px;
+      .demo-availability button:hover,
+      .study-action:hover {
+        border-color: var(--accent);
+        background: rgb(255 255 255 / 0.06);
       }
-      .demo-footer svg {
-        width: 16px;
-        height: 16px;
-        fill: currentColor;
+      .explainer[data-studies-failed] .study-instruction {
+        display: none;
       }
-
-      @media (prefers-reduced-motion: reduce) {
-        *,
-        *::before,
-        *::after {
-          animation-duration: 1ms !important;
-          animation-iteration-count: 1 !important;
-          transition-duration: 1ms !important;
-          scroll-behavior: auto !important;
-        }
+      [hidden] {
+        display: none !important;
       }
 
-      #attract-ghost {
-        position: fixed;
-        left: 0;
-        top: 0;
-        z-index: 10001;
+      /* How it works */
+      .explainer {
+        margin-top: 40px;
+        padding-top: 28px;
+        border-top: 1px solid var(--line);
+      }
+      .explainer h2 {
+        margin: 0 0 16px;
+        font: 600 22px/1.25 var(--display-font);
+        letter-spacing: -0.02em;
+      }
+      .steps {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 28px;
+      }
+      .steps h3 {
+        margin: 0 0 6px;
+        font: 600 16px/1.35 var(--display-font);
+      }
+      .steps p {
+        margin: 0 0 8px;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .study-plot {
+        position: relative;
+        overflow: hidden;
+        height: 130px;
+        border: 1px solid #293647;
+        border-radius: 10px;
+        background: #0c121c;
+      }
+      .study-plot > svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .study-plot > svg.study-point {
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        transform: translate(-50%, -50%);
+        fill: var(--marker-color);
+        stroke: #edf6ff;
+        stroke-width: 1;
+        stroke-linejoin: round;
+      }
+      .study-plot > svg.study-lamp {
+        position: absolute;
+        width: auto;
+        transform: translateX(-50%);
+        overflow: visible;
+      }
+      .study-axis,
+      .study-guide,
+      .study-line {
+        fill: none;
+        vector-effect: non-scaling-stroke;
+      }
+      .study-axis,
+      .study-guide {
+        stroke: #52657a;
+      }
+      .study-guide {
+        stroke-dasharray: 3 4;
+      }
+      .study-line {
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .study-key {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        margin: 6px 0 0;
+        padding: 0;
+        list-style: none;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .study-key li {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .study-handle {
+        position: absolute;
+        left: 50%;
+        top: var(--handle-y, 50%);
+        display: grid;
+        width: 44px;
+        height: 44px;
+        place-items: center;
+        transform: translate(-50%, -50%);
+        touch-action: none;
+        cursor: ns-resize;
+        border-radius: 50%;
+      }
+      .study-handle::after {
+        content: "";
+        width: 10px;
+        height: 10px;
+        border: 1px solid #a4eff5;
+        border-radius: 50%;
+        background: #0c121c;
+        box-shadow: 0 0 0 4px rgb(164 239 245 / 0.18);
+      }
+      .study-cue {
+        position: absolute;
+        top: 8px;
+        left: 10px;
+        color: #bcf1f6;
+        font-size: 13px;
         pointer-events: none;
-        margin: -2px 0 0 -3px;
-        filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
-        will-change: transform;
+      }
+      .study-action {
+        margin-top: 6px;
+        font-size: 14px;
+      }
+      .requirements {
+        margin: 24px 0 0;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .page-credit {
+        margin-top: 28px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .page-credit p {
+        margin: 0 0 6px;
+        max-width: 90ch;
       }
 
-      @media (max-width: 860px) {
-        .page-content {
-          padding: 36px 16px 32px;
+      @media (min-width: 761px) and (max-height: 790px) {
+        :root {
+          --header-height: 58px;
         }
-        .demo-header h1 {
-          font-size: 24px;
+        .hero {
+          padding: 14px 0 9px;
         }
-        .demo-actions {
-          align-items: stretch;
+      }
+      /* One column on a short desktop: tighter headline spacing keeps the
+         Preview on lights switch in view without shrinking the graph. */
+      @media (min-width: 761px) and (max-width: 1099px) and (max-height: 790px) {
+        .hero {
+          padding: 6px 0 2px;
         }
-        .action-link {
-          justify-content: center;
-          flex: 1 1 180px;
+        .intro {
+          margin-top: 4px;
         }
-        .cards-container {
-          flex-direction: column;
-          align-items: center;
-          gap: 28px;
-          width: 100%;
+      }
+      @media (max-width: 900px) {
+        .steps {
+          grid-template-columns: 1fr;
+          gap: 18px;
+        }
+      }
+      @media (max-width: 760px) {
+        :root {
+          --header-height: 54px;
+        }
+        .shell {
+          width: calc(100% - 32px);
+          padding-bottom: 18px;
+        }
+        .page-header .shell {
+          gap: 8px;
+        }
+        .brand {
+          font-size: 18px;
+        }
+        .project-links {
+          gap: 6px;
+        }
+        .project-links a {
+          padding: 0 12px;
+        }
+        .project-links .repo,
+        .theme button {
+          width: 44px;
+          min-width: 44px;
+          padding: 0;
+        }
+        .repo svg {
+          display: block;
+        }
+        .repo span,
+        .install .long,
+        .intro,
+        .fixture-name > span,
+        .theme-label,
+        .theme button span {
+          display: none;
+        }
+        .fixture {
+          padding: 4px 0 5px;
+        }
+        .fixture::after {
+          height: 115px;
+        }
+        .fixture.f3::after {
+          height: 60px;
+        }
+        .hero {
+          padding: 10px 0 6px;
+        }
+        h1 {
+          max-width: 22ch;
+          font-size: clamp(27px, 7vw, 39px);
+        }
+        .toolbar {
+          margin-bottom: 6px;
+        }
+        .demo-intro p {
+          font-size: 13px;
+        }
+        .card-frame {
+          --demo-graph-max: clamp(180px, calc(100svh - 470px), 520px);
+        }
+        /* One light per row: the loaded card is taller than on a desktop. */
+        .card-frame[data-loading] {
+          min-height: calc(var(--demo-graph-max) + 575px);
+        }
+        .explainer {
+          margin-top: 28px;
+          padding-top: 20px;
+        }
+      }
+      @media (max-width: 359px) {
+        :root {
+          --header-height: 50px;
+        }
+        .shell {
+          width: calc(100% - 20px);
+        }
+        .brand {
+          font-size: 15px;
+          gap: 7px;
+        }
+        .brand svg {
+          width: 30px;
+          height: 30px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        body,
+        .fixture {
+          transition: none;
         }
       }
     </style>
+    <noscript>
+      <style>
+        .card-frame[data-loading] {
+          min-height: 0;
+        }
+        .toolbar,
+        .study-instruction {
+          display: none;
+        }
+      </style>
+    </noscript>
     <!-- Privacy-friendly analytics (no cookies) -->
     <script
       data-goatcounter="https://lightener-studio.goatcounter.com/count"
@@ -993,1147 +872,1001 @@
     ></script>
   </head>
   <body>
-    <div class="bg-glow"></div>
-    <div class="bg-grid"></div>
-
-    <main class="page-content">
-      <header class="demo-header">
-        <div class="demo-kicker"><span class="demo-kicker-dot"></span>Live GitHub Pages demo</div>
-        <h1>Lightener <span>Studio</span></h1>
-        <p class="demo-tagline">Make every light in the room feel right.</p>
-        <p>
-          Shape how each light responds to brightness in
-          <a href="https://www.home-assistant.io/">Home Assistant</a> — by hand,
-          with draggable control points, previewed live.
-        </p>
-        <div class="demo-actions" aria-label="Project links">
+    <header class="page-header">
+      <div class="shell">
+        <div class="brand">
+          <svg viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient
+                id="brand-guide"
+                x1="82"
+                y1="372"
+                x2="432"
+                y2="122"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0" stop-color="#94a3b8" stop-opacity=".34" />
+                <stop offset="1" stop-color="#67e8f9" stop-opacity=".42" />
+              </linearGradient>
+              <linearGradient
+                id="brand-curve"
+                x1="80"
+                y1="372"
+                x2="432"
+                y2="122"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0" stop-color="#60a5fa" />
+                <stop offset=".62" stop-color="#22d3ee" />
+                <stop offset="1" stop-color="#fbbf24" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M82 372 432 122"
+              fill="none"
+              stroke="url(#brand-guide)"
+              stroke-width="24"
+              stroke-linecap="round"
+            />
+            <path
+              d="M80 372 C156 372 174 350 218 300 C272 238 270 168 322 144 C354 130 392 126 432 122"
+              fill="none"
+              stroke="url(#brand-curve)"
+              stroke-width="48"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <g fill="#020617" stroke-width="14">
+              <circle cx="80" cy="372" r="28" stroke="#60a5fa" />
+              <circle cx="262" cy="240" r="25" stroke="#22d3ee" />
+              <circle cx="432" cy="122" r="28" stroke="#fbbf24" />
+            </g>
+          </svg>
+          Lightener Studio
+        </div>
+        <nav class="project-links" aria-label="Project links">
           <a
-            class="action-link primary"
+            class="install"
             href="https://my.home-assistant.io/redirect/hacs_repository/?owner=florianhorner&amp;repository=lightener-studio&amp;category=integration"
             target="_blank"
             rel="noopener"
             data-goatcounter-click="cta-hacs-install"
             data-goatcounter-title="HACS install"
-            >Open in Home Assistant</a
+            >Install<span class="long"
+              >&nbsp;in Home Assistant Marketplace</span
+            ></a
           >
           <a
-            class="action-link"
+            class="repo"
             href="https://github.com/florianhorner/lightener-studio#installing"
+            aria-label="GitHub"
             data-goatcounter-click="cta-repo-docs"
-            data-goatcounter-title="Repo / setup docs"
-            >Install and save your first curve</a
+            data-goatcounter-title="GitHub setup guide"
           >
-          <a
-            class="action-link"
-            href="https://github.com/florianhorner/lightener-studio/blob/master/docs/TROUBLESHOOTING.md"
-            >Troubleshooting</a
-          >
-        </div>
-        <div class="demo-subaction">
-          <a
-            href="https://github.com/florianhorner/lightener-studio#configure-your-first-group"
-            target="_blank"
-            rel="noopener"
-            >Already downloaded? Create your first group in Home Assistant</a
-          >
-        </div>
-        <div class="demo-subaction">
-          <a
-            href="https://github.com/florianhorner/lightener-studio/blob/master/docs/OPEN-ROOM-LAB.md"
-            target="_blank"
-            rel="noopener"
-            data-goatcounter-click="cta-open-room-lab"
-            data-goatcounter-title="Open Room Lab"
-            >Tell us what your lights did when you turned the dial — Open Room
-            Lab</a
-          >
-        </div>
-      </header>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.8-1.33-3.8-1.33-.51-1.3-1.25-1.64-1.25-1.64-1.02-.7.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.28-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.09 1.15a10.7 10.7 0 0 1 5.63 0c2.15-1.45 3.09-1.15 3.09-1.15.61 1.55.23 2.7.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.02.76 2.06v3.11c0 .3.2.65.78.54A11.25 11.25 0 0 0 12 .75Z"
+              />
+            </svg>
+            <span>GitHub</span>
+          </a>
+        </nav>
+      </div>
+    </header>
 
-      <section class="demo-zone" aria-label="Interactive demo">
-        <div
-          class="scenario-bar"
-          role="group"
-          aria-label="Preview the editor with a sample group"
-        >
-          <span class="scenario-lead" aria-hidden="true">See it with</span>
-          <button
-            type="button"
-            class="scenario-btn"
-            data-scenario="default"
-            aria-pressed="true"
-          >
-            3 lights
-          </button>
-          <button
-            type="button"
-            class="scenario-btn"
-            data-scenario="two"
-            aria-pressed="false"
-          >
-            2 lights
-          </button>
-          <button
-            type="button"
-            class="scenario-btn"
-            data-scenario="many"
-            aria-pressed="false"
-          >
-            20 lights
-          </button>
-          <button
-            type="button"
-            class="scenario-btn"
-            data-scenario="long-ids"
-            aria-pressed="false"
-          >
-            Long names
-          </button>
-        </div>
+    <svg width="0" height="0" class="visually-hidden" aria-hidden="true">
+      <defs>
+        <symbol id="marker-circle" viewBox="0 0 14 14">
+          <circle cx="7" cy="7" r="5" />
+        </symbol>
+        <symbol id="marker-square" viewBox="0 0 14 14">
+          <rect x="2" y="2" width="10" height="10" rx="1" />
+        </symbol>
+        <symbol id="marker-diamond" viewBox="0 0 14 14">
+          <path d="M7 1 13 7 7 13 1 7Z" />
+        </symbol>
+        <symbol id="marker-triangle" viewBox="0 0 14 14">
+          <path d="M7 1.5 13 12 1 12Z" />
+        </symbol>
+        <symbol id="marker-bar" viewBox="0 0 14 14">
+          <rect x="1" y="4" width="12" height="6" rx="1" />
+        </symbol>
+      </defs>
+    </svg>
 
-        <section
-          class="simulated-room"
-          aria-label="Simulated room brightness preview"
-        >
-          <div class="simulated-room-head">
-            <h2>Simulated room</h2>
-            <div class="simulated-room-stats">
-              <span class="simulated-room-output" id="sim-room-output">72% room</span>
-              <span class="simulated-room-count" id="sim-room-count">3 lights</span>
-            </div>
-          </div>
-          <label class="sim-control">
-            <span>Room brightness</span>
-            <input id="sim-brightness" type="range" min="0" max="100" value="72" />
-            <span id="sim-brightness-value">72%</span>
-          </label>
-          <div class="simulated-room-grid" id="sim-room">
-            <div class="sim-bulb">
-              <div
-                class="sim-lamp"
-                style="background: rgb(224,183,119); box-shadow: 0 0 37px 7px rgba(255,208,135,0.29); outline: 1px solid rgba(255,208,135,0.48); outline-offset: -1px"
+    <main class="shell">
+      <div class="page-lighting">
+        <ul role="list" aria-label="Demo lights that light this page">
+          <li
+            class="fixture f0"
+            data-fixture="0"
+            data-entity="light.ceiling_light"
+          >
+            <span class="fixture-name" role="img" aria-label="Ceiling Light"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2v3m-6 7c.5-4 2.5-6 6-6s5.5 2 6 6z" />
+                <path class="lit" d="M7.5 13h9" /></svg
+              ><span>Ceiling Light</span>
+              <svg
+                class="fixture-marker"
+                viewBox="0 0 14 14"
+                aria-hidden="true"
+                hidden
               >
-                <div
-                  class="sim-lamp-glass"
-                  style="background: radial-gradient(circle at 38% 32%, rgba(255,255,255,0.46), transparent 60%)"
-                ></div>
-              </div>
-              <div class="sim-name" title="Ceiling Light">Ceiling Light</div>
-              <div class="sim-output">76% output</div>
-              <span class="sim-badge hidden">balanced</span>
-            </div>
-            <div class="sim-bulb">
-              <div
-                class="sim-lamp"
-                style="background: rgb(236,172,111); box-shadow: 0 0 39px 7px rgba(255,186,120,0.31); outline: 1px solid rgba(255,186,120,0.48); outline-offset: -1px"
+                <use />
+              </svg>
+            </span>
+          </li>
+          <li class="fixture f1" data-fixture="1" data-entity="light.sofa_lamp">
+            <span class="fixture-name" role="img" aria-label="Sofa Lamp"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 5h6l3 8H6zM12 13v6m-4 1h8" />
+                <path class="lit" d="M7 13h10" /></svg
+              ><span>Sofa Lamp</span>
+              <svg
+                class="fixture-marker"
+                viewBox="0 0 14 14"
+                aria-hidden="true"
+                hidden
               >
-                <div
-                  class="sim-lamp-glass"
-                  style="background: radial-gradient(circle at 38% 32%, rgba(255,255,255,0.49), transparent 60%)"
-                ></div>
-              </div>
-              <div class="sim-name" title="Sofa Lamp">Sofa Lamp</div>
-              <div class="sim-output">64% output</div>
-              <span class="sim-badge hidden">balanced</span>
-            </div>
-            <div class="sim-bulb">
-              <div
-                class="sim-lamp"
-                style="background: rgb(179,191,222); box-shadow: 0 0 37px 7px rgba(206,220,255,0.29); outline: 1px solid rgba(206,220,255,0.48); outline-offset: -1px"
+                <use />
+              </svg>
+            </span>
+          </li>
+          <li
+            class="fixture f2"
+            data-fixture="2"
+            data-entity="light.floor_lamp"
+          >
+            <span class="fixture-name" role="img" aria-label="Floor Lamp"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 11v9m-4 0h8M6 5h12c0 3-2 6-6 6S6 8 6 5Z" />
+                <path class="lit" d="M7.5 4.5h9" /></svg
+              ><span>Floor Lamp</span>
+              <svg
+                class="fixture-marker"
+                viewBox="0 0 14 14"
+                aria-hidden="true"
+                hidden
               >
-                <div
-                  class="sim-lamp-glass"
-                  style="background: radial-gradient(circle at 38% 32%, rgba(255,255,255,0.45), transparent 60%)"
-                ></div>
-              </div>
-              <div class="sim-name" title="LED Strip">LED Strip</div>
-              <div class="sim-output">76% output</div>
-              <span class="sim-badge hidden">balanced</span>
-            </div>
-          </div>
-          <div class="simulated-room-scroll-hint" id="sim-room-scroll-hint" hidden>
-            3 lights in this scenario
-          </div>
+                <use />
+              </svg>
+            </span>
+          </li>
+          <li class="fixture f3" data-fixture="3" data-entity="light.led_strip">
+            <span class="fixture-name" role="img" aria-label="LED Strip"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 9.5h18v5H3z" />
+                <path class="lit" d="M5 12h14" /></svg
+              ><span>LED Strip</span>
+              <svg
+                class="fixture-marker"
+                viewBox="0 0 14 14"
+                aria-hidden="true"
+                hidden
+              >
+                <use />
+              </svg>
+            </span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="demo-layout">
+        <section class="hero">
+          <h1>
+            Dim the room once. <span>Each light follows its own shape.</span>
+          </h1>
+          <p class="intro">
+            Lightener Studio gives every light in a Home Assistant group its own
+            brightness shape.
+          </p>
         </section>
 
-        <div class="cards-container">
-          <div class="preview-container light-theme">
-            <div class="label">Light Mode</div>
-            <div class="fallback-card" data-fallback-card>
-              <h3>Brightness Curves</h3>
-              <p>Living room group</p>
-              <div class="fallback-graph" data-fallback-graph></div>
-              <div class="fallback-scrubber">
-                <span>Room brightness</span>
-                <strong>72%</strong>
-              </div>
-              <div class="fallback-legend">
-                <div class="fallback-legend-row">
-                  <span class="fallback-dot" style="background:#42a5f5"></span>
-                  <span class="fallback-name">Ceiling Light</span>
-                  <span>76%</span>
-                </div>
-                <div class="fallback-legend-row">
-                  <span class="fallback-dot" style="background:#ef5350"></span>
-                  <span class="fallback-name">Sofa Lamp</span>
-                  <span>64%</span>
-                </div>
-                <div class="fallback-legend-row">
-                  <span class="fallback-dot" style="background:#5c6bc0"></span>
-                  <span class="fallback-name">LED Strip</span>
-                  <span>76%</span>
-                </div>
-              </div>
+        <section aria-label="Try Lightener Studio">
+          <div class="toolbar">
+            <div class="demo-intro">
+              <p id="demo-status" aria-live="polite" tabindex="-1">
+                <span id="demo-status-text">Loading the live demo…</span
+                ><button type="button" id="demo-restart" hidden>
+                  Start again
+                </button>
+              </p>
             </div>
-            <lightener-curve-card id="card-light"></lightener-curve-card>
-          </div>
-          <div class="preview-container dark-theme">
-            <div class="label">Dark Mode</div>
-            <div class="fallback-card" data-fallback-card>
-              <h3>Brightness Curves</h3>
-              <p>Living room group</p>
-              <div class="fallback-graph" data-fallback-graph></div>
-              <div class="fallback-scrubber">
-                <span>Room brightness</span>
-                <strong>72%</strong>
-              </div>
-              <div class="fallback-legend">
-                <div class="fallback-legend-row">
-                  <span class="fallback-dot" style="background:#42a5f5"></span>
-                  <span class="fallback-name">Ceiling Light</span>
-                  <span>76%</span>
-                </div>
-                <div class="fallback-legend-row">
-                  <span class="fallback-dot" style="background:#ef5350"></span>
-                  <span class="fallback-name">Sofa Lamp</span>
-                  <span>64%</span>
-                </div>
-                <div class="fallback-legend-row">
-                  <span class="fallback-dot" style="background:#5c6bc0"></span>
-                  <span class="fallback-name">LED Strip</span>
-                  <span>76%</span>
-                </div>
-              </div>
+            <div class="theme" role="group" aria-labelledby="theme-label">
+              <span class="theme-label" id="theme-label">Card theme</span>
+              <button
+                type="button"
+                aria-label="Light"
+                aria-pressed="false"
+                data-theme="light"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4" />
+                  <path
+                    d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+                  />
+                </svg>
+                <span>Light</span>
+              </button>
+              <button
+                type="button"
+                aria-label="Dark"
+                aria-pressed="true"
+                data-theme="dark"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+                </svg>
+                <span>Dark</span>
+              </button>
             </div>
-            <lightener-curve-card id="card-dark"></lightener-curve-card>
           </div>
-        </div>
-        <p class="demo-load-error" id="demo-load-error" role="status" hidden>
-          The live editor is taking longer than expected. Static preview is still
-          available; refresh to try again.
-        </p>
+          <div class="card-frame dark-theme" data-loading>
+            <div class="demo-availability" id="demo-failure" hidden>
+              <button type="button" id="demo-reload">Reload</button>
+              <a
+                href="https://github.com/florianhorner/lightener-studio#installing"
+                >Setup guide on GitHub</a
+              >
+            </div>
+            <lightener-curve-card></lightener-curve-card>
+            <noscript>
+              <p class="demo-availability">
+                The live demo needs JavaScript.
+                <a
+                  href="https://github.com/florianhorner/lightener-studio#installing"
+                  >Setup guide on GitHub</a
+                >
+              </p>
+            </noscript>
+          </div>
+        </section>
+      </div>
 
-        <p class="demo-caption pointer-cap">
-          Drag the dots to shape each light. Double-click to add a point,
-          right-click to remove.
-        </p>
-        <p class="demo-caption touch-cap">
-          Drag the dots to shape each light. Double-tap to add a point,
-          long-press to remove.
-        </p>
+      <section class="explainer" aria-labelledby="how-title">
+        <h2 id="how-title">How it works</h2>
+        <ol class="steps">
+          <li>
+            <h3>Without shapes</h3>
+            <p>
+              A ceiling light can fill the room while a lamp at the same
+              brightness barely glows.
+            </p>
+            <div data-study="without-shapes"></div>
+          </li>
+          <li>
+            <h3>One brightness, a shape for each light</h3>
+            <p>
+              As you brighten the room, one light can match it, one can stay
+              dim, and one can come on late.
+            </p>
+            <div data-study="with-shapes"></div>
+          </li>
+          <li>
+            <h3>Shape it by hand</h3>
+            <p class="study-instruction">
+              Move the circle to change how bright this light is when the room
+              is halfway up.
+            </p>
+            <div data-study="edit-shape"></div>
+          </li>
+        </ol>
+        <p class="requirements">Requires Home Assistant 2024.8.0 or newer.</p>
       </section>
-
-      <footer class="demo-footer">
-        <a href="https://github.com/florianhorner/lightener-studio">
-          <svg viewBox="0 0 16 16">
-            <path
-              d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
-            />
-          </svg>
-          View on GitHub
-        </a>
-        <a
-          href="https://github.com/florianhorner/lightener-studio/issues"
-        >
-          <svg viewBox="0 0 16 16">
-            <path d="M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" />
-            <path
-              d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z"
-            />
-          </svg>
-          Issues
-        </a>
-        <a
-          href="https://github.com/florianhorner/lightener-studio/discussions"
-        >
-          <svg viewBox="0 0 16 16">
-            <path
-              d="M1.5 3.5A2.5 2.5 0 0 1 4 1h8a2.5 2.5 0 0 1 2.5 2.5v4A2.5 2.5 0 0 1 12 10H7.6l-3.22 2.68A.75.75 0 0 1 3.15 12V10A2.5 2.5 0 0 1 1.5 7.5v-4ZM4 2.5a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h.65v1.9L7.05 8.5H12a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1H4Z"
-            />
-          </svg>
-          Show your curves
-        </a>
-        <a
-          href="https://github.com/florianhorner/lightener-studio/blob/master/docs/OPEN-ROOM-LAB.md"
-        >
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path
-              d="M0 1.75A.75.75 0 0 1 .75 1h4.253c1.227 0 2.317.59 3 1.501A3.743 3.743 0 0 1 11.006 1h4.245a.75.75 0 0 1 .75.75v10.5a.75.75 0 0 1-.75.75h-4.507a2.25 2.25 0 0 0-1.591.659l-.622.621a.75.75 0 0 1-1.06 0l-.622-.621A2.25 2.25 0 0 0 5.258 13H.75a.75.75 0 0 1-.75-.75Zm7.251 10.324.004-5.073-.002-2.253A2.25 2.25 0 0 0 5.003 2.5H1.5v9h3.757a3.75 3.75 0 0 1 1.994.574ZM8.755 4.75l-.004 7.322a3.752 3.752 0 0 1 1.992-.572H14.5v-9h-3.495a2.25 2.25 0 0 0-2.25 2.25Z"
-            />
-          </svg>
-          Open Room Lab
-        </a>
-        <a
-          href="https://github.com/florianhorner/lightener-studio/releases"
-        >
-          <svg viewBox="0 0 16 16">
-            <path
-              d="M1 2.5A2.5 2.5 0 0 1 3.5 0h8.75a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0V1.5h-8a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8V10.5a.75.75 0 0 1 1.5 0v4.25a.75.75 0 0 1-.75.75h-8.75A2.5 2.5 0 0 1 1 13V2.5Z"
-            />
-            <path
-              d="M9.22 7.72a.75.75 0 0 0 1.06 0l2.5-2.5a.75.75 0 1 0-1.06-1.06l-1.22 1.22V.75a.75.75 0 0 0-1.5 0v4.63L7.78 4.16a.75.75 0 0 0-1.06 1.06l2.5 2.5Z"
-            />
-          </svg>
-          Releases
-        </a>
-      </footer>
     </main>
+    <footer class="shell page-credit">
+      <p>
+        Built on the <a href="https://github.com/fredck/lightener">Lightener</a> integration by
+        @fredck, extended for the visual editor (the WebSocket commands the card needs, plus
+        config-flow and state-handling hardening). Upstream MIT license intact.
+      </p>
+      <p>Lightener Studio by Florian Horner</p>
+    </footer>
 
-    <!--
-      Shared demo helpers: ONE definition used by BOTH render paths — the
-      file:// static fallback (classic IIFE below) and the http:// preview
-      module (injected near the end of <body>). The two paths can't share an
-      ES module because browsers block module imports over file://, so these
-      pure helpers live on a global to keep the copies from drifting.
-    -->
-    <script>
-      globalThis.__lightenerDemoHelpers = (() => {
-        const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-        const escapeHtml = (value) =>
-          String(value)
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;");
-        function sampleBrightness(controlPoints, groupBrightness) {
-          const points = (controlPoints ?? [])
-            .map((point) => ({
-              x: Number(point.lightener),
-              y: Number(point.target),
-            }))
-            .filter(
-              (point) => Number.isFinite(point.x) && Number.isFinite(point.y),
-            )
-            .sort((a, b) => a.x - b.x);
-          if (!points.length) return 0;
-          const x = clamp(groupBrightness, 0, 100);
-          if (x <= points[0].x) return clamp(points[0].y, 0, 100);
-          for (let index = 0; index < points.length - 1; index++) {
-            const left = points[index];
-            const right = points[index + 1];
-            if (x <= right.x) {
-              const span = right.x - left.x || 1;
-              const progress = (x - left.x) / span;
-              return clamp(left.y + (right.y - left.y) * progress, 0, 100);
-            }
+    <script type="module">
+      const DEMO_INTERNALS = Object.freeze(
+        [
+          { name: "_load", kind: "field", feature: "card load check" },
+          { name: "_curves", kind: "field", feature: "lamp markers" },
+          {
+            name: "_previewActive",
+            kind: "field",
+            feature: "live status and switch counting",
+          },
+          {
+            name: "_scrubberPosition",
+            kind: "field",
+            feature: "automatic Room brightness",
+          },
+          {
+            name: "_canEditCurves",
+            kind: "field",
+            feature: "automatic preview",
+          },
+          {
+            name: "_editRequested",
+            kind: "field",
+            feature: "automatic preview",
+          },
+          { name: "_isDirty", kind: "field", feature: "automatic preview" },
+          { name: "_suggested", kind: "field", feature: "automatic preview" },
+          { name: "_invitation", kind: "field", feature: "automatic preview" },
+          {
+            name: "_watchHintDismissed",
+            kind: "field",
+            feature: "in-memory preview tip dismissal",
+          },
+          {
+            name: "_onPreviewToggle",
+            kind: "method",
+            feature: "automatic preview",
+          },
+          {
+            name: "_previewLights",
+            kind: "method",
+            feature: "sweep light commands",
+          },
+          {
+            name: "curve-graph",
+            kind: "selector",
+            feature: "card load fallback",
+          },
+          {
+            name: "curve-scrubber",
+            kind: "selector",
+            feature: "what-if Room status",
+          },
+          {
+            name: ".preview-toggle-btn",
+            kind: "selector",
+            feature: "visitor switch counting",
+          },
+          { name: ".more-button", kind: "selector", feature: "menu stacking" },
+        ].map(Object.freeze),
+      );
+
+      // Keep card internals here so the page can degrade when a member changes.
+      const warned = new Set();
+      const internals = {
+        has(card, { name, kind }) {
+          try {
+            if (kind === "selector")
+              return Boolean(card?.shadowRoot?.querySelector(name));
+            if (kind === "method") return typeof card?.[name] === "function";
+            return name in card;
+          } catch {
+            return false;
           }
-          return clamp(points[points.length - 1].y, 0, 100);
-        }
-        return { clamp, escapeHtml, sampleBrightness };
-      })();
-    </script>
-
-    <script>
-      (() => {
-        const { clamp, escapeHtml, sampleBrightness } =
-          globalThis.__lightenerDemoHelpers;
-        const colors = ["#42a5f5", "#ef5350", "#5c6bc0", "#ffa726", "#ab47bc", "#26c6da"];
-        const tones = [
-          [255, 208, 135],
-          [255, 186, 120],
-          [206, 220, 255],
-          [255, 216, 168],
-          [232, 206, 255],
-          [184, 236, 255],
-        ];
-        const names = [
-          "Ceiling",
-          "Floor Lamp",
-          "LED Strip",
-          "Desk Lamp",
-          "Wall Sconce",
-          "Pendant",
-          "Spotlight A",
-          "Spotlight B",
-          "Under Cabinet",
-          "Accent Left",
-          "Accent Right",
-          "Hallway",
-          "Bathroom",
-          "Mirror Light",
-          "Closet",
-          "Reading Lamp",
-          "TV Backlight",
-          "Kitchen Island",
-          "Dining Table",
-          "Entry",
-        ];
-        const makeCurve = (entityId, friendlyName, controlPoints, colorIndex) => ({
-          entityId,
-          friendlyName,
-          controlPoints: controlPoints.map(([lightener, target]) => ({
-            lightener,
-            target,
-          })),
-          color: colors[colorIndex % colors.length],
-        });
-        const staticScenarios = {
-          default: [
-            makeCurve("light.ceiling_light", "Ceiling Light", [[0, 0], [22, 0], [45, 26], [72, 76], [100, 100]], 0),
-            makeCurve("light.sofa_lamp", "Sofa Lamp", [[0, 12], [18, 28], [45, 50], [72, 64], [100, 70]], 1),
-            makeCurve("light.led_strip", "LED Strip", [[0, 4], [10, 20], [32, 54], [72, 76], [100, 82]], 2),
-          ],
-          two: [
-            makeCurve("light.bedroom_main", "Bedroom Main", [[0, 0], [30, 20], [70, 90], [100, 100]], 0),
-            makeCurve("light.bedside_lamp", "Bedside Lamp", [[0, 20], [10, 58], [50, 100], [100, 80]], 1),
-          ],
-          many: names.map((name, index) =>
-            makeCurve(
-              `light.room_${name.toLowerCase().replace(/\s+/g, "_")}`,
-              name,
-              [
-                [0, index % 5 === 0 ? 8 : 0],
-                [18 + ((index * 7) % 46), 18 + ((index * 13) % 76)],
-                [64 + ((index * 5) % 28), 44 + ((index * 11) % 52)],
-                [100, 58 + ((index * 9) % 42)],
+        },
+        loaded(card) {
+          return card._load
+            ? card._load.loaded && !card._load.loading && !card._load.loadError
+            : Boolean(card.shadowRoot?.querySelector("curve-graph"));
+        },
+        markers(card) {
+          const shapes = ["circle", "square", "diamond", "triangle", "bar"]; // LEGEND_SHAPES
+          return new Map(
+            (Array.isArray(card._curves) ? card._curves : []).map(
+              ({ entityId, color }, index) => [
+                entityId,
+                { color, index, shape: shapes[index % shapes.length] },
               ],
-              index,
             ),
-          ),
-          "long-ids": [
-            makeCurve(
-              "light.ground_floor_living_room_main_ceiling_chandelier_warm_white",
-              "Ground Floor Living Room Main Ceiling Chandelier (Warm White)",
-              [[0, 0], [25, 10], [50, 60], [75, 90], [100, 100]],
-              0,
-            ),
-            makeCurve(
-              "light.second_floor_master_bedroom_bedside_table_lamp_left_side",
-              "Second Floor Master Bedroom Bedside Table Lamp (Left)",
-              [[0, 18], [10, 40], [60, 100], [100, 80]],
-              1,
-            ),
-            makeCurve(
-              "light.basement_home_theater_ambient_led_strip_behind_screen",
-              "Basement Home Theater Ambient LED Strip (Behind Screen)",
-              [[0, 0], [5, 80], [30, 100], [100, 100]],
-              2,
-            ),
-          ],
-        };
-        const graphX = (value) => 28 + (clamp(value, 0, 100) / 100) * 288;
-        const graphY = (value) => 202 - (clamp(value, 0, 100) / 100) * 172;
-        function curvePath(controlPoints) {
-          let path = "";
-          for (let index = 0; index <= 48; index++) {
-            const groupBrightness = (index / 48) * 100;
-            const lightOutput = sampleBrightness(controlPoints, groupBrightness);
-            path += `${index === 0 ? "M" : "L"}${graphX(groupBrightness).toFixed(
-              1,
-            )} ${graphY(lightOutput).toFixed(1)} `;
+          );
+        },
+        hasCurves(card) {
+          return Array.isArray(card._curves);
+        },
+        previewActive(card) {
+          return card._previewActive === true;
+        },
+        canStart(card) {
+          return (
+            card._previewActive === false &&
+            card._canEditCurves === true &&
+            card._editRequested === false &&
+            card._isDirty === false &&
+            !card.editMode &&
+            card._suggested === null &&
+            card._invitation &&
+            !card._invitation.curve &&
+            "_watchHintDismissed" in card &&
+            this.canSetRoom(card) &&
+            typeof card._onPreviewToggle === "function"
+          );
+        },
+        startPreview(card) {
+          card._watchHintDismissed = true;
+          card._onPreviewToggle();
+        },
+        canSetRoom(card) {
+          return "_scrubberPosition" in card;
+        },
+        setRoom(card, level) {
+          if (!this.canSetRoom(card) || card._scrubberPosition === level)
+            return;
+          card._scrubberPosition = level;
+          if (
+            this.previewActive(card) &&
+            typeof card._previewLights === "function"
+          ) {
+            card._previewLights(level);
           }
-          return path;
-        }
-        function renderFallbackGraphs(curves, groupBrightness) {
-          const visibleCurves = curves.slice(0, 6);
-          const scrubX = graphX(groupBrightness).toFixed(1);
-          const grid = [25, 50, 75]
-            .map(
-              (value) =>
-                `<line class="fallback-grid-line" x1="28" y1="${graphY(
-                  value,
-                ).toFixed(1)}" x2="316" y2="${graphY(value).toFixed(1)}"></line>` +
-                `<line class="fallback-grid-line" x1="${graphX(value).toFixed(
-                  1,
-                )}" y1="30" x2="${graphX(value).toFixed(1)}" y2="202"></line>`,
-            )
-            .join("");
-          const paths = visibleCurves
-            .map((curve, index) => {
-              const dash = index % 3 === 1 ? 'stroke-dasharray="8 7"' : index % 3 === 2 ? 'stroke-dasharray="3 7"' : "";
-              return `<path d="${curvePath(
-                curve.controlPoints,
-              )}" fill="none" stroke="${curve.color}" stroke-width="4" stroke-linecap="round" ${dash}></path>`;
-            })
-            .join("");
-          const dots = visibleCurves
-            .map((curve) => {
-              const lightOutput = sampleBrightness(curve.controlPoints, groupBrightness);
-              return `<circle cx="${scrubX}" cy="${graphY(lightOutput).toFixed(
-                1,
-              )}" r="5" fill="${curve.color}"></circle>`;
-            })
-            .join("");
-          const svg = `
-            <svg viewBox="0 0 340 230" role="img" aria-label="Brightness curve preview">
-              <text class="fallback-axis" x="8" y="20">Per-light brightness</text>
-              <text class="fallback-axis" x="258" y="220">Room brightness</text>
-              ${grid}
-              ${paths}
-              <line x1="${scrubX}" y1="30" x2="${scrubX}" y2="202" stroke="#90caf9" stroke-width="2" opacity="0.75"></line>
-              ${dots}
-            </svg>`;
-          document.querySelectorAll("[data-fallback-graph]").forEach((graph) => {
-            graph.innerHTML = svg;
-          });
-        }
-        let activeScenario = "default";
-        const simRoom = document.getElementById("sim-room");
-        const output = document.getElementById("sim-room-output");
-        const count = document.getElementById("sim-room-count");
-        const scrollHint = document.getElementById("sim-room-scroll-hint");
-        const slider = document.getElementById("sim-brightness");
-        const sliderValue = document.getElementById("sim-brightness-value");
-        function lightCountLabel(lightCount) {
-          return `${lightCount} ${lightCount === 1 ? "light" : "lights"}`;
-        }
-        function updateSimMeta(lightCount) {
-          if (count) count.textContent = lightCountLabel(lightCount);
-          if (scrollHint) {
-            const hasOverflow = lightCount > 8;
-            scrollHint.hidden = !hasOverflow;
-            scrollHint.textContent = hasOverflow
-              ? `${lightCountLabel(lightCount)} in this scenario - scroll inside the room preview for more.`
-              : `${lightCountLabel(lightCount)} in this scenario`;
+        },
+        syncRoomStatus(card) {
+          const scrubber = card.shadowRoot?.querySelector("curve-scrubber");
+          if (scrubber)
+            scrubber.suggested =
+              !this.previewActive(card) || Boolean(card._suggested);
+        },
+        isSwitchClick(event) {
+          return event
+            .composedPath()
+            .some(
+              (node) =>
+                node instanceof Element && node.matches(".preview-toggle-btn"),
+            );
+        },
+        // Show me how and Suggest shapes refuse while previewing. The page
+        // turned Preview on for the visitor, so it turns it off for them
+        // before the card handles the choice. The items exist only while the
+        // menu is open, so they are not adapter entries: if their classes
+        // change, the card's own "Turn off Preview on lights" notice remains.
+        isPreviewBlockedMenuClick(event) {
+          return event
+            .composedPath()
+            .some(
+              (node) =>
+                node instanceof Element &&
+                node.matches(".more-item.show-me-how, .more-item.suggest-shapes") &&
+                !node.disabled,
+            );
+        },
+        // Only when Preview on lights is the card's one reason to refuse: an
+        // unsaved draft keeps its own "Save or cancel" notice and the lamps.
+        stopPreviewForMenu(card) {
+          if (this.previewActive(card) && card._isDirty === false)
+            card._onPreviewToggle();
+        },
+        menuOpen(card) {
+          return (
+            card.shadowRoot
+              ?.querySelector(".more-button")
+              ?.getAttribute("aria-expanded") === "true"
+          );
+        },
+      };
+      function check(card) {
+        const missing = [];
+        for (const entry of DEMO_INTERNALS) {
+          if (internals.has(card, entry)) continue;
+          missing.push(entry.name);
+          if (!warned.has(entry.name)) {
+            warned.add(entry.name);
+            console.warn(
+              `[demo] card internals: ${entry.name} missing; ${entry.feature} skipped`,
+            );
           }
         }
-        function renderStaticDemo() {
-          if (!simRoom || !output || !slider || !sliderValue) return;
-          const groupBrightness = clamp(Number(slider.value), 0, 100);
-          const curves = staticScenarios[activeScenario] ?? staticScenarios.default;
-          output.textContent = `${Math.round(groupBrightness)}% room`;
-          sliderValue.textContent = `${Math.round(groupBrightness)}%`;
-          updateSimMeta(curves.length);
-          simRoom.innerHTML = curves
-            .map((curve, index) => {
-              const lightOutput = sampleBrightness(curve.controlPoints, groupBrightness);
-              const level = lightOutput / 100;
-              const tone = tones[index % tones.length];
-              const lum = lightOutput <= 0 ? 0.08 : 0.18 + 0.82 * level;
-              const rgb = tone.map((channel) => Math.round(channel * lum));
-              const delta = lightOutput - groupBrightness;
-              const badge =
-                Math.abs(delta) >= 12
-                  ? `<span class="sim-badge">${delta > 0 ? "↑ brighter than the room" : "↓ dimmer than the room"}</span>`
-                  : '<span class="sim-badge hidden">balanced</span>';
-              const glow =
-                lightOutput > 1
-                  ? `0 0 ${Math.round(8 + 34 * level)}px ${Math.round(
-                      2 + 6 * level,
-                    )}px rgba(${tone[0]},${tone[1]},${tone[2]},${(
-                      0.34 * level
-                    ).toFixed(2)})`
-                  : "none";
-              return `
-                <div class="sim-bulb">
-                  <div class="sim-lamp" style="background:rgb(${rgb[0]},${rgb[1]},${rgb[2]});box-shadow:${glow};outline:1px solid rgba(${tone[0]},${tone[1]},${tone[2]},0.48);outline-offset:-1px">
-                    <div class="sim-lamp-glass" style="background:radial-gradient(circle at 38% 32%, rgba(255,255,255,${(
-                      0.54 * level
-                    ).toFixed(2)}), transparent 60%)"></div>
-                  </div>
-                  <div class="sim-name" title="${escapeHtml(curve.friendlyName)}">${escapeHtml(curve.friendlyName)}</div>
-                  <div class="sim-output">${Math.round(lightOutput)}% output</div>
-                  ${badge}
-                </div>`;
-            })
-            .join("");
-          document.querySelectorAll(".fallback-scrubber strong").forEach((node) => {
-            node.textContent = `${Math.round(groupBrightness)}%`;
-          });
-          renderFallbackGraphs(curves, groupBrightness);
-          document.querySelectorAll(".fallback-legend").forEach((legend) => {
-            const rows = curves
-              .slice(0, 5)
-              .map((curve, index) => {
-                const lightOutput = sampleBrightness(curve.controlPoints, groupBrightness);
-                return `
-                  <div class="fallback-legend-row">
-                    <span class="fallback-dot" style="background:${curve.color}"></span>
-                    <span class="fallback-name">${escapeHtml(curve.friendlyName)}</span>
-                    <span>${Math.round(lightOutput)}%</span>
-                  </div>`;
-              })
-              .join("");
-            const overflow =
-              curves.length > 5
-                ? `<div class="fallback-legend-row">
-                    <span></span>
-                    <span class="fallback-name">+${curves.length - 5} more lights</span>
-                    <span></span>
-                  </div>`
-                : "";
-            legend.innerHTML = rows + overflow;
-          });
+        return missing;
+      }
+
+      let resolveHero;
+      const heroSettled = new Promise((resolve) => {
+        resolveHero = resolve;
+      });
+      window.__lightenerDemo = Object.freeze({
+        internals: DEMO_INTERNALS,
+        check,
+        heroSettled,
+      });
+
+      const AUTO_PREVIEW = true;
+      const params = new URLSearchParams(location.search);
+      const autoPreview = AUTO_PREVIEW && !(params.get("autopreview") === "0");
+      const attract = !navigator.webdriver || params.has("attract");
+      const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+      const phone = matchMedia("(max-width: 760px)");
+      const card = document.querySelector("lightener-curve-card");
+      const frame = document.querySelector(".card-frame");
+      // Busy only while this script can still clear it; without JavaScript
+      // the frame holds just the setup link.
+      frame.setAttribute("aria-busy", "true");
+      const statusText = document.getElementById("demo-status-text");
+      const failure = document.getElementById("demo-failure");
+      const restart = document.getElementById("demo-restart");
+      const fixtures = [...document.querySelectorAll("[data-fixture]")].map(
+        (element) => {
+          const label = element.querySelector(".fixture-name");
+          const marker = element.querySelector(".fixture-marker");
+          return {
+            element,
+            label,
+            marker,
+            symbol: marker.querySelector("use"),
+            name: label.getAttribute("aria-label"),
+            entityId: element.dataset.entity,
+          };
+        },
+      );
+
+      const counted = new Set();
+      function count(event) {
+        const counter = window.goatcounter;
+        if (counted.has(event) || typeof counter?.count !== "function") return;
+        try {
+          counter.count({ path: event, title: event, event: true });
+          counted.add(event);
+        } catch {
+          // A failed call leaves this event available for the next gesture.
         }
-        if (location.protocol === "file:") {
-          slider?.addEventListener("input", renderStaticDemo);
-          document.querySelectorAll(".scenario-btn").forEach((button) => {
-            button.addEventListener("click", () => {
-              activeScenario = button.dataset.scenario || "default";
-              document.querySelectorAll(".scenario-btn").forEach((candidate) => {
-                candidate.setAttribute("aria-pressed", String(candidate === button));
-              });
-              renderStaticDemo();
-            });
-          });
-        }
-        renderStaticDemo();
-      })();
-    </script>
+      }
 
-    <script type="text/plain" id="http-demo-module">
-      import {
-        LIGHTENER_ENTITY,
-        clone,
-        createPreviewHass,
-        definePreviewEntityPicker,
-        scenarios,
-      } from "./fake-ha.js";
-      import "./lightener-curve-card.js";
+      let preview;
+      let ready = false;
+      let failed = false;
+      let groupDeleted = false;
+      let paintFrame = 0;
+      let takenOver = false;
+      let seededRoom = false;
+      let autoPending = autoPreview;
+      let autoTimedOut = false;
+      let deadline = 0;
+      let attemptFrame = 0;
+      let sweepStarted = false;
+      // A page opened in a background tab plays the sweep once it is shown.
+      let sweepWanted = false;
+      let sweepFrame = 0;
 
-      // Pure helpers shared with the file:// static fallback (defined once in a
-      // classic <script> earlier in <body>) so the two render paths can't drift.
-      const { clamp, escapeHtml, sampleBrightness } =
-        globalThis.__lightenerDemoHelpers;
-
-      definePreviewEntityPicker();
-      await customElements.whenDefined("lightener-curve-card");
-
-      // One shared mock Home Assistant — the same harness the dev preview uses,
-      // so the demo runs the shipped card against the same fixtures as local
-      // development. No second mock to keep in sync.
-      const preview = createPreviewHass();
-      const { hass } = preview;
-
-      const cardLight = document.getElementById("card-light");
-      const cardDark = document.getElementById("card-dark");
-      const cards = [cardLight, cardDark];
-      const demoZone = document.querySelector(".demo-zone");
-      const simRoom = document.getElementById("sim-room");
-      const simRoomOutput = document.getElementById("sim-room-output");
-      const simRoomCount = document.getElementById("sim-room-count");
-      const simRoomScrollHint = document.getElementById("sim-room-scroll-hint");
-      const simSlider = document.getElementById("sim-brightness");
-      const simSliderValue = document.getElementById("sim-brightness-value");
-      const SIM_DEFAULT_BRIGHTNESS = 72;
-      const SIM_TONES = [
-        [255, 208, 135],
-        [255, 186, 120],
-        [206, 220, 255],
-        [255, 216, 168],
-        [232, 206, 255],
-        [184, 236, 255],
-      ];
-
-      for (const card of cards) {
-        card.setConfig({
-          type: "custom:lightener-curve-card",
-          entity: LIGHTENER_ENTITY,
-          title: "Brightness Curves",
+      function paintPage() {
+        paintFrame = 0;
+        fixtures.forEach(({ element, entityId }, index) => {
+          const state = preview?.hass.states[entityId];
+          const power =
+            state?.state === "on"
+              ? (state.attributes.brightness ?? 255) / 255
+              : 0;
+          if (element.dataset.power === String(power)) return;
+          element.dataset.power = String(power);
+          element.style.setProperty("--level", String(power));
+          document.body.style.setProperty(`--light-${index}`, String(power));
         });
-        card.hass = hass;
       }
-
-      // Sync both cards. Lit does not expose one external "state changed" event,
-      // so the wrapper samples periodically and uses bubbled edit events to pick
-      // the most recent source if both previews changed before the next sample.
-      let syncing = false;
-      let lastChangedCard = null;
-
-      function syncCards(source, target) {
-        if (syncing) return;
-        syncing = true;
-        target._curves = JSON.parse(JSON.stringify(source._curves));
-        target._selectedCurveId = source._selectedCurveId;
-        target._originalCurves = JSON.parse(
-          JSON.stringify(source._originalCurves),
+      function queuePaint() {
+        if (!paintFrame) paintFrame = requestAnimationFrame(paintPage);
+      }
+      function paintMarkers(markers, deleted = false) {
+        if (!deleted && !internals.hasCurves(card)) return;
+        for (const {
+          element,
+          label,
+          marker,
+          symbol,
+          name,
+          entityId,
+        } of fixtures) {
+          const match = markers.get(entityId);
+          element.toggleAttribute("data-removed", !match);
+          const accessibleName = match
+            ? name
+            : `${name}, removed from the demo group`;
+          if (label.getAttribute("aria-label") !== accessibleName) {
+            label.setAttribute("aria-label", accessibleName);
+          }
+          marker.toggleAttribute("hidden", !match);
+          if (match) {
+            const href = `#marker-${match.shape}`;
+            if (
+              marker.style.getPropertyValue("--marker-color") !== match.color
+            ) {
+              marker.style.setProperty("--marker-color", match.color);
+            }
+            if (symbol.getAttribute("href") !== href)
+              symbol.setAttribute("href", href);
+          }
+        }
+      }
+      function setStatus(text) {
+        if (statusText.textContent !== text) statusText.textContent = text;
+      }
+      function syncStatus() {
+        if (groupDeleted || !ready || failed) return;
+        if (internals.previewActive(card)) {
+          setStatus(
+            phone.matches
+              ? "Home Assistant demo: drag Room brightness, each lamp follows its line."
+              : "Drag Room brightness: each demo lamp follows its own line. In Home Assistant, Preview on lights moves your real lights.",
+          );
+        } else if (autoTimedOut) {
+          setStatus("Drag Room brightness to see each light's shape.");
+        } else if (!autoPending) {
+          setStatus(
+            phone.matches
+              ? "Home Assistant demo: turn on Preview on lights to light the lamps."
+              : "Turn on Preview on lights to light the demo lamps.",
+          );
+        }
+      }
+      // An open ⋮ menu may draw over the sticky header only while the card
+      // sits fully below it; once the card scrolls under the header, the
+      // header (Install, GitHub) stays on top and keeps every tap.
+      const pageHeader = document.querySelector(".page-header");
+      function syncMenuLayer() {
+        const open = internals.menuOpen(card);
+        frame.toggleAttribute(
+          "data-menu-open",
+          open &&
+            frame.getBoundingClientRect().top >=
+              pageHeader.getBoundingClientRect().bottom,
         );
-        target._undoStack = JSON.parse(JSON.stringify(source._undoStack || []));
-        // Mirror UI MODES and the scrubber/preview STATE, not just curve data.
-        // The card's source of truth for the scrubber is `_scrubberPosition`
-        // (it drives the graph indicator, the per-light value badges, and the
-        // live preview) — syncing the scrubber element's `.position` alone left
-        // the target's derived values stale.
-        target._presetGraphTrial = source._presetGraphTrial;
-        target._scrubberPosition = source._scrubberPosition;
-        // Preview is a controller with side effects (it pushes brightness and
-        // owns `_previewActive`), so drive the target's own start/stop to match
-        // rather than assigning the flag directly.
-        if (source._previewActive && !target._previewActive) {
-          target._startPreview?.();
-        } else if (!source._previewActive && target._previewActive) {
-          target._stopPreview?.();
-        }
-        if (target._previewActive && target._scrubberPosition != null) {
-          target._previewLights?.(target._scrubberPosition, true);
-        }
-        target.requestUpdate();
-        syncing = false;
-        lastChangedCard = null;
+      }
+      addEventListener("scroll", () => card && syncMenuLayer(), {
+        passive: true,
+      });
+      function syncPage() {
+        syncMenuLayer();
+        if (groupDeleted) return;
+        paintMarkers(internals.markers(card));
+        internals.syncRoomStatus(card);
+        settleSwitch();
+        syncStatus();
+        queuePaint();
+        if (autoPending && !attemptFrame)
+          attemptFrame = requestAnimationFrame(tryAutoPreview);
       }
 
-      function fingerprint(card) {
+      function finishAutoPreview() {
+        autoPending = false;
+        clearTimeout(deadline);
+        cancelAnimationFrame(attemptFrame);
+        attemptFrame = 0;
+      }
+      function finishHero() {
+        cancelAnimationFrame(sweepFrame);
+        if (!resolveHero) return;
+        resolveHero();
+        resolveHero = undefined;
+      }
+      function takeOver() {
+        takenOver = true;
+        finishAutoPreview();
+        finishHero();
+        syncStatus();
+      }
+      function handOver(event) {
+        if (!event.isTrusted) return;
+        const control = event
+          .composedPath()
+          .some(
+            (node) =>
+              node instanceof Element &&
+              node.matches(
+                'a,button,input,[role="slider"],[role="button"],[tabindex="0"]',
+              ),
+          );
+        if (control || (event.type === "keydown" && event.key === "Tab"))
+          takeOver();
+      }
+      document.addEventListener("pointerdown", handOver, {
+        capture: true,
+        passive: true,
+      });
+      document.addEventListener("keydown", handOver, true);
+      document.addEventListener("click", handOver, true);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+          if (sweepWanted) startSweep();
+        } else if (sweepStarted || !sweepDeferred()) {
+          finishHero();
+        }
+      });
+      reducedMotion.addEventListener("change", () => {
+        if (reducedMotion.matches) finishHero();
+      });
+      phone.addEventListener("change", syncStatus);
+
+      function seedRoom() {
+        if (seededRoom || takenOver || !internals.canSetRoom(card)) return;
+        seededRoom = true;
+        internals.setRoom(card, 28);
+      }
+      function canSweep() {
         return (
-          JSON.stringify(card._curves || null) +
-          "|" +
-          (card._selectedCurveId ?? "") +
-          "|" +
-          (card._scrubberPosition ?? "") +
-          "|" +
-          (card._previewActive ? "1" : "0") +
-          "|" +
-          (card._undoStack ? card._undoStack.length : 0) +
-          "|" +
-          (card._presetGraphTrial?.id ?? "")
+          attract &&
+          !reducedMotion.matches &&
+          !document.hidden &&
+          internals.canSetRoom(card)
         );
       }
-
-      function setSimSliderPosition(position) {
-        const clamped = clamp(Number(position), 0, 100);
-        const rounded = Math.round(clamped);
-        simRoomOutput.textContent = `${rounded}% room`;
-        if (simSlider) simSlider.value = String(rounded);
-        if (simSliderValue) simSliderValue.textContent = `${rounded}%`;
+      function sweepDeferred() {
+        return (
+          document.hidden &&
+          attract &&
+          !reducedMotion.matches &&
+          internals.canSetRoom(card)
+        );
       }
-
-      function lightCountLabel(lightCount) {
-        return `${lightCount} ${lightCount === 1 ? "light" : "lights"}`;
-      }
-
-      function setSimLightCount(lightCount) {
-        if (simRoomCount) simRoomCount.textContent = lightCountLabel(lightCount);
-        if (simRoomScrollHint) {
-          const hasOverflow = lightCount > 8;
-          simRoomScrollHint.hidden = !hasOverflow;
-          simRoomScrollHint.textContent = hasOverflow
-            ? `${lightCountLabel(lightCount)} in this scenario - scroll inside the room preview for more.`
-            : `${lightCountLabel(lightCount)} in this scenario`;
-        }
-      }
-
-      function getCurrentSimPosition() {
-        return clamp(Number(simSlider?.value ?? SIM_DEFAULT_BRIGHTNESS), 0, 100);
-      }
-
-      function setCardScrubberPosition(card, position) {
-        const clamped = clamp(Number(position), 0, 100);
-        card._scrubberPosition = clamped;
-        const loadedEntityId = card._load?.loadedEntityId;
-        if (loadedEntityId) {
-          card._writeStoredState?.(loadedEntityId, { scrubberPosition: clamped });
-        }
-        if (card._previewActive) {
-          card._previewLights?.(clamped, true);
-        }
-        card.requestUpdate?.();
-      }
-
-      function applySimSliderToCards(position) {
-        const clamped = clamp(Number(position), 0, 100);
-        for (const card of cards) {
-          setCardScrubberPosition(card, clamped);
-        }
-        setSimSliderPosition(clamped);
-        renderSimulatedRoom(cardLight);
-        knownLight = knownDark = fingerprint(cardLight);
-        lastChangedCard = null;
-      }
-
-      function setScenarioLoading(isLoading) {
-        demoZone?.classList.toggle("scenario-loading", isLoading);
-        demoZone?.setAttribute("aria-busy", String(isLoading));
-        document.querySelectorAll(".scenario-btn").forEach((button) => {
-          button.disabled = isLoading;
-        });
-        if (simSlider) simSlider.disabled = isLoading;
-      }
-
-      function renderSimulatedRoom(source = cardLight) {
-        const curves = source._curves ?? [];
-        const groupBrightness =
-          source._scrubberPosition == null
-            ? SIM_DEFAULT_BRIGHTNESS
-            : clamp(Number(source._scrubberPosition), 0, 100);
-        setSimSliderPosition(groupBrightness);
-        setSimLightCount(curves.length);
-        if (!curves.length) {
-          simRoom.innerHTML =
-            '<p class="sim-empty">Pick or add lights to preview the room.</p>';
+      function startSweep() {
+        if (takenOver || failed || sweepStarted || !resolveHero) return;
+        if (!canSweep()) {
+          if (sweepDeferred()) sweepWanted = true;
+          else finishHero();
           return;
         }
-        simRoom.innerHTML = curves
-          .map((curve, index) => {
-            const output = sampleBrightness(curve.controlPoints, groupBrightness);
-            const level = output / 100;
-            const tone = SIM_TONES[index % SIM_TONES.length];
-            const lum = output <= 0 ? 0.08 : 0.18 + 0.82 * level;
-            const rgb = tone.map((channel) => Math.round(channel * lum));
-            const color = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
-            const glow =
-              output > 1
-                ? `0 0 ${Math.round(8 + 34 * level)}px ${Math.round(
-                    2 + 6 * level,
-                  )}px rgba(${tone[0]},${tone[1]},${tone[2]},${(
-                    0.34 * level
-                  ).toFixed(2)})`
-                : "none";
-            const delta = output - groupBrightness;
-            const badge =
-              Math.abs(delta) >= 12
-                ? `<span class="sim-badge">${
-                    delta > 0 ? "↑ brighter than the room" : "↓ dimmer than the room"
-                  }</span>`
-                : '<span class="sim-badge hidden">balanced</span>';
-            return `
-              <div class="sim-bulb">
-                <div class="sim-lamp" style="background:${color};box-shadow:${glow};outline:1px solid rgba(${tone[0]},${tone[1]},${tone[2]},0.48);outline-offset:-1px">
-                  <div class="sim-lamp-glass" style="background:radial-gradient(circle at 38% 32%, rgba(255,255,255,${(
-                    0.54 * level
-                  ).toFixed(2)}), transparent 60%)"></div>
-                </div>
-                <div class="sim-name" title="${escapeHtml(
-                  curve.friendlyName ?? curve.entityId,
-                )}">${escapeHtml(curve.friendlyName ?? curve.entityId)}</div>
-                <div class="sim-output">${Math.round(output)}% output</div>
-                ${badge}
-              </div>`;
-          })
-          .join("");
+        sweepWanted = false;
+        sweepStarted = true;
+        seedRoom();
+        const start = performance.now();
+        const ease = (from, to, progress) =>
+          Math.round(
+            from +
+              (to - from) *
+                (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, progress))),
+          );
+        function tick(now) {
+          const elapsed = now - start;
+          if (elapsed < 1150)
+            internals.setRoom(card, ease(28, 64, elapsed / 1150));
+          else if (elapsed <= 1830) internals.setRoom(card, 64);
+          else if (elapsed <= 3300)
+            internals.setRoom(card, ease(64, 18, (elapsed - 1830) / 1470));
+          else internals.setRoom(card, ease(18, 76, (elapsed - 3300) / 1500));
+          if (elapsed < 4800) sweepFrame = requestAnimationFrame(tick);
+          else finishHero();
+        }
+        sweepFrame = requestAnimationFrame(tick);
       }
-
-      let knownLight = "";
-      let knownDark = "";
-      const syncEventNames = [
-        "scrubber-move",
-        "point-drop",
-        "point-add",
-        "point-remove",
-        "select-curve",
-        "save-curves",
-        "cancel-curves",
-        "undo-curves",
-        "preview-toggle",
-        "preset-trial-change",
-      ];
-
-      for (const card of cards) {
-        for (const eventName of syncEventNames) {
-          card.addEventListener(eventName, (event) => {
-            if (!syncing && !reloading) lastChangedCard = event.currentTarget;
-          });
+      let pageOwnsPreview = false;
+      function tryAutoPreview() {
+        attemptFrame = 0;
+        if (!autoPending) return;
+        if (internals.canStart(card)) {
+          seedRoom();
+          internals.startPreview(card);
+          pageOwnsPreview = internals.previewActive(card);
+        }
+        if (internals.previewActive(card)) {
+          finishAutoPreview();
+          syncStatus();
+          startSweep();
         }
       }
-
-      // Membership edits change the curve SET. The fingerprint poll's
-      // last-changed tiebreak can be stolen by programmatic scrubber updates
-      // on the other card, which would mirror the stale card back over the
-      // fresh one. Mirror structurally right away and re-baseline instead.
-      for (const card of cards) {
-        card.addEventListener("membership-applied", () => {
-          if (reloading) return;
-          syncCards(card, card === cardLight ? cardDark : cardLight);
-          knownLight = knownDark = fingerprint(cardLight);
-        });
+      function showFailure() {
+        failed = true;
+        finishAutoPreview();
+        finishHero();
+        failure.hidden = false;
+        // No card to theme.
+        document.querySelector(".theme").hidden = true;
+        // The failure message and its buttons are final content, not a load.
+        frame.removeAttribute("aria-busy");
+        frame.removeAttribute("data-loading");
+        setStatus("The live demo couldn't load.");
+        // The examples need no card; box 2 falls back to its own colours.
+        void loadStudies(new Map());
       }
 
-      simSlider?.addEventListener("input", (event) => {
-        applySimSliderToCards(event.target.value);
-      });
-
-      // Load a named demo scenario into both cards and mark the active button.
-      // Scenarios live in fake-ha.js: default (3 lights), two (2), many (20),
-      // long-ids (long entity names). This lets a visitor see the cases that
-      // matter most — 2 and 20 lights, and long entity IDs.
-      // Load `curves` into both cards and re-baseline the sync. `reloading`
-      // suspends the poll for the whole async window so a half-loaded card is
-      // never copied across and overlapping reloads can't interleave. Awaiting
-      // each card's updateComplete guarantees the post-load render is committed
-      // before the fingerprint baseline is taken.
-      let reloading = false;
-      async function applyGroup(curves) {
-        reloading = true;
-        const groupBrightness = getCurrentSimPosition();
-        try {
-          preview.loadCurves(curves);
-          for (const card of cards) {
-            if (card._previewActive) card._stopPreview?.();
-            card._load = {
-              ...card._load,
-              loaded: false,
-              loadedEntityId: undefined,
-              loadError: null,
-            };
-            card._presetGraphTrial = null;
-            card._selectedCurveId = curves[0]?.entityId ?? null;
-            card._scrubberPosition = groupBrightness;
-            card.requestUpdate?.();
+      // Stopping Preview on lights settles asynchronously, so a visitor's switch
+      // click is counted on the first card update whose state differs from the
+      // state before the click (within a short window).
+      let switchBefore = null;
+      let switchWindow = 0;
+      function settleSwitch() {
+        if (switchBefore === null) return;
+        const after = internals.previewActive(card);
+        if (after === switchBefore) return;
+        switchBefore = null;
+        clearTimeout(switchWindow);
+        count(after ? "demo-preview-on" : "demo-preview-off");
+      }
+      card.addEventListener(
+        "click",
+        (event) => {
+          // Only a Preview the page started is turned off for the menu; one
+          // the visitor turned on keeps the card's own notice.
+          if (event.isTrusted && internals.isPreviewBlockedMenuClick(event)) {
+            if (pageOwnsPreview) internals.stopPreviewForMenu(card);
+            return;
           }
-          await Promise.all(cards.map(async (card) => {
-            await card._tryLoadCurves?.();
-            setCardScrubberPosition(card, groupBrightness);
-            await card.updateComplete;
-          }));
-          knownLight = knownDark = fingerprint(cardLight);
-          lastChangedCard = null;
-          renderSimulatedRoom(cardLight);
-        } finally {
-          reloading = false;
-        }
-      }
-
-      async function loadScenario(name) {
-        if (reloading) return; // ignore rapid re-clicks mid-reload
-        const scenarioName = scenarios[name] ? name : "default";
-        setScenarioLoading(true);
-        try {
-          await applyGroup(clone(scenarios[scenarioName] ?? scenarios.default));
-          document.querySelectorAll(".scenario-btn").forEach((button) => {
-            button.setAttribute(
-              "aria-pressed",
-              String(button.dataset.scenario === scenarioName),
-            );
-          });
-        } finally {
-          setScenarioLoading(false);
-        }
-      }
-
-      document.querySelectorAll(".scenario-btn").forEach((button) => {
-        button.addEventListener("click", () =>
-          loadScenario(button.dataset.scenario),
-        );
-      });
-
-      // Initial load — the 3-light scenario.
-      await loadScenario("default");
-      document.querySelectorAll(".preview-container").forEach((container) => {
-        container.classList.add("hydrated");
-      });
-
-      // ---- Faked Home Assistant management layer (demo only) ----
-      // The card adds/removes lights in-place via callWS; the demo only needs to
-      // intercept "Delete this group" (below). The card itself is untouched.
-      function onManageKey(e) {
-        if (e.key === "Escape") closeManageDialog();
-      }
-      function closeManageDialog() {
-        document.getElementById("manage-overlay")?.remove();
-        document.removeEventListener("keydown", onManageKey);
-      }
-
-      // "Delete this group" removes the config entry in real HA. The demo has a
-      // single group, so reset to the default scenario instead of dead-ending on
-      // a deleted entry. Capture phase runs before the card's own handler.
-      window.addEventListener(
-        "delete-group",
-        (e) => {
-          e.stopImmediatePropagation();
-          closeManageDialog();
-          loadScenario("default");
+          if (!event.isTrusted || !internals.isSwitchClick(event)) return;
+          pageOwnsPreview = false;
+          autoTimedOut = false;
+          switchBefore = internals.previewActive(card);
+          clearTimeout(switchWindow);
+          switchWindow = setTimeout(() => {
+            switchBefore = null;
+          }, 3000);
         },
         true,
       );
-
-      const POLL_VISIBLE_MS = 80;
-      const POLL_HIDDEN_MS = 1000;
-      let pollTimer = 0;
-
-      function schedulePollSync() {
-        window.clearTimeout(pollTimer);
-        pollTimer = window.setTimeout(
-          pollSync,
-          document.hidden ? POLL_HIDDEN_MS : POLL_VISIBLE_MS,
-        );
-      }
-
-      function pollSync() {
-        if (!document.hidden && !syncing && !reloading) {
-          const lf = fingerprint(cardLight);
-          const df = fingerprint(cardDark);
-          const lightChanged = lf !== knownLight;
-          const darkChanged = df !== knownDark;
-          if (lf !== df) {
-            const source =
-              lightChanged && !darkChanged
-                ? cardLight
-                : darkChanged && !lightChanged
-                  ? cardDark
-                  : lastChangedCard === cardDark
-                    ? cardDark
-                    : cardLight;
-            syncCards(source, source === cardLight ? cardDark : cardLight);
-            knownLight = knownDark = fingerprint(cardLight);
-            renderSimulatedRoom(cardLight);
-          } else if (lightChanged || darkChanged) {
-            knownLight = knownDark = lf;
-            lastChangedCard = null;
-            renderSimulatedRoom(cardLight);
-          }
-        }
-        schedulePollSync();
-      }
-      document.addEventListener("visibilitychange", schedulePollSync);
-      schedulePollSync();
-      window.dispatchEvent(new Event("lightener-demo-ready"));
-    </script>
-    <script>
-      if (location.protocol !== "file:") {
-        const moduleSource = document.getElementById("http-demo-module")?.textContent;
-        const demoLoadError = document.getElementById("demo-load-error");
-        const failDemoLoad = () => {
-          if (document.querySelector(".preview-container.hydrated")) return;
-          if (demoLoadError) demoLoadError.hidden = false;
-        };
-        const loadTimeoutMs = Number(
-          window.__LIGHTENER_DEMO_LOAD_TIMEOUT_MS__ ?? 4000,
-        );
-        const loadTimer = window.setTimeout(failDemoLoad, loadTimeoutMs);
-        window.addEventListener(
-          "lightener-demo-ready",
-          () => {
-            window.clearTimeout(loadTimer);
-            if (demoLoadError) demoLoadError.hidden = true;
-          },
-          { once: true },
-        );
-        window.addEventListener("unhandledrejection", failDemoLoad, {
-          once: true,
+      card.addEventListener("lightener-group-deleted", () => {
+        groupDeleted = true;
+        takeOver();
+        paintMarkers(new Map(), true);
+        setStatus("You deleted the demo group.");
+        restart.hidden = false;
+        // The confirm button is gone; keep keyboard users on the page.
+        requestAnimationFrame(() => {
+          const active = document.activeElement;
+          if (
+            !active ||
+            active === document.body ||
+            (active === card && !card.shadowRoot?.activeElement)
+          )
+            restart.focus();
         });
-        if (moduleSource) {
-          const moduleScript = document.createElement("script");
-          moduleScript.type = "module";
-          moduleScript.textContent = moduleSource;
-          moduleScript.addEventListener("error", failDemoLoad, { once: true });
-          document.body.append(moduleScript);
-        } else {
-          failDemoLoad();
+      });
+      for (const button of [restart, document.getElementById("demo-reload")]) {
+        button.addEventListener("click", () => location.reload());
+      }
+      const themeButtons = document.querySelectorAll("[data-theme]");
+      for (const button of themeButtons) {
+        button.addEventListener("click", () => {
+          frame.classList.toggle(
+            "light-theme",
+            button.dataset.theme === "light",
+          );
+          frame.classList.toggle("dark-theme", button.dataset.theme === "dark");
+          for (const candidate of themeButtons) {
+            candidate.setAttribute(
+              "aria-pressed",
+              String(candidate === button),
+            );
+          }
+        });
+      }
+
+      let studiesRequested = false;
+      async function loadStudies(markers) {
+        if (studiesRequested) return;
+        studiesRequested = true;
+        try {
+          const { mountDemoStudies } = await import("./demo-studies.js");
+          mountDemoStudies(markers, count);
+        } catch (error) {
+          // Hide the instructions for controls that never appear.
+          document
+            .querySelector(".explainer")
+            ?.setAttribute("data-studies-failed", "");
+          console.warn("[demo] examples could not load", error);
         }
       }
-    </script>
-    <script>
-      (() => {
-        try {
-          const ENABLED =
-            (!navigator.webdriver ||
-              new URLSearchParams(location.search).has("attract")) &&
-            !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-          if (!ENABLED) return;
 
-          const slider = document.getElementById("sim-brightness");
-          if (!slider) return;
+      const watchdog = setTimeout(showFailure, 10_000);
+      try {
+        const [
+          {
+            LIGHTENER_ENTITY,
+            PRESETS,
+            createPreviewHass,
+            definePreviewEntityPicker,
+          },
+        ] = await Promise.all([
+          import("./fake-ha.js"),
+          import("./lightener-curve-card.js"),
+        ]);
+        definePreviewEntityPicker();
+        await customElements.whenDefined("lightener-curve-card");
 
-          const SWEEP = [72, 18, 92, 72];
-          const LEG_MS = 2200;
-          const HOLD_MS = 500;
-          const MAX_CYCLES = 3;
-          const interactionEvents = ["pointerdown", "keydown", "wheel", "touchstart"];
-
-          let done = false;
-          let rafId = 0;
-          let delayTimer = 0;
-          let cycleCount = 0;
-          let phase = 0;
-          let legFrom = SWEEP[0];
-          let legTo = SWEEP[1];
-          let animStart = 0;
-          let inHold = false;
-          let holdStart = 0;
-
-          const ghost = document.createElement("div");
-          ghost.id = "attract-ghost";
-          ghost.innerHTML =
-            '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 9-6 2-2 6z" fill="#eef2fb" stroke="rgba(0,0,0,0.5)" stroke-width="1"/></svg>';
-
-          const easeInOut = (t) =>
-            t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-
-          const setSliderValue = (value) => {
-            slider.value = String(Math.round(value));
-            slider.dispatchEvent(new Event("input", { bubbles: true }));
-          };
-
-          const positionGhost = () => {
-            const rect = slider.getBoundingClientRect();
-            const value = Number(slider.value);
-            const x = rect.left + (value / 100) * (rect.width - 16) + 8;
-            const y = rect.top + rect.height / 2;
-            ghost.style.transform = `translate(${x}px, ${y}px)`;
-          };
-
-          const onInteraction = () => stop();
-
-          const stop = () => {
-            if (done) return;
-            done = true;
-            cancelAnimationFrame(rafId);
-            clearTimeout(delayTimer);
-            ghost.remove();
-            for (const eventName of interactionEvents) {
-              window.removeEventListener(eventName, onInteraction, true);
-            }
-          };
-
-          const beginCycle = () => {
-            phase = 0;
-            inHold = false;
-            legFrom = SWEEP[0];
-            legTo = SWEEP[1];
-            animStart = performance.now();
-          };
-
-          const tick = (now) => {
-            if (done) return;
-            positionGhost();
-
-            if (inHold) {
-              if (now - holdStart >= HOLD_MS) {
-                inHold = false;
-                phase += 1;
-                if (phase >= SWEEP.length - 1) {
-                  cycleCount += 1;
-                  if (cycleCount >= MAX_CYCLES) {
-                    stop();
-                    return;
-                  }
-                  beginCycle();
-                  animStart = now;
-                } else {
-                  legFrom = SWEEP[phase];
-                  legTo = SWEEP[phase + 1];
-                  animStart = now;
-                }
-              }
-            } else {
-              const elapsed = now - animStart;
-              const t = Math.min(elapsed / LEG_MS, 1);
-              const eased = easeInOut(t);
-              setSliderValue(legFrom + (legTo - legFrom) * eased);
-              if (t >= 1) {
-                setSliderValue(legTo);
-                inHold = true;
-                holdStart = now;
-              }
-            }
-
-            rafId = requestAnimationFrame(tick);
-          };
-
-          const startLoop = () => {
-            if (done) return;
-            document.body.appendChild(ghost);
-            cycleCount = 0;
-            beginCycle();
-            rafId = requestAnimationFrame(tick);
-          };
-
-          for (const eventName of interactionEvents) {
-            window.addEventListener(eventName, onInteraction, true);
-          }
-          delayTimer = window.setTimeout(startLoop, 1200);
-        } catch {
-          /* attract is non-essential */
+        const lights = [
+          ["ceiling_light", "Ceiling Light", "late_starter"],
+          ["sofa_lamp", "Sofa Lamp", "early_starter"],
+          ["floor_lamp", "Floor Lamp", "linear"],
+          ["led_strip", "LED Strip", "dim_accent"],
+        ];
+        preview = createPreviewHass({
+          delayMs: 0,
+          quiet: true,
+          availableLights: [
+            {
+              entityId: "light.desk_lamp",
+              friendlyName: "Desk Lamp",
+              areaId: "living_room",
+            },
+            {
+              entityId: "light.hallway_spot",
+              friendlyName: "Hallway Spot",
+              areaId: "hallway",
+            },
+          ],
+          onChange: queuePaint,
+        });
+        preview.loadCurves(
+          lights.map(([id, name, preset]) => ({
+            entityId: `light.${id}`,
+            friendlyName: name,
+            controlPoints: Object.entries(PRESETS[preset]).map(([x, y]) => ({
+              lightener: Number(x),
+              target: Number(y),
+            })),
+          })),
+        );
+        const group = preview.hass.states[LIGHTENER_ENTITY];
+        group.attributes.friendly_name = "Living room";
+        group.attributes.brightness = 89;
+        for (const { entityId } of fixtures) {
+          const light = preview.hass.states[entityId];
+          light.state = "off";
+          delete light.attributes.brightness;
         }
-      })();
+
+        await new Promise((resolve, reject) => {
+          const loading = {
+            hostUpdated() {
+              if (!internals.loaded(card)) return;
+              card.removeController(loading);
+              resolve();
+            },
+          };
+          card.addController(loading);
+          card.setConfig({
+            type: "custom:lightener-curve-card",
+            entity: LIGHTENER_ENTITY,
+            title: "Living room",
+          });
+          card.hass = preview.hass;
+          card.updateComplete.catch(reject);
+        });
+
+        check(card);
+        clearTimeout(watchdog);
+        const failureFocused = failure.contains(document.activeElement);
+        failure.hidden = true;
+        document.querySelector(".theme").hidden = false;
+        frame.removeAttribute("aria-busy");
+        frame.removeAttribute("data-loading");
+        // A card that arrives after the watchdog recovers the page, but the
+        // failure already ended automatic Preview on lights and the sweep.
+        failed = false;
+        ready = true;
+        if (failureFocused) document.getElementById("demo-status").focus();
+
+        for (const signal of [
+          "room-edge-grab",
+          "scrubber-start",
+          "level-start",
+        ]) {
+          card.shadowRoot?.addEventListener(signal, takeOver, true);
+        }
+        // Adding a point (double-click, double-tap) starts on the graph's blank
+        // hit area, which sends no handle signal.
+        card.shadowRoot?.addEventListener(
+          "graph-interaction",
+          (event) => {
+            if (event.detail?.phase === "start") takeOver();
+          },
+          true,
+        );
+        card.shadowRoot?.addEventListener(
+          "scrubber-move",
+          () => count("demo-room-drag"),
+          true,
+        );
+        card.addController({ hostUpdated: syncPage });
+        const studyMarkers = internals.markers(card);
+
+        if (!canSweep() && !sweepDeferred()) finishHero();
+        if (autoPending || resolveHero) {
+          deadline = setTimeout(() => {
+            autoTimedOut = autoPending;
+            finishAutoPreview();
+            syncStatus();
+            startSweep();
+          }, 2000);
+        }
+        if (autoPending) {
+          seedRoom();
+          tryAutoPreview();
+        }
+        syncPage();
+        paintPage();
+        void loadStudies(studyMarkers);
+      } catch (error) {
+        clearTimeout(watchdog);
+        showFailure();
+        console.warn("[demo] live card could not load", error);
+      }
     </script>
   </body>
 </html>

@@ -236,7 +236,7 @@ function lightState(friendlyName, options = {}) {
   };
 }
 
-function buildStates(curves) {
+function buildStates(curves, availableLights = AVAILABLE_LIGHTS) {
   const states = {
     [LIGHTENER_ENTITY]: lightState('Preview Lightener', { state: 'on' }),
   };
@@ -246,7 +246,7 @@ function buildStates(curves) {
       brightness: 180,
     });
   }
-  for (const light of AVAILABLE_LIGHTS) {
+  for (const light of availableLights) {
     states[light.entityId] = lightState(light.friendlyName, {
       state: light.state,
       areaId: light.areaId,
@@ -285,10 +285,10 @@ function eligibleLightIds(states, backendEntities, lightenerEntityIds, areaId) {
     .sort();
 }
 
-function candidateLightIds(states, backendEntities, lightenerEntityIds) {
+function candidateLightIds(states, backendEntities, lightenerEntityIds, availableLights) {
   return [
     ...new Set([
-      ...AVAILABLE_LIGHTS.map((light) => light.entityId),
+      ...availableLights.map((light) => light.entityId),
       ...Object.keys(states).filter((entityId) => isLightEntity(entityId)),
       ...Object.keys(backendEntities),
     ]),
@@ -338,10 +338,13 @@ export function applyPreviewCurveSave(entities, message, entry = 'preview-config
 }
 
 export function createPreviewHass(options = {}) {
+  // The public demo passes its own `availableLights` and `quiet: true`; fixtures keep the defaults.
+  const availableLights = options.availableLights ?? AVAILABLE_LIGHTS;
+  const log = options.quiet ? () => {} : (...args) => console.info(...args);
   let backendEntities = {};
   const lightenerEntityIds = new Set([LIGHTENER_ENTITY, ...(options.lightenerEntityIds ?? [])]);
   const candidateMetadata = new Map(
-    AVAILABLE_LIGHTS.map((light) => [
+    availableLights.map((light) => [
       light.entityId,
       {
         name: light.friendlyName,
@@ -368,11 +371,11 @@ export function createPreviewHass(options = {}) {
     user: { id: 'preview-user', is_admin: options.admin !== false },
     connected: true,
     connection: { connected: true, addEventListener() {}, removeEventListener() {} },
-    states: buildStates([]),
+    states: buildStates([], availableLights),
     language: 'en',
     themes: { default_theme: 'default' },
     callService: async (domain, service, data) => {
-      console.info('[preview callService]', domain, service, data);
+      log('[preview callService]', domain, service, data);
       const state = hass.states[data?.entity_id];
       if (domain === 'light' && state && (service === 'turn_on' || service === 'turn_off')) {
         state.state = service === 'turn_off' ? 'off' : 'on';
@@ -383,11 +386,11 @@ export function createPreviewHass(options = {}) {
       return { context: { id: crypto.randomUUID() } };
     },
     callApi: async (method, path) => {
-      console.info('[preview callApi]', method, path);
+      log('[preview callApi]', method, path);
       return {};
     },
     callWS: async (msg) => {
-      console.info('[preview callWS]', msg);
+      log('[preview callWS]', msg);
       await new Promise((resolve) => setTimeout(resolve, options.delayMs ?? 180));
       if (options.failLoad && msg.type === 'lightener/get_curves') {
         throw new Error('Preview load failure');
@@ -427,7 +430,12 @@ export function createPreviewHass(options = {}) {
         };
       }
       if (msg.type === 'lightener/list_candidate_lights') {
-        const candidateIds = candidateLightIds(hass.states, backendEntities, lightenerEntityIds);
+        const candidateIds = candidateLightIds(
+          hass.states,
+          backendEntities,
+          lightenerEntityIds,
+          availableLights
+        );
         return {
           capabilities: {
             candidate_state_metadata: CANDIDATE_STATE_METADATA_VERSION,
@@ -481,7 +489,7 @@ export function createPreviewHass(options = {}) {
       }
       if (msg.type === 'config/entity_registry/get') {
         return {
-          platform: lightenerEntityIds.has(msg.entity_id) ? 'lightener' : 'template',
+          platform: lightenerEntityIds.has(msg.entity_id) ? 'lightener_studio' : 'template',
           config_entry_id: lightenerEntityIds.has(msg.entity_id) ? 'preview-config-entry' : null,
         };
       }
@@ -493,7 +501,7 @@ export function createPreviewHass(options = {}) {
     hass,
     loadCurves(curves) {
       backendEntities = curvesToEntities(curves);
-      replaceStates(hass.states, buildStates(curves));
+      replaceStates(hass.states, buildStates(curves, availableLights));
     },
   };
 }
