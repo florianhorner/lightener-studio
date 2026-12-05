@@ -105,17 +105,80 @@ describe('curve-legend', () => {
     scrollTop = 0;
     list.dispatchEvent(new Event('scroll'));
     expect(list.classList.contains('more-below')).toBe(true);
-    // Hover rewrites the list's class attribute; the fade survives entering and leaving a row.
+    // Hover changes only the list's hover class, so the fade survives without measuring the list again.
+    let layoutReads = 0;
+    Object.defineProperty(list, 'scrollHeight', {
+      configurable: true,
+      get: () => (layoutReads++, count * 68),
+    });
     el.hoveredCurveId = curves[0].entityId;
     await el.updateComplete;
+    expect(list.classList.contains('has-hover')).toBe(true);
     expect(list.classList.contains('more-below')).toBe(true);
     el.hoveredCurveId = null;
     await el.updateComplete;
+    expect(list.classList.contains('has-hover')).toBe(false);
     expect(list.classList.contains('more-below')).toBe(true);
+    expect(layoutReads).toBe(0);
     expect(CurveLegendClass.styles.cssText).toMatch(/\.legend\.more-below\s*\{[^}]*mask-image/);
     expect(CurveLegendClass.styles.cssText).toMatch(
       /\.legend\s*\{[^}]*scroll-padding-bottom:\s*28px/
     );
+  });
+
+  it.each([
+    { case: 'rows that scroll', available: 500.6, content: 600, height: '400px', scrolls: true },
+    { case: 'rows that all fit', available: 500, content: 300, height: '400px', scrolls: false },
+    {
+      case: 'rows that exactly fill it',
+      available: 500,
+      content: 400,
+      height: '400px',
+      scrolls: false,
+    },
+  ])('fits the list to the viewport: $case', async ({ available, content, height, scrolls }) => {
+    const el = makeLegend();
+    await el.updateComplete;
+    const list = el.renderRoot.querySelector<HTMLElement>('.legend')!;
+    const box = (top: number, rowHeight = 0) =>
+      ({ top, height: rowHeight, bottom: top + rowHeight }) as DOMRect;
+    vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(box(20));
+    vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(box(120));
+    vi.spyOn(list.firstElementChild!, 'getBoundingClientRect').mockReturnValue(box(120, 43.5));
+    Object.defineProperty(list, 'scrollHeight', { configurable: true, get: () => content });
+    // The list starts 100px below the legend's top, so 500 (or 500.6) leaves a whole 400.
+    el.fitListToViewport(available);
+    expect(el.style.getPropertyValue('--lightener-compact-list-height')).toBe(height);
+    expect(list.hasAttribute('data-viewport-scroll')).toBe(scrolls);
+  });
+
+  it('gives a fitted list back to page scrolling when it can no longer fit a row', async () => {
+    const el = makeLegend();
+    await el.updateComplete;
+    const list = el.renderRoot.querySelector<HTMLElement>('.legend')!;
+    vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ top: 0 } as DOMRect);
+    vi.spyOn(list, 'getBoundingClientRect').mockReturnValue({ top: 100 } as DOMRect);
+    vi.spyOn(list.firstElementChild!, 'getBoundingClientRect').mockReturnValue({
+      height: 44,
+    } as DOMRect);
+    Object.defineProperty(list, 'scrollHeight', { configurable: true, get: () => 600 });
+    el.fitListToViewport(400);
+    expect(el.style.getPropertyValue('--lightener-compact-list-height')).toBe('300px');
+    expect(list.hasAttribute('data-viewport-scroll')).toBe(true);
+    el.fitListToViewport(130);
+    expect(el.style.getPropertyValue('--lightener-compact-list-height')).toBe('');
+    expect(list.hasAttribute('data-viewport-scroll')).toBe(false);
+  });
+
+  it('leaves an empty list alone', async () => {
+    const el = makeLegend({ curves: [] });
+    await el.updateComplete;
+    const list = el.renderRoot.querySelector<HTMLElement>('.legend')!;
+    // The list is there with no rows, so the fit runs and finds no row height.
+    expect(list.childElementCount).toBe(0);
+    el.fitListToViewport(500);
+    expect(el.style.getPropertyValue('--lightener-compact-list-height')).toBe('');
+    expect(list.hasAttribute('data-viewport-scroll')).toBe(false);
   });
 
   it('marks large groups with a bounded density mode', async () => {

@@ -9,6 +9,7 @@ import {
   openMoreMenu,
 } from './panel-header';
 import { COMPACT_GRAPH_VIEWPORT_SHARE } from '../src/utils/graph-math';
+import { COMPACT_ROOM_HEIGHT_PX } from '../src/utils/breakpoints';
 
 /**
  * View and Edit mode, end to end in a real browser with the hosted panel
@@ -376,7 +377,7 @@ test('compact list respects the safe area and returns to page scrolling when a r
   await expect(caption).toBeVisible();
   await expect(caption.locator('span')).toHaveText('Room brightness');
   await expect(page.locator('curve-graph .x-axis-label')).toBeHidden();
-  expect((await room(page).boundingBox())!.height).toBe(56);
+  expect((await room(page).boundingBox())!.height).toBe(COMPACT_ROOM_HEIGHT_PX);
   await room(page).press('Home');
   await expect(caption.locator('strong')).toHaveText('Off');
   await expect(room(page)).toHaveValue('0');
@@ -576,6 +577,28 @@ test('a message under the compact list stays on screen', async ({ page }) => {
     .poll(() => error.evaluate((element) => element.getBoundingClientRect().bottom))
     .toBeLessThanOrEqual(667);
   await expect(list).toHaveAttribute('data-viewport-scroll', '');
+});
+
+test('the compact list keeps its fade while a row is hovered', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Touch has no hover.');
+  await page.setViewportSize({ width: 390, height: 667 });
+  await ready(page, 'count=12&narrow=1');
+  const list = page.locator('curve-legend .legend');
+  await expect(list).toHaveAttribute('data-viewport-scroll', '');
+  await list.evaluate((element) => {
+    element.scrollTop = 40;
+    element.dispatchEvent(new Event('scroll'));
+  });
+  await expect(list).toHaveClass(/\bmore-below\b/);
+  const row = list.locator('.legend-item').nth(1);
+  await row.hover();
+  await expect(list).toHaveClass(/\bhas-hover\b/);
+  await settle(page);
+  await expect(list).toHaveClass(/\bmore-below\b/);
+  await page.mouse.move(1, 1);
+  await expect(list).not.toHaveClass(/\bhas-hover\b/);
+  await settle(page);
+  await expect(list).toHaveClass(/\bmore-below\b/);
 });
 
 test('the wide sidebar list leaves room for the safe area', async ({ page }) => {

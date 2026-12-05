@@ -1,8 +1,13 @@
 import { css } from 'lit';
-import { COARSE_MEDIA, COMPACT_SHELL, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
+import {
+  COARSE_MEDIA,
+  COMPACT_SHELL,
+  MOBILE_MEDIA,
+  TOUCH_TARGET,
+} from '../utils/breakpoint-styles.js';
 import { previewToggleStyles } from '../components/preview-toggle.js';
 
-/** 44px commands, shared by a phone viewport and a compact sidebar on a wider screen. */
+/** Commands at touch-target size, shared by a phone viewport and a compact sidebar on a wider screen. */
 const phoneCommandTargets = css`
   /* Chip names read at the 12px of the other small copy on a phone. */
   .shape-chip-name {
@@ -10,14 +15,14 @@ const phoneCommandTargets = css`
   }
   .exit-button,
   .more-button {
-    min-height: 44px;
+    min-height: ${TOUCH_TARGET};
   }
   .more-button {
-    width: 44px;
-    height: 44px;
+    width: ${TOUCH_TARGET};
+    height: ${TOUCH_TARGET};
   }
   .edit-button {
-    width: 44px;
+    width: ${TOUCH_TARGET};
   }
   .edit-button .exit-label {
     display: none;
@@ -99,7 +104,7 @@ export const editorCommandStyles = css`
     align-content: center;
     gap: 4px;
     min-width: 0;
-    min-height: 44px;
+    min-height: ${TOUCH_TARGET};
     padding: 6px 6px 5px;
     border: 1px solid var(--_chip-divider);
     border-radius: 8px;
@@ -188,7 +193,7 @@ export const editorCommandStyles = css`
     text-decoration: underline;
     cursor: pointer;
     padding: 4px;
-    min-height: 44px;
+    min-height: ${TOUCH_TARGET};
   }
   .message-line button:focus-visible,
   .editor-toolbar button:focus-visible {
@@ -203,7 +208,7 @@ export const editorCommandStyles = css`
     justify-content: flex-end;
     gap: 8px;
     min-width: 0;
-    min-height: 44px;
+    min-height: ${TOUCH_TARGET};
     font-family: inherit;
     color: var(--primary-text-color, #212121);
   }
@@ -331,7 +336,7 @@ export const editorCommandStyles = css`
   .more-item {
     box-sizing: border-box;
     width: 100%;
-    min-height: 44px;
+    min-height: ${TOUCH_TARGET};
     padding: 8px 12px;
     border: 0;
     border-radius: 8px;
@@ -361,11 +366,11 @@ export const editorCommandStyles = css`
     color: var(--error-color, #db4437);
   }
   .editor-toolbar .invitation-replay {
-    flex: 0 0 44px;
+    flex: 0 0 ${TOUCH_TARGET};
     box-sizing: border-box;
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
+    width: ${TOUCH_TARGET};
+    min-width: ${TOUCH_TARGET};
+    height: ${TOUCH_TARGET};
     border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.2));
     border-radius: 50%;
     font: inherit;
@@ -383,24 +388,24 @@ export const editorCommandStyles = css`
       transition: none;
     }
   }
-  /* Touch screens wider than a phone (a tablet): 44px targets, words kept. */
+  /* Touch screens wider than a phone (a tablet): touch targets, words kept. */
   @media ${COARSE_MEDIA} {
     .exit-button,
     .more-button,
     .editor-toolbar .preview-toggle-btn {
-      min-height: 44px;
+      min-height: ${TOUCH_TARGET};
     }
     .more-button {
-      width: 44px;
-      height: 44px;
+      width: ${TOUCH_TARGET};
+      height: ${TOUCH_TARGET};
     }
   }
-  /* Phones: 44px targets; the pencil may drop its word. The exit slot keeps its
+  /* Phones: touch targets; the pencil may drop its word. The exit slot keeps its
      width, so entering Edit never reflows the header under a gesture. */
   @media ${MOBILE_MEDIA} {
     ${phoneCommandTargets}
     .editor-toolbar .preview-toggle-btn {
-      min-height: 44px;
+      min-height: ${TOUCH_TARGET};
     }
     .edit-button {
       padding: 0;
@@ -424,7 +429,7 @@ export const editorCommandStyles = css`
     }
     ${phoneCommandTargets}
     .exit-button {
-      min-width: 44px;
+      min-width: ${TOUCH_TARGET};
       padding-inline: 8px;
     }
   }

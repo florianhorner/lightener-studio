@@ -1,5 +1,10 @@
 import { css, unsafeCSS } from 'lit';
-import { COMPACT_SHELL, MOBILE_MEDIA, SHORT_MEDIA } from '../utils/breakpoint-styles.js';
+import {
+  COMPACT_SHELL,
+  MOBILE_MEDIA,
+  SHORT_MEDIA,
+  TOUCH_TARGET,
+} from '../utils/breakpoint-styles.js';
 import { COMPACT_GRAPH_VIEWPORT_SHARE, EDITOR_GRAPH_MAX_HEIGHT } from '../utils/graph-math.js';
 import { FIRST_USE_TIMING } from '../utils/motion.js';
 
@@ -186,7 +191,7 @@ export const curveCardStyles = css`
     align-items: center;
     gap: 8px;
     min-width: 0;
-    min-height: 44px;
+    min-height: ${TOUCH_TARGET};
     padding: 0 0 10px;
   }
   .edit-row:focus,
@@ -225,7 +230,7 @@ export const curveCardStyles = css`
      both fit (the chips row's own 44px + 10px). Where the line is too short for both,
      the text takes its own line and the pair stays at the right edge. */
   .message-line.suggesting {
-    min-height: 44px;
+    min-height: ${TOUCH_TARGET};
   }
   .suggestion-prompt {
     display: flex;
@@ -251,8 +256,8 @@ export const curveCardStyles = css`
   }
   .invitation-replay {
     margin-left: auto;
-    min-width: 44px;
-    min-height: 44px;
+    min-width: ${TOUCH_TARGET};
+    min-height: ${TOUCH_TARGET};
     border: 0;
     border-radius: 8px;
     background: transparent;
@@ -606,7 +611,7 @@ export const curveCardStyles = css`
       padding-bottom: 4px;
     }
     .card.hosted .preview-toggle-btn {
-      min-height: 44px;
+      min-height: ${TOUCH_TARGET};
     }
     .card.hosted .side-rail {
       padding-top: 4px;
@@ -701,9 +706,9 @@ export const curveCardStyles = css`
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary-color, #1590ad) 14%, transparent);
   }
   .coach-dismiss {
-    flex: 0 0 44px;
-    width: 44px;
-    height: 44px;
+    flex: 0 0 ${TOUCH_TARGET};
+    width: ${TOUCH_TARGET};
+    height: ${TOUCH_TARGET};
     /* The graph column has no inset, so the target stays inside it. */
     margin: -8px 0 -8px auto;
     padding: 0;

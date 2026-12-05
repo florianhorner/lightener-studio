@@ -160,7 +160,7 @@ If saved shapes changed elsewhere, the editor keeps your draft and Undo history 
 
 The sidebar editor needs no dashboard card. If you prefer editing from a dashboard, open the dashboard's card picker, choose **Lightener Studio** and pick your group. On Home Assistant 2026.6 and newer, picking a Lightener Studio group in the card picker also suggests Lightener Studio under **Community**. The card script loads automatically on every dashboard, in storage mode and YAML mode alike, with no resource setup.
 
-The card heading uses the group's Home Assistant name, or its entity ID while the name is unavailable, and reads **Brightness shapes** before a group is chosen. Set an optional title in the card's settings to show that title above the group name.
+The card heading uses the group's Home Assistant name, or its entity ID while the name is unavailable, and reads **Brightness shapes** before a group is chosen. Set an optional title in the card's settings to show that title above the group name. A title left empty, or made only of spaces, keeps that default heading.
 
 In YAML, with the entity ID of the light that setup created in place of `light.your_group`:
 

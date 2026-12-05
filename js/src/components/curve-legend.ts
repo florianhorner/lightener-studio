@@ -1,11 +1,17 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { property, state } from 'lit/decorators.js';
+import { classMap } from 'lit/directives/class-map.js';
 import { repeat } from 'lit/directives/repeat.js';
 import type { LevelInputDetail } from './brightness-bar.js';
 import './brightness-bar.js';
 import type { LightCurve, LightLevelIntent, LightLevelInput } from '../utils/types.js';
 import { LEGEND_SHAPES, sampleCurveAt } from '../utils/graph-math.js';
-import { COARSE_MEDIA, COMPACT_SHELL, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
+import {
+  COARSE_MEDIA,
+  COMPACT_SHELL,
+  MOBILE_MEDIA,
+  TOUCH_TARGET,
+} from '../utils/breakpoint-styles.js';
 import { safeDefine } from '../utils/safe-define.js';
 import { UI } from '../utils/strings.js';
 import { WATCH_FLICKER_MS, WATCH_WAKE_STAGGER_MS } from '../utils/motion.js';
@@ -15,20 +21,21 @@ const LARGE_GROUP_THRESHOLD = 20;
 export const OPEN_LIST_LIMIT = 8;
 /** The fade that tells a scrolling list it continues below. */
 const MORE_BELOW_FADE_PX = 28;
-/** 44px header targets, for a phone viewport and a compact sidebar on a wider screen. */
+/** Header touch targets, for a phone viewport and a compact sidebar on a wider screen. */
 const phoneRowTargets = css`
   .all-lights,
   .legend-header {
-    min-height: 44px;
+    min-height: ${TOUCH_TARGET};
   }
 `;
 /**
  * Updates that move values or highlights inside the rows, never their number or height.
- * Hover is not here: it rewrites the list's class attribute, which drops the fade.
+ * The list's classes go through `classMap`, so hover leaves the fade class alone.
  */
 const FADE_NEUTRAL_UPDATES: ReadonlySet<PropertyKey> = new Set([
   'scrubberPosition',
   'editingPosition',
+  'hoveredCurveId',
   'watchAck',
   '_flickering',
   '_wake',
@@ -212,7 +219,7 @@ export class CurveLegend extends LitElement {
     }
     .legend-item {
       display: grid;
-      grid-template-columns: 44px minmax(0, 1fr);
+      grid-template-columns: ${TOUCH_TARGET} minmax(0, 1fr);
       gap: 4px;
       align-items: start;
       position: relative;
@@ -251,8 +258,8 @@ export class CurveLegend extends LitElement {
       align-items: center;
       justify-content: center;
       align-self: center;
-      width: 44px;
-      min-width: 44px;
+      width: ${TOUCH_TARGET};
+      min-width: ${TOUCH_TARGET};
       min-height: 48px;
       padding: 0;
       margin: 0;
@@ -426,7 +433,7 @@ export class CurveLegend extends LitElement {
       gap: 6px;
     }
     .delete-group-actions .delete-group-btn {
-      min-height: 44px;
+      min-height: ${TOUCH_TARGET};
       font-family: inherit;
       font-size: 12px;
       cursor: pointer;
@@ -577,7 +584,7 @@ export class CurveLegend extends LitElement {
   protected updated(changed: Map<PropertyKey, unknown>): void {
     super.updated(changed);
     this._observeList();
-    // Scrubbing and Watch feedback re-render on every move without
+    // Scrubbing, hover and Watch feedback re-render on every move without
     // changing the rows, so they skip the layout read the fade needs.
     if ([...changed.keys()].some((key) => !FADE_NEUTRAL_UPDATES.has(key))) this._syncMoreBelow();
     const focusTarget = this._pendingManageFocus;
@@ -756,9 +763,10 @@ export class CurveLegend extends LitElement {
         </div>
         <div
           @scroll=${this._syncMoreBelow}
-          class="legend ${hovered ? 'has-hover' : ''} ${this.curves.length > OPEN_LIST_LIMIT
-            ? 'capped'
-            : ''}"
+          class="legend ${classMap({
+            'has-hover': Boolean(hovered),
+            capped: this.curves.length > OPEN_LIST_LIMIT,
+          })}"
           role="list"
           aria-label=${UI.legend.listAria(this.curves.length)}
         >
