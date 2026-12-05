@@ -10,6 +10,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The guide says that an empty card title keeps the default heading.
 
+### For contributors
+
+- The light list no longer re-measures itself when a light is hovered; the fade that shows more lights below stays in place (`curve-legend.test.ts`: "fades the edge of a scrolling list with %i lights"). Editor behavior is preserved.
+- The card's 44px touch target and 56px compact Room height come from one constant each (`breakpoints.test.ts`: "keeps 44px targets and the 56px Room height out of component styles as literals").
+
+## [2.18.1] - 2026-12-05
+
+Every change since 2.18.0. The 2.18.1-rc sections below record the order in which they landed. Saved shapes, the backend and the WebSocket commands are unchanged.
+
+### Added
+
+- **Suggest shapes** says why it is unavailable in a line under the menu item: fewer than two lights, lights that all suggest the same shape, shapes that already match, shapes still loading, editing unavailable, a suggestion already showing or a draft offered for recovery.
+
+### Changed
+
+- **Sidebar editor at phone width.** At 500px of sidebar width and below, the Home Assistant menu, the curve mark, the group switcher and the editor commands share one line with 44px targets; Cancel and Save keep their words and Edit shows only its icon. In View the header holds no room for Cancel and Save, so the group name uses it. The light list takes the visible height left under its controls and scrolls inside. The graph is capped at 32% of the visible viewport, its tick and axis text keeps at least 11px, and the Room brightness caption sits below the x labels. The shape row asks to select a light while none is selected, and the chip names are 12px.
+- **Phone on its side.** On landscape screens 500px tall or shorter the sidebar graph is sized from the visible height, so the whole graph and Room brightness fit on the first screen.
+- **Touch targets on tablets.** On a touch screen of any width, **Preview on lights**, **All lights**, the header's exit button, **⋮**, Cancel, Save and Undo are 44px tall. Mouse-driven windows keep their compact sizes.
+- A dashboard card's heading defaults to the group's Home Assistant name. A custom title shows the group name below it, and on a phone a short title stays on the same row as Edit and **⋮**.
+- While suggested shapes show, the graph past Room brightness dims to 50% instead of 80%. Where the suggestion's two buttons cannot share the row, they stack with **Keep saved shapes** above.
+- The **⋮** menu labels **Edit lights**, **New group** and **Delete group** drop their ellipses.
+- Only one light's graph points are Tab stops: the selected light's, the example's while Show me how runs, or the first light's while nothing is selected.
+- The sidebar's bottom padding includes the device's safe-area inset.
+
+### Fixed
+
+- The card bundle waits for Home Assistant's `home-assistant` element to be defined before it registers its own elements.
+
+## [2.18.1-rc.2] - 2026-12-04
+
 ### Fixed
 
 - **Phone graph labels.** On short phone screens the graph's tick and axis text keeps at least 11px; the y labels take their extra room from the plot, so the graph keeps its size, and a dashboard card's x-axis title keeps its own size below the larger labels. The compact Room brightness caption now starts below the x labels instead of on them, measured from where the labels end (`editor-modes.spec.ts`: "the Room caption clears readable x labels" at 390x844, 390x664, 360x640 and 320x568).
@@ -21,11 +51,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Group name in the phone header.** In View the sidebar header no longer holds room for Cancel and Save, so the group name gets about 50px more: "Living room" shows in full from 360px. Entering Edit leaves it in place; it shortens only while Cancel and Save (or Replay and Done) show (`editor-modes.spec.ts`: "at 360px the group name shows in full in View and keeps its place entering Edit").
 - **Suggested shapes past Room.** While suggested shapes show, the part of the graph past Room brightness dims to 50% instead of 80%, so the shapes being judged stay readable, also in dark themes; the usual dim returns once the suggestion is answered (`editor-modes.spec.ts`: "suggested shapes stay readable past Room").
 - **Keyboard: one light's points in the Tab order.** A 20-light group put all 80 graph points in the Tab order before the light list. Now only the selected light's points are Tab stops (the example's while Show me how runs, the first light's while nothing is selected); select another light in the list to reach its points (`curve-graph.test.ts`: "puts one light of a large group in the Tab order").
-
-### For contributors
-
-- The light list no longer re-measures itself when a light is hovered; the fade that shows more lights below stays in place (`curve-legend.test.ts`: "fades the edge of a scrolling list with %i lights"). Editor behavior is preserved.
-- The card's 44px touch target and 56px compact Room height come from one constant each (`breakpoints.test.ts`: "keeps 44px targets and the 56px Room height out of component styles as literals").
 
 ## [2.18.1-rc.1] - 2026-12-01
 
