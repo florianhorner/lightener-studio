@@ -89,7 +89,7 @@ one compound symptom — not three independent bugs:
 
 - Card editor renders the "Entity" label but the `<ha-entity-picker>` is blank.
 - In-card light-management UI is missing even though the shipped version
-  advertises it (the current editor offers **Edit lights…** and **Delete group…**
+  advertises it (the current editor offers **Edit lights** and **Delete group**
   in the header's **⋮** menu).
 - Scrubber or legend shows behaviour from an older version (e.g., per-light
   value badges appear even though the current release removed them from the
