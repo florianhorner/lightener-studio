@@ -261,9 +261,9 @@ built card.
 
 - `cta-hacs-install` counts the Marketplace link. From the first stable
   release that publishes this page (GitHub Pages deploys on stable feature
-  releases), `cta-repo-docs` counts the header GitHub link instead of the lower
-  setup link; both point to the README's Installing section. `cta-github` and
-  `cta-open-room-lab` are retired with that release.
+  releases), `cta-repo-docs` counts the header GitHub link instead of the
+  earlier "Install and save your first curve" link; both point to the README's
+  Installing section. `cta-open-room-lab` is retired with that release.
 - `demo-preview-on` and `demo-preview-off` count visitor switch changes.
   `demo-room-drag` counts the first Room brightness move.
   `demo-shape-drag` counts the first adjustment in the shape example.

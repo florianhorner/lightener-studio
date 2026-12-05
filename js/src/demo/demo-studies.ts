@@ -1,4 +1,4 @@
-import { easeOutCubic, LEGEND_SHAPES } from '../utils/graph-math.js';
+import { CURVE_COLORS, easeOutCubic, LEGEND_SHAPES } from '../utils/graph-math.js';
 import { CURVE_PRESETS, type PresetDef } from '../utils/presets.js';
 import { UI } from '../utils/strings.js';
 
@@ -43,12 +43,12 @@ function plot(mount: HTMLElement): { well: HTMLDivElement; graph: SVGSVGElement 
   return { well, graph };
 }
 
-function points(shape: Point[]): string {
+function pointList(shape: Point[]): string {
   return shape.map(({ lightener, target }) => `${x(lightener)},${y(target)}`).join(' ');
 }
 
 function line(shape: Point[], color: string): SVGPolylineElement {
-  return svg('polyline', { class: 'study-line', points: points(shape), stroke: color });
+  return svg('polyline', { class: 'study-line', points: pointList(shape), stroke: color });
 }
 
 function roomGuide(graph: SVGSVGElement, room: number): SVGLineElement {
@@ -106,7 +106,8 @@ function withoutShapes(mount: HTMLElement, equal: PresetDef): void {
 /** Brightness on the drawn polyline, so a marker sits exactly on its line. */
 function brightnessAt(shape: Point[], room: number): number {
   const after = shape.findIndex(({ lightener }) => lightener >= room);
-  if (after <= 0) return shape[Math.max(0, after)].target;
+  if (after === -1) return shape[shape.length - 1].target;
+  if (after === 0) return shape[0].target;
   const a = shape[after - 1];
   const b = shape[after];
   return a.target + ((b.target - a.target) * (room - a.lightener)) / (b.lightener - a.lightener);
@@ -122,7 +123,7 @@ function shapeIcon(shape: string, color: string, className?: string): SVGSVGElem
 
 function withShapes(
   mount: HTMLElement,
-  shapes: { preset: PresetDef; label: string; marker: ShapeMarker | undefined; fallback: string }[],
+  shapes: { preset: PresetDef; label: string; marker: ShapeMarker }[],
   motion: MediaQueryList
 ): void {
   const { well, graph } = plot(mount);
@@ -131,24 +132,22 @@ function withShapes(
   key.className = 'study-key';
   // The shape, not only the colour, links each line to its name: every line
   // carries its legend marker where it crosses Room.
-  const points: { preset: PresetDef; icon: SVGSVGElement }[] = [];
-  for (const { preset, label, marker, fallback } of shapes) {
-    const color = marker?.color ?? fallback;
+  const crossings: { preset: PresetDef; icon: SVGSVGElement }[] = [];
+  for (const { preset, label, marker } of shapes) {
+    const { color } = marker;
     graph.append(line(preset.controlPoints, color));
     const item = document.createElement('li');
-    if (marker) {
-      const shape = LEGEND_SHAPES[marker.index % LEGEND_SHAPES.length];
-      item.append(shapeIcon(shape, color));
-      const icon = shapeIcon(shape, color, 'study-point');
-      well.append(icon);
-      points.push({ preset, icon });
-    }
+    const shape = LEGEND_SHAPES[marker.index % LEGEND_SHAPES.length];
+    item.append(shapeIcon(shape, color));
+    const icon = shapeIcon(shape, color, 'study-point');
+    well.append(icon);
+    crossings.push({ preset, icon });
     item.append(label);
     key.append(item);
   }
   mount.append(key);
   function placePoints(room: number): void {
-    for (const { preset, icon } of points) {
+    for (const { preset, icon } of crossings) {
       icon.style.left = `${(x(room) / 160) * 100}%`;
       icon.style.top = `${y(brightnessAt(preset.controlPoints, room))}%`;
     }
@@ -264,6 +263,7 @@ function editShape(
   mount.append(replay);
 
   let value = MIDPOINT;
+  let moved = false;
   let animation = 0;
   let drag: { id: number; startY: number; startValue: number } | undefined;
 
@@ -279,7 +279,7 @@ function editShape(
     handle.style.setProperty('--handle-y', `${y(value)}%`);
     response.setAttribute(
       'points',
-      points(
+      pointList(
         equal.controlPoints.map((point) =>
           point.lightener === MIDPOINT ? { ...point, target: value } : point
         )
@@ -291,6 +291,7 @@ function editShape(
     const previous = value;
     render(next);
     if (previous === value) return;
+    moved = true;
     replay.textContent = 'Reset example';
     cue.hidden = true;
     countDrag();
@@ -340,6 +341,7 @@ function editShape(
 
   function reset(): void {
     stopAnimation();
+    moved = false;
     replay.textContent = 'Replay';
     cue.hidden = false;
     render(MIDPOINT);
@@ -354,7 +356,7 @@ function editShape(
       return;
     }
     const from = value;
-    const resetting = replay.textContent === 'Reset example';
+    const resetting = moved;
     const start = performance.now();
     function step(now: number): void {
       const progress = Math.min(1, (now - start) / (resetting ? 250 : 850));
@@ -389,6 +391,10 @@ export function mountDemoStudies(
 
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const labels = UI.presets.chipLabels;
+  // Without a live card, each line keeps the colour and marker its light has
+  // in the demo group's default order.
+  const marker = (entityId: string, index: number): ShapeMarker =>
+    markers.get(entityId) ?? { color: CURVE_COLORS[index], index };
   withoutShapes(before, equal);
   withShapes(
     after,
@@ -396,20 +402,17 @@ export function mountDemoStudies(
       {
         preset: equal,
         label: labels.linear,
-        marker: markers.get('light.floor_lamp'),
-        fallback: '#5c6bc0',
+        marker: marker('light.floor_lamp', 2),
       },
       {
         preset: dim,
         label: labels.dim_accent,
-        marker: markers.get('light.led_strip'),
-        fallback: '#ffa726',
+        marker: marker('light.led_strip', 3),
       },
       {
         preset: late,
         label: labels.late_starter,
-        marker: markers.get('light.ceiling_light'),
-        fallback: '#42a5f5',
+        marker: marker('light.ceiling_light', 0),
       },
     ],
     motion

@@ -282,8 +282,11 @@
         color: #c7cbd3;
         transition: --level 250ms ease-out;
       }
-      .fixture[data-removed] {
+      .fixture[data-removed] svg {
         opacity: 0.3;
+      }
+      .fixture[data-removed] .fixture-name {
+        color: var(--muted);
       }
       .fixture-name {
         display: inline-flex;
@@ -428,14 +431,18 @@
         font: 400 14px/1.45 var(--body-font);
       }
       .demo-intro button {
-        margin-left: 6px;
-        padding: 0;
+        /* A 44px hit area that keeps the status line's height. */
+        margin: -12px -4px -12px 2px;
+        padding: 12px 4px;
         border: 0;
         background: none;
         color: var(--accent);
         font: inherit;
         text-decoration: underline;
         cursor: pointer;
+      }
+      .demo-intro button:hover {
+        text-decoration-thickness: 2px;
       }
       .theme {
         display: inline-flex;
@@ -459,8 +466,6 @@
         color: var(--muted);
         font: 500 14px/1.45 var(--body-font);
         cursor: pointer;
-      }
-      .theme button {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -557,6 +562,14 @@
       }
       .demo-availability button {
         margin-right: 8px;
+      }
+      .demo-availability button:hover,
+      .study-action:hover {
+        border-color: var(--accent);
+        background: rgb(255 255 255 / 0.06);
+      }
+      .explainer[data-studies-failed] .study-instruction {
+        display: none;
       }
       [hidden] {
         display: none !important;
@@ -821,6 +834,17 @@
         }
       }
     </style>
+    <noscript>
+      <style>
+        .card-frame[aria-busy="true"] {
+          min-height: 0;
+        }
+        .toolbar,
+        .study-instruction {
+          display: none;
+        }
+      </style>
+    </noscript>
     <!-- Privacy-friendly analytics (no cookies) -->
     <script
       data-goatcounter="https://lightener-studio.goatcounter.com/count"
@@ -1101,7 +1125,7 @@
           </li>
           <li>
             <h3>Shape it by hand</h3>
-            <p>
+            <p class="study-instruction">
               Move the circle to change how bright this light is when the room
               is halfway up.
             </p>
@@ -1648,6 +1672,10 @@
           const { mountDemoStudies } = await import("./demo-studies.js");
           mountDemoStudies(markers, count);
         } catch (error) {
+          // Hide the instructions for controls that never appear.
+          document
+            .querySelector(".explainer")
+            ?.setAttribute("data-studies-failed", "");
           console.warn("[demo] examples could not load", error);
         }
       }
@@ -1744,6 +1772,15 @@
         ]) {
           card.shadowRoot?.addEventListener(signal, takeOver, true);
         }
+        // Adding a point (double-click, double-tap) starts on the graph's blank
+        // hit area, which sends no handle signal.
+        card.shadowRoot?.addEventListener(
+          "graph-interaction",
+          (event) => {
+            if (event.detail?.phase === "start") takeOver();
+          },
+          true,
+        );
         card.shadowRoot?.addEventListener(
           "scrubber-move",
           () => count("demo-room-drag"),

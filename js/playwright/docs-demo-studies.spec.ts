@@ -227,6 +227,44 @@ test.describe('Demo brightness examples', () => {
     await expect(slider).toHaveAttribute('aria-valuenow', '50');
   });
 
+  test('without the live card, box two keeps a marker for every line', async ({ page }) => {
+    await page.route('**/docs/lightener-curve-card.js*', (route) => route.abort());
+    await page.goto(DEMO, { waitUntil: 'commit' });
+    await expect(handle(page)).toBeAttached({ timeout: 15_000 });
+    const keys = compare(page).locator('.study-key li');
+    await expect(keys).toHaveCount(3);
+    const expected = [
+      { href: '#marker-diamond', color: '#5c6bc0' },
+      { href: '#marker-triangle', color: '#ffa726' },
+      { href: '#marker-circle', color: '#42a5f5' },
+    ];
+    for (const [index, { href, color }] of expected.entries()) {
+      await expect(keys.nth(index).locator('use')).toHaveAttribute('href', href);
+      await expect(compare(page).locator('polyline').nth(index)).toHaveAttribute('stroke', color);
+    }
+    await expect(compare(page).locator('.study-point')).toHaveCount(3);
+  });
+
+  test('without JavaScript the page shows the setup link and no loading state', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    try {
+      await page.goto(DEMO);
+      await expect(page.locator('.toolbar')).toBeHidden();
+      await expect(page.getByText('Move the circle to change')).toBeHidden();
+      await expect(
+        page.locator('.card-frame').getByRole('link', { name: 'Setup guide on GitHub' })
+      ).toBeVisible();
+      expect(
+        await page.locator('.card-frame').evaluate((element) => getComputedStyle(element).minHeight)
+      ).toBe('0px');
+    } finally {
+      await context.close();
+    }
+  });
+
   test('a failed studies import leaves the card and lamp controls working', async ({ page }) => {
     await page.route('**/docs/demo-studies.js*', (route) => route.abort());
     await page.goto(`${DEMO}?autopreview=0`);
@@ -234,6 +272,8 @@ test.describe('Demo brightness examples', () => {
     await expect(toggle).not.toBeChecked();
     await expect(page.getByRole('heading', { name: 'Without shapes' })).toBeVisible();
     await expect(edit(page).locator('svg')).toHaveCount(0);
+    // The instruction for the missing handle is hidden with it.
+    await expect(page.getByText('Move the circle to change')).toBeHidden();
     await toggle.click();
     await expect(toggle).toBeChecked();
     await expect

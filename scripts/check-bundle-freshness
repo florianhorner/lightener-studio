@@ -9,6 +9,10 @@ demo need no build step:
     docs/fake-ha.js                                                      (a copy
                                                                 of js/dev/fake-ha.js)
 
+A fourth, docs/demo-studies.js (the demo page's example graphs, a third rollup
+entry), is not checked here: it is built from a subset of js/src, so the
+per-group rules below would misreport it. The pre-commit build and CI cover it.
+
 This check is deliberately build-free and therefore advisory: it reads git
 state and mtimes rather than running rollup. It only ever compares files you
 have edited locally, so a fresh `git checkout` (which rewrites mtimes in no

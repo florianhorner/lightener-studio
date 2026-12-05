@@ -336,6 +336,18 @@ test.describe('GitHub Pages demo page', () => {
     await expect(room(page)).toHaveValue(visitor);
   });
 
+  test('adding a point on the blank graph during the sweep takes over', async ({ page }) => {
+    await openDemo(page, '?attract');
+    await expect.poll(async () => Number(await room(page).inputValue())).toBeGreaterThan(28);
+    // Top left of the plot: no line, no point and no Room edge there.
+    const area = (await card(page).locator('curve-graph .hit-area').boundingBox())!;
+    await page.mouse.dblclick(area.x + area.width * 0.08, area.y + area.height * 0.1);
+    expect(await takeoverSettled(page)).toBe(true);
+    const visitor = await room(page).inputValue();
+    await page.waitForTimeout(1500);
+    await expect(room(page)).toHaveValue(visitor);
+  });
+
   test('does not interrupt a point drag started half a second into the retry window', async ({
     page,
   }) => {
@@ -701,7 +713,9 @@ test.describe('GitHub Pages demo page', () => {
     await expect(fixture(page, 0).getByRole('img')).toHaveAccessibleName(
       'Ceiling Light, removed from the demo group'
     );
-    await expect(fixture(page, 0)).toHaveCSS('opacity', '0.3');
+    // Only the icon dims; the name keeps readable contrast.
+    await expect(fixture(page, 0)).toHaveCSS('opacity', '1');
+    await expect(fixture(page, 0).locator('svg').first()).toHaveCSS('opacity', '0.3');
     await expect(fixture(page, 0).locator('.fixture-marker')).toBeHidden();
     await expect(card(page).locator('curve-legend')).toContainText('Desk Lamp');
     await expect(page.locator('[data-fixture]')).toHaveCount(4);

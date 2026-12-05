@@ -338,7 +338,7 @@ export function applyPreviewCurveSave(entities, message, entry = 'preview-config
 }
 
 export function createPreviewHass(options = {}) {
-  // The public demo passes `availableLights: []` and `quiet: true`; fixtures keep the defaults.
+  // The public demo passes its own `availableLights` and `quiet: true`; fixtures keep the defaults.
   const availableLights = options.availableLights ?? AVAILABLE_LIGHTS;
   const log = options.quiet ? () => {} : (...args) => console.info(...args);
   let backendEntities = {};
