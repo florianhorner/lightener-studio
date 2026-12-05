@@ -253,7 +253,8 @@ root with `python3 -m http.server 8000` and open
 `http://localhost:8000/docs/index.html`. Use `?attract` to run the opening Room
 brightness sweep in an automated browser. `AUTO_PREVIEW` in `docs/index.html`
 sets the default for Preview on lights. Use `?autopreview=0` to turn it off for
-one load. The three illustrations load from the separate `demo-studies.js` bundle.
+one load; the Room sweep still plays, without light commands. The three
+illustrations load from the separate `demo-studies.js` bundle.
 
 Keep private card access in the page's adapter and list each dependency in
 `DEMO_INTERNALS`. The wrapper browser spec checks that contract against the

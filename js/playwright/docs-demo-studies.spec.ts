@@ -260,6 +260,7 @@ test.describe('Demo brightness examples', () => {
       expect(
         await page.locator('.card-frame').evaluate((element) => getComputedStyle(element).minHeight)
       ).toBe('0px');
+      await expect(page.locator('.card-frame')).not.toHaveAttribute('aria-busy', /./);
     } finally {
       await context.close();
     }

@@ -7,7 +7,7 @@ type Point = PresetDef['controlPoints'][number];
 
 declare global {
   interface Window {
-    __lightenerDemo: { readonly heroSettled: Promise<void> };
+    __lightenerDemo?: { readonly heroSettled: Promise<void> };
   }
 }
 
@@ -225,7 +225,7 @@ function withShapes(
   motion.addEventListener('change', motionChanged);
   document.addEventListener('visibilitychange', visibilityChanged);
   observer.observe(mount);
-  void window.__lightenerDemo.heroSettled.then(() => {
+  void (window.__lightenerDemo?.heroSettled ?? Promise.resolve()).then(() => {
     heroDone = true;
     maybePlay();
   });
@@ -315,6 +315,8 @@ function editShape(
     if (drag?.id === event.pointerId) drag = undefined;
   });
   handle.addEventListener('keydown', (event) => {
+    // A held handle owns the value until it is released.
+    if (drag) return;
     let next;
     switch (event.key) {
       case 'ArrowUp':
@@ -387,7 +389,9 @@ export function mountDemoStudies(
   const before = document.querySelector<HTMLElement>('[data-study="without-shapes"]');
   const after = document.querySelector<HTMLElement>('[data-study="with-shapes"]');
   const edit = document.querySelector<HTMLElement>('[data-study="edit-shape"]');
-  if (!equal || !dim || !late || !before || !after || !edit) return;
+  // The page hides the box 3 instruction when this throws.
+  if (!equal || !dim || !late || !before || !after || !edit)
+    throw new Error('demo examples: a mount point or starting shape is missing');
 
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const labels = UI.presets.chipLabels;

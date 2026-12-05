@@ -10,8 +10,8 @@ const HEADLINE = 'Dim the room once. Each light follows its own shape.';
 const ON =
   'Drag Room brightness: each demo lamp follows its own line. In Home Assistant, Preview on lights moves your real lights.';
 const OFF = 'Turn on Preview on lights to light the demo lamps.';
-const PHONE_ON = 'Drag Room brightness: each demo lamp follows its line.';
-const PHONE_OFF = 'Turn on Preview on lights to light the lamps.';
+const PHONE_ON = 'Home Assistant demo: drag Room brightness, each lamp follows its line.';
+const PHONE_OFF = 'Home Assistant demo: turn on Preview on lights to light the lamps.';
 const SAVE = 'Save changes (Ctrl+S)';
 const LIGHTS = ['ceiling_light', 'sofa_lamp', 'floor_lamp', 'led_strip'];
 
@@ -336,7 +336,7 @@ test.describe('GitHub Pages demo page', () => {
     await expect(room(page)).toHaveValue(visitor);
   });
 
-  test('adding a point on the blank graph during the sweep takes over', async ({ page }) => {
+  test('a press on the blank graph during the sweep takes over', async ({ page }) => {
     await openDemo(page, '?attract');
     await expect.poll(async () => Number(await room(page).inputValue())).toBeGreaterThan(28);
     // Top left of the plot: no line, no point and no Room edge there.
@@ -377,8 +377,10 @@ test.describe('GitHub Pages demo page', () => {
     await expect(previewSwitch(page)).toBeChecked();
     await page.waitForTimeout(600);
     await previewSwitch(page).click();
-    await heroSettled(page);
+    // Settled by the click, not by the sweep reaching its end.
+    expect(await takeoverSettled(page)).toBe(true);
     const frozen = await room(page).inputValue();
+    expect(Number(frozen)).toBeLessThan(76);
     await expect(status(page)).toHaveText(OFF);
     await dark(page);
     // Past the two-second deadline and the sweep's end: still off, Room unmoved.
@@ -502,6 +504,8 @@ test.describe('GitHub Pages demo page', () => {
 
     await expect(status(page)).toHaveText('You deleted the demo group.');
     await expect(page.locator('#demo-restart')).toBeVisible();
+    await expect(page.locator('.fixture-marker:not([hidden])')).toHaveCount(0);
+    await expect(page.locator('[data-fixture][data-removed]')).toHaveCount(4);
     await expect(card(page)).not.toContainText('not a Lightener Studio group');
   });
 
@@ -662,10 +666,13 @@ test.describe('GitHub Pages demo page', () => {
       await expect(status(page)).toHaveText('Loading the live demo…');
       await expect(status(page)).toHaveText("The live demo couldn't load.", { timeout: 12_000 });
       await heroSettled(page);
+      await page.getByRole('button', { name: 'Reload', exact: true }).focus();
     } finally {
       release();
     }
     await expect(page.locator('#demo-failure')).toBeHidden();
+    // Focus on a hidden fallback button moves to the status line, not the page.
+    await expect(page.locator('#demo-status')).toBeFocused();
     // The failure ended the automatic attempt for good: the page waits for the visitor.
     await expect(previewSwitch(page)).not.toBeChecked();
     await expect(status(page)).toHaveText(OFF);

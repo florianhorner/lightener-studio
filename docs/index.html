@@ -394,6 +394,12 @@
       h1 span {
         color: var(--accent);
       }
+      h1,
+      .intro {
+        text-shadow:
+          0 0 2px rgb(10 10 15 / 0.9),
+          0 0 10px rgb(10 10 15 / 0.75);
+      }
       .intro {
         max-width: 65ch;
         margin: 9px 0 0;
@@ -428,6 +434,10 @@
       .demo-intro p {
         margin: 2px 0 0;
         color: var(--muted);
+        /* A dark halo keeps the line readable over a lamp's glow. */
+        text-shadow:
+          0 0 2px rgb(10 10 15 / 0.95),
+          0 0 6px rgb(10 10 15 / 0.85);
         font: 400 14px/1.45 var(--body-font);
       }
       .demo-intro button {
@@ -499,10 +509,10 @@
       .card-frame[data-menu-open] {
         z-index: 3;
       }
-      .card-frame[aria-busy="true"] {
+      .card-frame[data-loading] {
         min-height: calc(var(--demo-graph-max) + 310px);
       }
-      .card-frame[aria-busy="true"] lightener-curve-card {
+      .card-frame[data-loading] lightener-curve-card {
         visibility: hidden;
       }
       .card-frame.light-theme {
@@ -545,6 +555,12 @@
       .demo-availability {
         padding: 10px 0;
         color: var(--muted);
+        font-family: var(--body-font);
+      }
+      .demo-availability a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
       }
       .demo-availability p {
         margin: 0 0 8px;
@@ -803,7 +819,7 @@
           --demo-graph-max: clamp(180px, calc(100svh - 470px), 520px);
         }
         /* One light per row: the loaded card is taller than on a desktop. */
-        .card-frame[aria-busy="true"] {
+        .card-frame[data-loading] {
           min-height: calc(var(--demo-graph-max) + 575px);
         }
         .explainer {
@@ -836,7 +852,7 @@
     </style>
     <noscript>
       <style>
-        .card-frame[aria-busy="true"] {
+        .card-frame[data-loading] {
           min-height: 0;
         }
         .toolbar,
@@ -957,7 +973,7 @@
 
     <main class="shell">
       <div class="page-lighting">
-        <ul aria-label="Demo lights that light this page">
+        <ul role="list" aria-label="Demo lights that light this page">
           <li
             class="fixture f0"
             data-fixture="0"
@@ -1047,7 +1063,7 @@
         <section aria-label="Try Lightener Studio">
           <div class="toolbar">
             <div class="demo-intro">
-              <p id="demo-status" aria-live="polite">
+              <p id="demo-status" aria-live="polite" tabindex="-1">
                 <span id="demo-status-text">Loading the live demo…</span
                 ><button type="button" id="demo-restart" hidden>
                   Start again
@@ -1083,7 +1099,7 @@
               </button>
             </div>
           </div>
-          <div class="card-frame dark-theme" aria-busy="true">
+          <div class="card-frame dark-theme" data-loading>
             <div class="demo-availability" id="demo-failure" hidden>
               <button type="button" id="demo-reload">Reload</button>
               <a
@@ -1350,6 +1366,9 @@
       const phone = matchMedia("(max-width: 760px)");
       const card = document.querySelector("lightener-curve-card");
       const frame = document.querySelector(".card-frame");
+      // Busy only while this script can still clear it; without JavaScript
+      // the frame holds just the setup link.
+      frame.setAttribute("aria-busy", "true");
       const statusText = document.getElementById("demo-status-text");
       const failure = document.getElementById("demo-failure");
       const restart = document.getElementById("demo-restart");
@@ -1411,8 +1430,8 @@
       function queuePaint() {
         if (!paintFrame) paintFrame = requestAnimationFrame(paintPage);
       }
-      function paintMarkers(markers) {
-        if (!internals.hasCurves(card)) return;
+      function paintMarkers(markers, deleted = false) {
+        if (!deleted && !internals.hasCurves(card)) return;
         for (const {
           element,
           label,
@@ -1450,7 +1469,7 @@
         if (internals.previewActive(card)) {
           setStatus(
             phone.matches
-              ? "Drag Room brightness: each demo lamp follows its line."
+              ? "Home Assistant demo: drag Room brightness, each lamp follows its line."
               : "Drag Room brightness: each demo lamp follows its own line. In Home Assistant, Preview on lights moves your real lights.",
           );
         } else if (autoTimedOut) {
@@ -1458,7 +1477,7 @@
         } else if (!autoPending) {
           setStatus(
             phone.matches
-              ? "Turn on Preview on lights to light the lamps."
+              ? "Home Assistant demo: turn on Preview on lights to light the lamps."
               : "Turn on Preview on lights to light the demo lamps.",
           );
         }
@@ -1600,6 +1619,7 @@
         failure.hidden = false;
         // The failure message and its buttons are final content, not a load.
         frame.removeAttribute("aria-busy");
+        frame.removeAttribute("data-loading");
         setStatus("The live demo couldn't load.");
         // The examples need no card; box 2 falls back to its own colours.
         void loadStudies(new Map());
@@ -1641,6 +1661,7 @@
       card.addEventListener("lightener-group-deleted", () => {
         groupDeleted = true;
         takeOver();
+        paintMarkers(new Map(), true);
         setStatus("You deleted the demo group.");
         restart.hidden = false;
       });
@@ -1758,12 +1779,15 @@
 
         check(card);
         clearTimeout(watchdog);
+        const failureFocused = failure.contains(document.activeElement);
         failure.hidden = true;
         frame.removeAttribute("aria-busy");
+        frame.removeAttribute("data-loading");
         // A card that arrives after the watchdog recovers the page, but the
         // failure already ended automatic Preview on lights and the sweep.
         failed = false;
         ready = true;
+        if (failureFocused) document.getElementById("demo-status").focus();
 
         for (const signal of [
           "room-edge-grab",
