@@ -26,7 +26,6 @@ Use **Visit** on the device page or **Configure** on the integration page.
 <img src="https://raw.githubusercontent.com/florianhorner/lightener-studio/master/docs/editor.png">
 """,
     "docs/index.html": """<a href="https://github.com/florianhorner/lightener-studio#installing">Install</a>
-<a href="https://github.com/florianhorner/lightener-studio#configure-your-first-group">Set up</a>
 <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=florianhorner&amp;repository=lightener-studio&amp;category=integration">Open in HACS</a>
 <img src="editor.png">
 """,
@@ -95,9 +94,9 @@ def main() -> int:
             "#save-your-first-curve",
         ),
         (
-            "demo setup destination drifts",
+            "demo install guide destination drifts",
             "docs/index.html",
-            "#configure-your-first-group",
+            "#installing",
             "#missing",
             "guide destination",
         ),

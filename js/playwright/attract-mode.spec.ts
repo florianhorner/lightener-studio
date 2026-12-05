@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 const demos = [
-  { path: '/docs/index.html?attract=1', slider: '#sim-brightness', initial: 72 },
+  // docs/index.html's Room sweep is covered in docs-demo-wrapper.spec.ts.
   { path: '/docs/color-temp-demo.html?attract=1', slider: '#master', initial: 45 },
 ] as const;
 
