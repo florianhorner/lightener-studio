@@ -454,6 +454,9 @@
       .demo-intro button:hover {
         text-decoration-thickness: 2px;
       }
+      .theme[hidden] {
+        display: none;
+      }
       .theme {
         display: inline-flex;
         flex-shrink: 0;
@@ -1110,6 +1113,7 @@
             <lightener-curve-card></lightener-curve-card>
             <noscript>
               <p class="demo-availability">
+                The live demo needs JavaScript.
                 <a
                   href="https://github.com/florianhorner/lightener-studio#installing"
                   >Setup guide on GitHub</a
@@ -1411,6 +1415,8 @@
       let deadline = 0;
       let attemptFrame = 0;
       let sweepStarted = false;
+      // A page opened in a background tab plays the sweep once it is shown.
+      let sweepWanted = false;
       let sweepFrame = 0;
 
       function paintPage() {
@@ -1549,7 +1555,11 @@
       document.addEventListener("keydown", handOver, true);
       document.addEventListener("click", handOver, true);
       document.addEventListener("visibilitychange", () => {
-        if (document.hidden) finishHero();
+        if (!document.hidden) {
+          if (sweepWanted) startSweep();
+        } else if (sweepStarted || !sweepDeferred()) {
+          finishHero();
+        }
       });
       reducedMotion.addEventListener("change", () => {
         if (reducedMotion.matches) finishHero();
@@ -1569,12 +1579,22 @@
           internals.canSetRoom(card)
         );
       }
+      function sweepDeferred() {
+        return (
+          document.hidden &&
+          attract &&
+          !reducedMotion.matches &&
+          internals.canSetRoom(card)
+        );
+      }
       function startSweep() {
         if (takenOver || failed || sweepStarted || !resolveHero) return;
         if (!canSweep()) {
-          finishHero();
+          if (sweepDeferred()) sweepWanted = true;
+          else finishHero();
           return;
         }
+        sweepWanted = false;
         sweepStarted = true;
         seedRoom();
         const start = performance.now();
@@ -1617,6 +1637,8 @@
         finishAutoPreview();
         finishHero();
         failure.hidden = false;
+        // No card to theme.
+        document.querySelector(".theme").hidden = true;
         // The failure message and its buttons are final content, not a load.
         frame.removeAttribute("aria-busy");
         frame.removeAttribute("data-loading");
@@ -1664,6 +1686,16 @@
         paintMarkers(new Map(), true);
         setStatus("You deleted the demo group.");
         restart.hidden = false;
+        // The confirm button is gone; keep keyboard users on the page.
+        requestAnimationFrame(() => {
+          const active = document.activeElement;
+          if (
+            !active ||
+            active === document.body ||
+            (active === card && !card.shadowRoot?.activeElement)
+          )
+            restart.focus();
+        });
       });
       for (const button of [restart, document.getElementById("demo-reload")]) {
         button.addEventListener("click", () => location.reload());
@@ -1781,6 +1813,7 @@
         clearTimeout(watchdog);
         const failureFocused = failure.contains(document.activeElement);
         failure.hidden = true;
+        document.querySelector(".theme").hidden = false;
         frame.removeAttribute("aria-busy");
         frame.removeAttribute("data-loading");
         // A card that arrives after the watchdog recovers the page, but the
@@ -1813,7 +1846,7 @@
         card.addController({ hostUpdated: syncPage });
         const studyMarkers = internals.markers(card);
 
-        if (!canSweep()) finishHero();
+        if (!canSweep() && !sweepDeferred()) finishHero();
         if (autoPending || resolveHero) {
           deadline = setTimeout(() => {
             autoTimedOut = autoPending;

@@ -324,16 +324,40 @@ test.describe('GitHub Pages demo page', () => {
       { polling: 'raf' }
     );
     const aim = (await start.jsonValue())!;
+    const before = Number(await room(page).inputValue());
     await page.mouse.move(aim.x, aim.y);
     await page.mouse.down();
     await page.mouse.move(aim.x + 120, aim.y, { steps: 6 });
     await page.mouse.up();
     expect(await takeoverSettled(page)).toBe(true);
     const visitor = await room(page).inputValue();
-    expect(Number(visitor)).toBeGreaterThan(40);
+    // The drag moved Room to the right of where the press found it.
+    expect(Number(visitor)).toBeGreaterThan(before + 5);
     // The sweep would have ended at 76 by now; the visitor's value stays.
     await page.waitForTimeout(5000);
     await expect(room(page)).toHaveValue(visitor);
+  });
+
+  test('a page opened in a background tab plays the sweep once shown', async ({ page }) => {
+    await page.addInitScript(() => {
+      const demo = window as typeof window & { __hidden: boolean };
+      demo.__hidden = true;
+      Object.defineProperty(document, 'hidden', { get: () => demo.__hidden });
+      Object.defineProperty(document, 'visibilityState', {
+        get: () => (demo.__hidden ? 'hidden' : 'visible'),
+      });
+    });
+    await openDemo(page, '?attract');
+    await expect(previewSwitch(page)).toBeChecked();
+    await page.waitForTimeout(2500);
+    await expect(room(page)).toHaveValue('28');
+    await page.evaluate(() => {
+      (window as typeof window & { __hidden: boolean }).__hidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect.poll(async () => Number(await room(page).inputValue())).toBeGreaterThan(40);
+    await heroSettled(page);
+    await expect(room(page)).toHaveValue('76');
   });
 
   test('a press on the blank graph during the sweep takes over', async ({ page }) => {
@@ -504,6 +528,7 @@ test.describe('GitHub Pages demo page', () => {
 
     await expect(status(page)).toHaveText('You deleted the demo group.');
     await expect(page.locator('#demo-restart')).toBeVisible();
+    await expect(page.locator('#demo-restart')).toBeFocused();
     await expect(page.locator('.fixture-marker:not([hidden])')).toHaveCount(0);
     await expect(page.locator('[data-fixture][data-removed]')).toHaveCount(4);
     await expect(card(page)).not.toContainText('not a Lightener Studio group');
@@ -627,6 +652,8 @@ test.describe('GitHub Pages demo page', () => {
     await page.goto(DEMO, { waitUntil: 'commit' });
     await expect(status(page)).toHaveText("The live demo couldn't load.");
     await expect(page.getByRole('button', { name: 'Reload', exact: true })).toBeVisible();
+    // No card, so no card theme switch.
+    await expect(page.locator('.theme')).toBeHidden();
     const guide = page.getByRole('link', { name: 'Setup guide on GitHub', exact: true });
     await expect(guide).toHaveAttribute('href', GUIDE);
     await expect(guide).not.toHaveAttribute('data-goatcounter-click', /./);
@@ -673,6 +700,7 @@ test.describe('GitHub Pages demo page', () => {
     await expect(page.locator('#demo-failure')).toBeHidden();
     // Focus on a hidden fallback button moves to the status line, not the page.
     await expect(page.locator('#demo-status')).toBeFocused();
+    await expect(page.locator('.theme')).toBeVisible();
     // The failure ended the automatic attempt for good: the page waits for the visitor.
     await expect(previewSwitch(page)).not.toBeChecked();
     await expect(status(page)).toHaveText(OFF);

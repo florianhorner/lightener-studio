@@ -253,6 +253,9 @@ test.describe('Demo brightness examples', () => {
     try {
       await page.goto(DEMO);
       await expect(page.locator('.toolbar')).toBeHidden();
+      const notice = page.locator('.card-frame p.demo-availability');
+      await expect(notice).toBeVisible();
+      await expect(notice).toContainText('The live demo needs JavaScript.');
       await expect(page.getByText('Move the circle to change')).toBeHidden();
       await expect(
         page.locator('.card-frame').getByRole('link', { name: 'Setup guide on GitHub' })

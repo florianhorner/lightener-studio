@@ -253,7 +253,8 @@ root with `python3 -m http.server 8000` and open
 `http://localhost:8000/docs/index.html`. Use `?attract` to run the opening Room
 brightness sweep in an automated browser. `AUTO_PREVIEW` in `docs/index.html`
 sets the default for Preview on lights. Use `?autopreview=0` to turn it off for
-one load; the Room sweep still plays, without light commands. The three
+one load; the Room sweep still plays after the two-second deadline, without
+light commands. The three
 illustrations load from the separate `demo-studies.js` bundle.
 
 Keep private card access in the page's adapter and list each dependency in
@@ -347,7 +348,8 @@ demo in sync with the shipped card.
 Four mechanisms make forgetting that rebuild hard to miss, in rising order of
 authority. `scripts/test-fast frontend` ends with a build-free warning
 (`scripts/check-bundle-freshness`) when an uncommitted edit to a bundled source
-is missing from the bundles. Wherever pre-commit runs, the
+is missing from the bundles; `docs/demo-studies.js` and its `js/src/demo/`
+sources rely on the build checks below instead. Wherever pre-commit runs, the
 `frontend-bundle-build` hook does the real build, so a commit that touches a
 non-test `js/src/**/*.ts` or `js/dev/fake-ha.js` stops until the regenerated
 files are staged with it. `scripts/preflight` and `lint.yml` both rebuild and

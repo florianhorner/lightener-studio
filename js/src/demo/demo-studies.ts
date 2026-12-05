@@ -315,8 +315,6 @@ function editShape(
     if (drag?.id === event.pointerId) drag = undefined;
   });
   handle.addEventListener('keydown', (event) => {
-    // A held handle owns the value until it is released.
-    if (drag) return;
     let next;
     switch (event.key) {
       case 'ArrowUp':
@@ -337,6 +335,8 @@ function editShape(
         return;
     }
     event.preventDefault();
+    // A held handle owns the value until it is released.
+    if (drag) return;
     stopAnimation();
     visitorMove(next);
   });
