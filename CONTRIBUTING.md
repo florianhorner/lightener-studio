@@ -33,9 +33,8 @@ license intact." sentence). Reuse it verbatim on every attribution surface: the
 README, the GitHub repo description, release notes, and forum / Discussions posts.
 
 The integration is heavily modified, so never describe it as a plain re-bundle of
-upstream or imply Lightener Studio ships the original code. That claim is false and has
-recurred across the README, the repo description, and release drafts. Examples CI
-rejects (shown here, exempted by the trailing marker):
+upstream or imply Lightener Studio ships the original code. Examples CI rejects (shown
+here, exempted by the trailing marker):
 
 > `everything upstream included, unchanged` / `bundled upstream integration untouched` / `included as-is from upstream` <!-- lint-attribution-ok -->
 
@@ -69,6 +68,7 @@ js/                            # TypeScript — Lit 3.x frontend card
     lightener-curve-card.ts    # Main card component
     components/                # Sub-components (graph, legend, scrubber, footer)
     utils/                     # Data helpers, curve math, presets, save-lifecycle reducer, types
+    demo/                      # Demo page examples (built to docs/demo-studies.js)
   playwright/                  # Built-bundle browser, membership, responsive, and skew proof
   scripts/scenecast/           # Demo-capture engine (runner.mjs, capture.html, integration tests)
   scenes/                      # Per-project Scenecast choreography (lightener.scene.mjs)
@@ -246,6 +246,31 @@ Notes:
   need a browser refresh. Python changes still require a manual HA restart or
   equivalent reload on your test box.
 
+## Demo page
+
+Build the demo bundles with `cd js && npm run build`, then serve the repository
+root with `python3 -m http.server 8000` and open
+`http://localhost:8000/docs/index.html`. Use `?attract` to run the opening Room
+brightness sweep in an automated browser. `AUTO_PREVIEW` in `docs/index.html`
+sets the default for Preview on lights. Use `?autopreview=0` to turn it off for
+one load; the Room sweep still plays after the two-second deadline, without
+light commands. The three
+illustrations load from the separate `demo-studies.js` bundle.
+
+Keep private card access in the page's adapter and list each dependency in
+`DEMO_INTERNALS`. The wrapper browser spec checks that contract against the
+built card.
+
+- `cta-hacs-install` counts the Marketplace link. From the first stable
+  release that publishes this page (GitHub Pages deploys on stable feature
+  releases), `cta-repo-docs` counts the header GitHub link instead of the
+  earlier "Install and save your first curve" link; both point to the README's
+  Installing section. `cta-open-room-lab` is retired with that release.
+- `demo-preview-on` and `demo-preview-off` count visitor switch changes.
+  `demo-room-drag` counts the first Room brightness move.
+  `demo-shape-drag` counts the first adjustment in the shape example.
+  Each demo event counts at most once per page view when GoatCounter is ready.
+
 ## Tooling
 
 ### Python (backend)
@@ -323,7 +348,8 @@ demo in sync with the shipped card.
 Four mechanisms make forgetting that rebuild hard to miss, in rising order of
 authority. `scripts/test-fast frontend` ends with a build-free warning
 (`scripts/check-bundle-freshness`) when an uncommitted edit to a bundled source
-is missing from the bundles. Wherever pre-commit runs, the
+is missing from the bundles; `docs/demo-studies.js` and its `js/src/demo/`
+sources rely on the build checks below instead. Wherever pre-commit runs, the
 `frontend-bundle-build` hook does the real build, so a commit that touches a
 non-test `js/src/**/*.ts` or `js/dev/fake-ha.js` stops until the regenerated
 files are staged with it. `scripts/preflight` and `lint.yml` both rebuild and
@@ -469,8 +495,8 @@ browser, OS/CPU, deterministic distribution, raw samples, median, p95, and
 threshold. CI asserts the protocol and UI result, not a hard wall-clock limit:
 shared runners are too noisy for a reliable timing gate. Review the attached
 p95 report on a named machine against 250 ms at 100 candidates, 750 ms at
-1,000, and 100 ms for warmed search. If a target fails, optimize in the same
-membership branch and rerun before considering virtualization.
+1,000, and 100 ms for warmed search. If a target fails, optimize and rerun before
+considering virtualization.
 
 <a id="hacs-brand-assets"></a>
 

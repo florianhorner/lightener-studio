@@ -116,6 +116,11 @@ printf 'export const extra = 1;\n' > "$root/js/src/extra.ts"
 check "$root" 1 "js/src/extra.ts" \
   "status.showUntrackedFiles=no does not hide a new source"
 
+root="$(fixture demo-only)"
+mkdir -p "$root/js/src/demo"
+printf 'export const example = 1;\n' > "$root/js/src/demo/example.ts"
+check "$root" 0 "" "a demo example source does not ask for a card-bundle rebuild"
+
 root="$(fixture dev-only)"
 printf 'window.fakeHa = 2;\n' > "$root/js/dev/fake-ha.js"
 check "$root" 1 "fake-ha copy are edited, but $NOT_REBUILT:

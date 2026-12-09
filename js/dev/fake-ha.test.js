@@ -103,4 +103,33 @@ describe('dev fake Home Assistant harness', () => {
     input.dispatchEvent(new Event('input', { bubbles: true }));
     expect(selected).toEqual(['light.available_wall_sconce']);
   });
+
+  it('lets the public demo hide the fixture lights and its logging', async () => {
+    const logs = [];
+    const original = console.info;
+    console.info = (...args) => logs.push(args);
+    try {
+      const preview = createPreviewHass({ delayMs: 0, quiet: true, availableLights: [] });
+      preview.loadCurves(scenarios.default);
+
+      const candidates = await preview.hass.callWS({ type: 'lightener/list_candidate_lights' });
+      expect(candidates.lights.map((light) => light.entity_id)).toEqual(
+        scenarios.default.map((curve) => curve.entityId).sort()
+      );
+      const eligible = await preview.hass.callWS({ type: 'lightener/list_eligible_lights' });
+      expect(eligible.entities).toEqual([]);
+      expect(logs).toEqual([]);
+    } finally {
+      console.info = original;
+    }
+  });
+
+  it('reports the group under the integration platform the card checks', async () => {
+    const preview = createPreviewHass({ delayMs: 0 });
+    const entry = await preview.hass.callWS({
+      type: 'config/entity_registry/get',
+      entity_id: LIGHTENER_ENTITY,
+    });
+    expect(entry.platform).toBe('lightener_studio');
+  });
 });

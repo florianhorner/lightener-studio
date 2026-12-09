@@ -25,7 +25,7 @@ repos:
         pass_filenames: false
         files: '^(js/src/.*\.ts|docs/.*\.html)$'
       # Rebuild the tracked bundles whenever a bundled source is committed.
-      # Three generated files ship to users (two rollup outputs plus the
+      # Four generated files ship to users (three rollup outputs plus the
       # docs/fake-ha.js copy), lint.yml rebuilds and hard-fails on any diff,
       # and the Playwright fixtures load the committed bundle rather than the
       # source. Doing the real build here catches "I edited js/src and forgot

@@ -11,17 +11,19 @@ export default defineConfig({
       // root (js/); allowExternal includes the panel from its sibling directory.
       allowExternal: true,
       include: ['src/**/*.ts', '../custom_components/lightener_studio/frontend/lightener-panel.js'],
-      exclude: ['src/**/*.test.ts', 'src/**/*.bench.ts', 'src/test-guarded-backend.ts'],
+      exclude: [
+        'src/**/*.test.ts',
+        'src/**/*.bench.ts',
+        'src/test-guarded-backend.ts',
+        'src/demo/**',
+      ],
       reporter: ['text', 'html', 'lcov'],
-      // Floor, not ratchet, and aggregate rather than per-file. Measured on
-      // this branch: branches 86.05 (1672/1943), with statements, functions
-      // and lines around 92.45/94.23/94.57. Only the branch figure is exact —
-      // the other three move by a single covered unit between otherwise
-      // identical runs, so quoting them to two decimals would be a number
-      // nobody can reproduce. lightener-curve-card.ts and the panel are both
-      // INCLUDED now; the card used to be exempt, so nothing guarded the
-      // largest file in the tree. Set ~4pp below to allow legitimate refactor
-      // churn; raise when the baseline moves.
+      // Floor, not ratchet, and aggregate rather than per-file. Statements,
+      // functions and lines move by a single covered unit between otherwise
+      // identical runs, so only the branch figure is reproducible.
+      // lightener-curve-card.ts and the panel are both included. Set about
+      // 4pp below the measured baseline to allow refactor churn; raise when
+      // the baseline moves.
       thresholds: {
         lines: 90,
         branches: 81,

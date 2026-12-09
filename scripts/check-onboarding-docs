@@ -84,9 +84,8 @@ def check(root: Path) -> list[str]:
         for url in demo_links.urls
         if urlsplit(url).netloc == "github.com"
     }
-    for anchor in ANCHORS[:2]:
-        if (f"/{REPOSITORY}", anchor) not in demo_targets:
-            errors.append(f"docs/index.html: missing guide destination #{anchor}")
+    if (f"/{REPOSITORY}", "installing") not in demo_targets:
+        errors.append("docs/index.html: missing guide destination #installing")
 
     domain = manifest.get("domain")
     if not domain:
