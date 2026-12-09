@@ -1,5 +1,5 @@
 import { css, html } from 'lit';
-import { COARSE_MEDIA, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
+import { COARSE_MEDIA, MOBILE_MEDIA, TOUCH_TARGET } from '../utils/breakpoint-styles.js';
 import { UI } from '../utils/strings.js';
 
 /**
@@ -143,7 +143,7 @@ export const previewToggleStyles = css`
   }
   @media ${MOBILE_MEDIA}, ${COARSE_MEDIA} {
     .preview-toggle-btn {
-      min-height: 44px;
+      min-height: ${TOUCH_TARGET};
     }
   }
 `;

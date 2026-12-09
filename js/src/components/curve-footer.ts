@@ -1,6 +1,11 @@
 import { LitElement, html, css } from 'lit';
 import { property } from 'lit/decorators.js';
-import { COARSE_MEDIA, COMPACT_SHELL, MOBILE_MEDIA } from '../utils/breakpoint-styles.js';
+import {
+  COARSE_MEDIA,
+  COMPACT_SHELL,
+  MOBILE_MEDIA,
+  TOUCH_TARGET,
+} from '../utils/breakpoint-styles.js';
 import { safeDefine } from '../utils/safe-define.js';
 import { UI } from '../utils/strings.js';
 
@@ -118,7 +123,7 @@ export class CurveFooter extends LitElement {
     }
     @media ${MOBILE_MEDIA}, ${COARSE_MEDIA} {
       button {
-        min-height: 44px;
+        min-height: ${TOUCH_TARGET};
       }
     }
     @container ${COMPACT_SHELL} {
@@ -126,8 +131,8 @@ export class CurveFooter extends LitElement {
         gap: 4px;
       }
       button {
-        min-width: 44px;
-        min-height: 44px;
+        min-width: ${TOUCH_TARGET};
+        min-height: ${TOUCH_TARGET};
         padding-inline: 8px;
       }
       .btn-cancel {

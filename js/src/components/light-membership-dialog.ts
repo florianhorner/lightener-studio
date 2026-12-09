@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
+import { TOUCH_TARGET } from '../utils/breakpoint-styles.js';
 import { property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import {
@@ -108,8 +109,8 @@ export class LightMembershipDialog extends LitElement {
       font-weight: 650;
     }
     .close {
-      width: 44px;
-      height: 44px;
+      width: ${TOUCH_TARGET};
+      height: ${TOUCH_TARGET};
       margin: -3px -5px -3px auto;
       border: 0;
       border-radius: 6px;
@@ -144,7 +145,7 @@ export class LightMembershipDialog extends LitElement {
     input[type='search'],
     select {
       width: 100%;
-      height: 44px;
+      height: ${TOUCH_TARGET};
       box-sizing: border-box;
       border: 1px solid var(--divider-color, #d7dde1);
       border-radius: 6px;
@@ -165,7 +166,7 @@ export class LightMembershipDialog extends LitElement {
       gap: 4px 18px;
     }
     .scope-option {
-      min-height: 44px;
+      min-height: ${TOUCH_TARGET};
       display: inline-flex;
       align-items: center;
       gap: 9px;
@@ -276,7 +277,7 @@ export class LightMembershipDialog extends LitElement {
       margin-bottom: 4px;
     }
     .action {
-      min-height: 44px;
+      min-height: ${TOUCH_TARGET};
       padding: 0 16px;
       border-radius: 6px;
       border: 1px solid var(--divider-color, #d7dde1);

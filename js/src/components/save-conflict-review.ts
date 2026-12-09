@@ -1,4 +1,5 @@
 import { LitElement, html, css, type PropertyValues } from 'lit';
+import { TOUCH_TARGET } from '../utils/breakpoint-styles.js';
 import { property, state } from 'lit/decorators.js';
 import { safeDefine } from '../utils/safe-define.js';
 import { UI } from '../utils/strings.js';
@@ -66,10 +67,10 @@ export class SaveConflictReview extends LitElement {
       align-items: center;
       gap: 6px;
       font-size: 13px;
-      min-height: 44px;
+      min-height: ${TOUCH_TARGET};
     }
     button {
-      min-height: 44px;
+      min-height: ${TOUCH_TARGET};
       border: 1px solid var(--divider-color, #ddd);
       border-radius: 6px;
       background: transparent;
