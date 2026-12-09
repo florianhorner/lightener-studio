@@ -28,6 +28,18 @@
 # requirements-ha-runtime.txt. Without that check a bootstrap run would delete
 # the list silently.
 #
+# PR policy:
+# - Check weekly.
+# - Version updates: group routine minor/patch updates per ecosystem.
+# - Version updates: keep other major updates separate.
+# - Version updates: keep Vitest and its providers together, including majors.
+# - Group security updates separately per ecosystem, including majors and Vitest.
+# - Allow at most two open version-update PRs per ecosystem.
+#   Security-update PRs bypass this cap; no separate limit is configurable.
+#
+# Keep the `minor` and `sec` group names at most five characters. A longer name
+# can push the grouped commit subject past the 72-character limit.
+#
 # Spec: https://github.com/florianhorner/engineering-standards/blob/main/specs/commit-message-spec.md#bot-allowlist
 # BEGIN: commit-message-standards
 version: 2
@@ -36,13 +48,24 @@ updates:
     directory: "/js"
     schedule:
       interval: "weekly"
-    # Vitest and its providers require matching versions, including major bumps.
+    open-pull-requests-limit: 2
     groups:
+      # Keep first: dependencies use the first matching group.
+      # Vitest and its providers require matching versions, including major bumps.
       vitest:
         patterns:
           - "vitest"
           - "@vitest/*"
-    open-pull-requests-limit: 5
+      minor:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      sec:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
     commit-message:
       prefix: "chore"
       prefix-development: "chore"
@@ -52,7 +75,18 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
+    groups:
+      minor:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      sec:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
     commit-message:
       prefix: "chore"
       prefix-development: "chore"
@@ -76,7 +110,18 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
+    groups:
+      minor:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      sec:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
     commit-message:
       prefix: "chore"
       include: "scope"

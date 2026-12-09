@@ -93,6 +93,15 @@ describe('toolbar and rows under Room', () => {
     card.setConfig({ entity: 'light.group', title: 'Reading room' });
     await card.updateComplete;
     expect(groupLine()).toBeUndefined();
+    // An empty or blank title falls back to the group name, with no repeated group line.
+    for (const title of ['', '   ']) {
+      card.setConfig({ entity: 'light.group', title: 'Evening shapes' });
+      await card.updateComplete;
+      card.setConfig({ entity: 'light.group', title });
+      await card.updateComplete;
+      expect(heading()).toBe('Reading room');
+      expect(groupLine()).toBeUndefined();
+    }
     card.setConfig({ type: 'custom:lightener-curve-card' });
     await card.updateComplete;
     expect(heading()).toBe('Brightness shapes');

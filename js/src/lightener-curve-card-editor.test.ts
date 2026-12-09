@@ -204,6 +204,19 @@ describe('editing the config emits config-changed', () => {
     });
   });
 
+  it.each([
+    { entity: 'light.group_a', placeholder: 'Group A' },
+    { entity: 'light.missing', placeholder: 'light.missing' },
+    { entity: undefined, placeholder: 'Brightness shapes' },
+  ])(
+    'offers the heading the card would show as the title placeholder: $entity',
+    async ({ entity, placeholder }) => {
+      const { editor } = await mountEditor(entity ? { entity } : {});
+      const titleInput = editor.renderRoot.querySelectorAll('input')[1] as HTMLInputElement;
+      expect(titleInput.placeholder).toBe(placeholder);
+    }
+  );
+
   it('keeps an opt-in joy key when the title changes', async () => {
     const { editor, changes } = await mountEditor({
       entity: 'light.group_a',

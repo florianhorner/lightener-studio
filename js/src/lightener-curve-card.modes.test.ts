@@ -1816,11 +1816,27 @@ describe('suggested shapes: adopting', () => {
   });
 
   it.each([
-    'a blocked administrator with suggestible lights',
-    'names that give nothing',
-    'a draft offered for recovery',
-    'a suggestion already showing',
-  ])('Suggest shapes is disabled: %s', async (why) => {
+    {
+      why: 'a group that is loading',
+      reason: 'The shapes are loading.',
+    },
+    {
+      why: 'a blocked administrator with suggestible lights',
+      reason: 'Editing is unavailable right now.',
+    },
+    {
+      why: 'names that give nothing',
+      reason: 'These lights all suggest the same shape.',
+    },
+    {
+      why: 'a draft offered for recovery',
+      reason: 'Recover or discard the offered draft first.',
+    },
+    {
+      why: 'a suggestion already showing',
+      reason: 'Suggested shapes are already showing.',
+    },
+  ])('Suggest shapes is disabled: $why', async ({ why, reason }) => {
     const user = crypto.randomUUID();
     const group = `light.room_${crypto.randomUUID()}`;
     if (why === 'a draft offered for recovery') {
@@ -1843,12 +1859,23 @@ describe('suggested shapes: adopting', () => {
       card.requestUpdate();
       await settle(card);
     }
+    if (why === 'a group that is loading') {
+      // A reload in flight after a group switch: the saved baseline is gone too,
+      // so the loading reason must win over the editing one.
+      const loading = state as unknown as { _load: { loading: boolean }; _baseline: unknown };
+      loading._baseline = null;
+      loading._load = { ...loading._load, loading: true };
+      card.requestUpdate();
+      await settle(card);
+    }
     if (why === 'a draft offered for recovery')
       expect(card.renderRoot.querySelector('[data-draft-recover]')).not.toBeNull();
     expect(prompt(card) !== null).toBe(why === 'a suggestion already showing');
     const shown = state._suggestion;
     const item = await chooseSuggest(card);
     expect(item.disabled).toBe(true);
+    const descriptionId = item.getAttribute('aria-describedby');
+    expect(card.renderRoot.querySelector(`#${descriptionId}`)?.textContent?.trim()).toBe(reason);
     expect(state._suggestion).toBe(shown);
     expect(notice(card)).toBeNull();
     expect(state._isDirty).toBe(false);
