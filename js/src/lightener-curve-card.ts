@@ -1992,7 +1992,10 @@ export class LightenerCurveCard extends LitElement {
     this._invitationFromView = !this.editMode;
     if (!automatic) this._requestEdit();
     this._invitationMotionUnsubscribe?.();
-    this._invitationMotionUnsubscribe = onReducedMotionStart(() => this._invitation.freeze());
+    // Only a moving run freezes; one already shown in held steps keeps stepping.
+    this._invitationMotionUnsubscribe = onReducedMotionStart(() => {
+      if (this._invitation.animated) this._invitation.freeze();
+    });
     recordInvitationProgress(this._entityId, 'seen');
   }
 

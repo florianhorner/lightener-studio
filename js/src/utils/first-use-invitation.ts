@@ -141,6 +141,8 @@ export class FirstUseInvitation {
   public roomPosition: number | null = null;
   public presetHighlighted = false;
   public frozen = false;
+  /** True while the current run moves; a run shown in held steps has nothing to freeze. */
+  public animated = false;
   private _cancelFrame: (() => void) | null = null;
   private _generation = 0;
 
@@ -191,6 +193,7 @@ export class FirstUseInvitation {
     const removed = removePointEdit([added], 0, addedIndex)![0];
     const roomStart = Math.max(0, Math.min(100, roomPosition ?? 100));
     const smooth = animate && !this.still();
+    this.animated = smooth;
     const t = INVITATION_TIMELINE;
     // Start toward the far end, including when the user's Room position is already zero.
     const firstRoomEnd = roomStart <= 50 ? 100 : 0;
@@ -486,6 +489,7 @@ export class FirstUseInvitation {
     this.roomPosition = null;
     this.presetHighlighted = false;
     this.frozen = false;
+    this.animated = false;
     this.changed();
   }
 }

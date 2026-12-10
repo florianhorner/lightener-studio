@@ -2427,6 +2427,23 @@ describe('ripple: a shape change ripples in', () => {
       expect(editor._invitation.frozen).toBe(false);
     });
 
+    it('OS reduced motion starting leaves an example held by the switch still stepping', async () => {
+      const listeners = captureReducedMotion();
+      const { card } = await rippleCard();
+      setAnimationsOff(testUser, true);
+      await card.updateComplete;
+      const editor = card as unknown as {
+        _toggleCanvasHelp(): void;
+        _invitation: { curve: unknown; frozen: boolean };
+      };
+      editor._toggleCanvasHelp();
+      expect(editor._invitation.curve).not.toBeNull();
+      // Every listener hears it, including the one the example added when it started.
+      startReducedMotion(listeners);
+      expect(editor._invitation.frozen).toBe(false);
+      card.remove();
+    });
+
     it('a removed card does not land its Undo when switched off', async () => {
       const { card } = await rippleCard();
       await choose(card, 'late_starter');
