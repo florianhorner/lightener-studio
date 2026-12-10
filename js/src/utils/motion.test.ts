@@ -32,6 +32,11 @@ import {
   DRAW_IN_STAGGER_MS,
   drawInClearMs,
   momentPlays,
+  motionSuppressed,
+  animationsOff,
+  setAnimationsOff,
+  onAnimationsChange,
+  resetAnimationsForTest,
   rippleDurationMs,
   rippleFrame,
   rippleKnots,
@@ -186,17 +191,169 @@ describe('momentPlays', () => {
 
   it('plays a moment whose flag is on', () => {
     reduced(false);
-    expect(momentPlays({ ...JOY_DEFAULTS, ripple: true }, 'ripple')).toBe(true);
+    expect(momentPlays({ ...JOY_DEFAULTS, ripple: true }, 'ripple', false)).toBe(true);
   });
 
   it('never plays a moment whose flag is off', () => {
     reduced(false);
-    expect(momentPlays({ ...JOY_DEFAULTS, ripple: false }, 'ripple')).toBe(false);
+    expect(momentPlays({ ...JOY_DEFAULTS, ripple: false }, 'ripple', false)).toBe(false);
   });
 
   it('never plays under reduced motion', () => {
     reduced(true);
-    expect(momentPlays({ ...JOY_DEFAULTS, settle: true }, 'settle')).toBe(false);
+    expect(momentPlays({ ...JOY_DEFAULTS, settle: true }, 'settle', false)).toBe(false);
+  });
+
+  it.each([
+    [false, false, true],
+    [true, false, false],
+    [false, true, false],
+    [true, true, false],
+  ])('with Animations off=%s and reduced motion=%s plays=%s', (off, os, plays) => {
+    reduced(os);
+    expect(momentPlays({ ...JOY_DEFAULTS, ripple: true }, 'ripple', off)).toBe(plays);
+    expect(motionSuppressed(off)).toBe(!plays);
+  });
+});
+
+describe('Animations preference', () => {
+  const key = (user: string) => `lightener:animations:v1:${user}`;
+  beforeEach(() => {
+    resetAnimationsForTest();
+    localStorage.clear();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    resetAnimationsForTest();
+    localStorage.clear();
+  });
+
+  it('is on by default, with nothing stored', () => {
+    expect(animationsOff('u1')).toBe(false);
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('remembers the choice per Home Assistant user', () => {
+    setAnimationsOff('u1', true);
+    expect(localStorage.getItem(key('u1'))).toBe('off');
+    expect(animationsOff('u1')).toBe(true);
+    expect(animationsOff('u2')).toBe(false);
+    expect(localStorage.getItem(key('u2'))).toBeNull();
+    // Only `off` is stored: turning animations back on removes the key.
+    setAnimationsOff('u1', false);
+    expect(localStorage.getItem(key('u1'))).toBeNull();
+    expect(animationsOff('u1')).toBe(false);
+  });
+
+  it('reads a choice stored by an earlier page', () => {
+    localStorage.setItem(key('u1'), 'off');
+    expect(animationsOff('u1')).toBe(true);
+  });
+
+  it('ignores an unknown stored value', () => {
+    localStorage.setItem(key('u1'), 'maybe');
+    expect(animationsOff('u1')).toBe(false);
+  });
+
+  it('keeps the choice for this page when storage is blocked', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    expect(animationsOff('u1')).toBe(false);
+    expect(() => setAnimationsOff('u1', true)).not.toThrow();
+    expect(animationsOff('u1')).toBe(true);
+  });
+
+  it('tells every listener about a change, until unsubscribed', () => {
+    const a = vi.fn();
+    const b = vi.fn();
+    const offA = onAnimationsChange(a);
+    onAnimationsChange(b);
+    setAnimationsOff('u1', true);
+    expect(a).toHaveBeenCalledOnce();
+    expect(b).toHaveBeenCalledOnce();
+    offA();
+    setAnimationsOff('u1', false);
+    expect(a).toHaveBeenCalledOnce();
+    expect(b).toHaveBeenCalledTimes(2);
+  });
+
+  it('follows a change made in another tab for the same user', () => {
+    setAnimationsOff('u1', true);
+    const listener = vi.fn();
+    onAnimationsChange(listener);
+    localStorage.removeItem(key('u1'));
+    window.dispatchEvent(new StorageEvent('storage', { key: key('u1'), newValue: null }));
+    expect(listener).toHaveBeenCalledOnce();
+    expect(animationsOff('u1')).toBe(false);
+  });
+
+  it('rereads every choice when another tab clears storage', () => {
+    setAnimationsOff('u1', true);
+    setAnimationsOff('u2', true);
+    const listener = vi.fn();
+    onAnimationsChange(listener);
+    localStorage.clear();
+    window.dispatchEvent(new StorageEvent('storage', { key: null }));
+    expect(listener).toHaveBeenCalledOnce();
+    expect(animationsOff('u1')).toBe(false);
+    expect(animationsOff('u2')).toBe(false);
+  });
+
+  it('ignores storage changes for other keys', () => {
+    setAnimationsOff('u1', true);
+    const listener = vi.fn();
+    onAnimationsChange(listener);
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'lightener:first-use:v1:light.x', newValue: 'seen' })
+    );
+    expect(listener).not.toHaveBeenCalled();
+    expect(animationsOff('u1')).toBe(true);
+  });
+
+  it('stops listening to other tabs once the last listener leaves', () => {
+    const add = vi.spyOn(window, 'addEventListener');
+    const remove = vi.spyOn(window, 'removeEventListener');
+    const offA = onAnimationsChange(vi.fn());
+    const offB = onAnimationsChange(vi.fn());
+    expect(add.mock.calls.filter(([type]) => type === 'storage')).toHaveLength(1);
+    offA();
+    expect(remove.mock.calls.filter(([type]) => type === 'storage')).toHaveLength(0);
+    offB();
+    expect(remove.mock.calls.filter(([type]) => type === 'storage')).toHaveLength(1);
+  });
+
+  it('reads storage on every call, so a change made while nobody listened is seen', () => {
+    setAnimationsOff('u1', true);
+    setAnimationsOff('u1', false);
+    onAnimationsChange(vi.fn())();
+    // Another tab wrote this meanwhile; no storage event reached this page.
+    localStorage.setItem(key('u1'), 'off');
+    expect(animationsOff('u1')).toBe(true);
+  });
+
+  it('keeps a choice that storage refused after the last listener leaves', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    setAnimationsOff('u1', true);
+    onAnimationsChange(vi.fn())();
+    expect(animationsOff('u1')).toBe(true);
+  });
+
+  it('keeps a turn-on that storage refused to record', () => {
+    setAnimationsOff('u1', true);
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    setAnimationsOff('u1', false);
+    expect(animationsOff('u1')).toBe(false);
   });
 });
 

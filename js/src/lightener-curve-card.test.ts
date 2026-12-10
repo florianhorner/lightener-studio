@@ -384,7 +384,7 @@ describe('lightener-curve-card — inside a Home Assistant dashboard', () => {
 });
 
 describe('lightener-curve-card — light management', () => {
-  it('opens the transactional Edit lights dialog and gates the graph until close', async () => {
+  it('opens the transactional Add or remove lights dialog and gates the graph until close', async () => {
     const { card, hass } = await mountCard({
       'light.a': { brightness: { '100': '100' } },
     });
@@ -429,7 +429,7 @@ describe('lightener-curve-card — light management', () => {
     };
     await legend.updateComplete;
     await Promise.resolve();
-    // Edit lights lives in the Manage menu, which closed when it opened.
+    // Add or remove lights lives in the Manage menu, which closed when it opened.
     expect(legend.shadowRoot?.activeElement).toBe(
       legend.shadowRoot?.querySelector('.manage-trigger')
     );
@@ -467,7 +467,7 @@ describe('lightener-curve-card — light management', () => {
       await Promise.resolve();
 
       expect(diagnostic).toHaveBeenCalledWith(
-        '[Lightener] Could not restore focus after closing Edit lights:',
+        '[Lightener] Could not restore focus after closing Add or remove lights:',
         failure
       );
       expect(unhandled).not.toHaveBeenCalled();
@@ -478,7 +478,7 @@ describe('lightener-curve-card — light management', () => {
     }
   );
 
-  it('does not restore background focus when Edit lights reopens during legend rendering', async () => {
+  it('does not restore background focus when Add or remove lights reopens during legend rendering', async () => {
     const { card } = await mountCard({
       'light.a': { brightness: { '100': '100' } },
     });
@@ -5756,7 +5756,7 @@ describe('suggested shapes: first open', () => {
     expect(card.dirty).toBe(false);
   });
 
-  it('is hidden while Edit lights is open and back when it closes', async () => {
+  it('is hidden while Add or remove lights is open and back when it closes', async () => {
     const { card, state } = await mountSuggestible({ suggest: true });
     const graph = card.renderRoot.querySelector('curve-graph')!;
     await state._openMembershipEditor();

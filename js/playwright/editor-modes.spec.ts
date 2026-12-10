@@ -449,7 +449,9 @@ for (const viewport of [
               .filter((el) => el.getAttribute('text-anchor') === 'middle')
               .map((el) => box(el).bottom)
           ),
-          rendered: Math.min(...ticks.map((el) => parseFloat(getComputedStyle(el).fontSize) * scale)),
+          rendered: Math.min(
+            ...ticks.map((el) => parseFloat(getComputedStyle(el).fontSize) * scale)
+          ),
           yTicksLeft: Math.min(
             ...ticks
               .filter((el) => el.getAttribute('text-anchor') === 'end')
@@ -461,9 +463,9 @@ for (const viewport of [
           svgLeft: box(svg).left,
         };
       });
-    await expect.poll(async () => (await geometry()).captionTop).toBeGreaterThanOrEqual(
-      (await geometry()).xTickBottom
-    );
+    await expect
+      .poll(async () => (await geometry()).captionTop)
+      .toBeGreaterThanOrEqual((await geometry()).xTickBottom);
     const g = await geometry();
     expect(g.rendered).toBeGreaterThanOrEqual(10.99);
     // The rotated title's line box reaches about 2px past the graph's edge at every size; its glyphs do not.
@@ -487,7 +489,9 @@ for (const viewport of [
     await expect(caption).toBeVisible();
     await expect(page.locator('curve-graph .x-axis-label')).toBeHidden();
     await expect
-      .poll(async () => (await room(page).boundingBox())!.y + (await room(page).boundingBox())!.height)
+      .poll(
+        async () => (await room(page).boundingBox())!.y + (await room(page).boundingBox())!.height
+      )
       .toBeLessThanOrEqual(viewport.height);
     const graph = await graphBox(page);
     expect(graph.height).toBeGreaterThanOrEqual(160);
@@ -1111,7 +1115,7 @@ test.describe('non-administrators', () => {
     await expect(editPill(page)).toHaveCount(0);
     expect(await exitState(page)).toBe('empty');
     await more(page).click();
-    await expect(page.locator('.more-menu .more-item')).toHaveText(['Show me how']);
+    await expect(page.locator('.more-menu .more-item')).toHaveText(['Show me how', 'Animations']);
     await page.keyboard.press('Escape');
     const before = await snapshot(page);
 
@@ -1198,25 +1202,51 @@ test.describe('one visible copy at the 640px and 1100px shell boundaries', () =>
 test.describe('⋮ menu', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('lists Show me how, Suggest shapes, Edit lights, New group and Delete group; Edit lights opens the membership dialog', async ({
+  test('lists Show me how, Animations, Suggest shapes, Add or remove lights, New group and Delete group; Add or remove lights opens the membership dialog', async ({
     page,
   }) => {
     await ready(page);
     await more(page).click();
     await expect(page.locator('.more-menu .more-item')).toHaveText([
       'Show me how',
+      'Animations',
       'Suggest shapes',
-      'Edit lights',
+      'Add or remove lights',
       'New group',
       'Delete group',
     ]);
-    await page.getByRole('button', { name: 'Edit lights', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Edit lights' });
+    await page.getByRole('button', { name: 'Add or remove lights', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add or remove lights' });
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('.list')).toHaveAttribute('aria-busy', 'false');
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     expect(await page.evaluate(() => window.__TOOLBAR__.saves.length)).toBe(0);
+  });
+
+  test('leads each item with a Home Assistant icon, aligned in one column', async ({ page }) => {
+    await ready(page);
+    await more(page).click();
+    const icons = page.locator('.more-menu .more-item .more-icon');
+    await expect(icons).toHaveCount(6);
+    const boxes = await icons.evaluateAll((list) =>
+      list.map((icon) => {
+        const box = icon.getBoundingClientRect();
+        const label = icon.parentElement!.getBoundingClientRect();
+        return { x: box.x, width: box.width, height: box.height, before: box.x - label.x < 20 };
+      })
+    );
+    for (const box of boxes) {
+      expect(box.width).toBe(24);
+      expect(box.height).toBe(24);
+      expect(box.before).toBe(true);
+      expect(box.x).toBeCloseTo(boxes[0]!.x, 0);
+    }
+    const switchBox = await page
+      .locator('.more-menu .animations-toggle .more-switch')
+      .boundingBox();
+    const itemBox = await page.locator('.more-menu .animations-toggle').boundingBox();
+    expect(switchBox!.x + switchBox!.width).toBeGreaterThan(itemBox!.x + itemBox!.width - 20);
   });
 
   test('Delete group asks first and, left unconfirmed, deletes nothing', async ({ page }) => {
@@ -1665,7 +1695,11 @@ test('phone shape chips show their names at 12px without cutting them', async ({
     .evaluateAll((els) =>
       els
         .filter((el) => el.getBoundingClientRect().width > 0)
-        .map((el) => [el.textContent, getComputedStyle(el).fontSize, el.scrollWidth <= el.clientWidth])
+        .map((el) => [
+          el.textContent,
+          getComputedStyle(el).fontSize,
+          el.scrollWidth <= el.clientWidth,
+        ])
     );
   expect(names).toEqual([
     ['Equal', '12px', true],

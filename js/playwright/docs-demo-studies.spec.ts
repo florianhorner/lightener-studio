@@ -83,8 +83,8 @@ test.describe('Demo brightness examples', () => {
       .locator('.study-key use')
       .evaluateAll((uses) => uses.map((use) => use.getAttribute('href')));
     await page.getByRole('button', { name: 'More actions', exact: true }).click();
-    await page.getByRole('button', { name: 'Edit lights', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Edit lights' });
+    await page.getByRole('button', { name: 'Add or remove lights', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add or remove lights' });
     await dialog
       .locator('.light-row')
       .filter({ hasText: 'light.ceiling_light' })

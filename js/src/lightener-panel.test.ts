@@ -1465,7 +1465,7 @@ describe('lightener-editor-panel', () => {
     );
   });
 
-  it('gates group switching and new-group navigation while Edit lights is open', async () => {
+  it('gates group switching and new-group navigation while Add or remove lights is open', async () => {
     const Panel = customElements.get('lightener-editor-panel');
     if (!Panel) {
       throw new Error('lightener-editor-panel was not defined');
@@ -1483,7 +1483,7 @@ describe('lightener-editor-panel', () => {
     openGroupMenu(panel);
     expect(groupMenu(panel).hidden).toBe(false);
 
-    // Edit lights opening closes an open menu and gates the whole switcher
+    // Add or remove lights opening closes an open menu and gates the whole switcher
     // and the card's New group event.
     panel._card.emitMembershipState(true);
     expect(switcher.disabled).toBe(true);

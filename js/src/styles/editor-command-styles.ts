@@ -347,6 +347,51 @@ export const editorCommandStyles = css`
     text-align: left;
     white-space: nowrap;
     cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  /* Leading icons, as in Home Assistant's own menus. */
+  .more-icon {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    fill: currentColor;
+    color: var(--secondary-text-color, #616161);
+  }
+  .more-item.delete-group-btn .more-icon {
+    color: inherit;
+  }
+  .more-switch {
+    position: relative;
+    flex: none;
+    box-sizing: border-box;
+    width: 36px;
+    height: 20px;
+    margin-left: auto;
+    border: 1px solid var(--secondary-text-color, #616161);
+    border-radius: 999px;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
+  .more-switch-knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--secondary-text-color, #616161);
+    transition: transform 150ms ease;
+  }
+  .animations-toggle[aria-checked='true'] .more-switch {
+    border-color: var(--primary-color, #2563eb);
+    background: var(--primary-color, #2563eb);
+  }
+  .animations-toggle[aria-checked='true'] .more-switch-knob {
+    background: var(--text-primary-color, #fff);
+    transform: translateX(16px);
   }
   .more-item:hover:not(:disabled) {
     background: color-mix(in srgb, var(--primary-text-color, #212121) 6%, transparent);
@@ -384,7 +429,9 @@ export const editorCommandStyles = css`
     cursor: default;
   }
   @media (prefers-reduced-motion: reduce) {
-    .exit-button {
+    .exit-button,
+    .more-switch,
+    .more-switch-knob {
       transition: none;
     }
   }

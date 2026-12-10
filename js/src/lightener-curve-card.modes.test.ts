@@ -765,7 +765,7 @@ describe('toolbar exit slot', () => {
     });
   }
 
-  it('View offers the Edit pill, keeps ⋮ last, and lists the four ⋮ items', async () => {
+  it('View offers the Edit pill, keeps ⋮ last, and lists the five ⋮ items', async () => {
     const { card } = await mount();
     expect(exitState(card)).toBe('view');
     const edit = toolbar(card).querySelector<HTMLButtonElement>('.edit-button')!;
@@ -777,8 +777,9 @@ describe('toolbar exit slot', () => {
     const items = await openMore(card);
     expect(items.map((item) => item.textContent?.trim())).toEqual([
       'Show me how',
+      'Animations',
       'Suggest shapes',
-      'Edit lights',
+      'Add or remove lights',
       'Delete group',
     ]);
     expect(card.renderRoot.querySelector('.coach-help, .manage-trigger')).toBeNull();
@@ -848,7 +849,7 @@ describe('toolbar exit slot', () => {
     expect(exitState(card)).toBe('empty');
     expect(toolbar(card).querySelector('.edit-button, curve-footer')).toBeNull();
     const items = await openMore(card);
-    expect(items.map((item) => item.textContent?.trim())).toEqual(['Show me how']);
+    expect(items.map((item) => item.textContent?.trim())).toEqual(['Show me how', 'Animations']);
   });
 
   it('a temporarily blocked administrator keeps the controls in place, disabled, with the reason', async () => {
@@ -863,8 +864,9 @@ describe('toolbar exit slot', () => {
     expect(exitState(card)).toBe('view');
     expect(toolbar(card).querySelector<HTMLButtonElement>('.edit-button')!.disabled).toBe(true);
     const items = await openMore(card);
-    expect(items).toHaveLength(4);
-    expect(items.slice(1).every((item) => item.disabled)).toBe(true);
+    expect(items).toHaveLength(5);
+    // Every writing item waits; Show me how and Animations come first and write nothing.
+    expect(items.slice(2).every((item) => item.disabled)).toBe(true);
     expect(card.renderRoot.querySelector('.command-status [role="alert"]')?.textContent).toContain(
       'Recovery is required'
     );
@@ -884,12 +886,13 @@ describe('toolbar exit slot', () => {
   describe('New group (set by the sidebar panel)', () => {
     const labels = (items: HTMLButtonElement[]) => items.map((item) => item.textContent?.trim());
 
-    it('is absent by default and sits between Edit lights and Delete group when offered', async () => {
+    it('is absent by default and sits between Add or remove lights and Delete group when offered', async () => {
       const { card } = await mount();
       expect(labels(await openMore(card))).toEqual([
         'Show me how',
+        'Animations',
         'Suggest shapes',
-        'Edit lights',
+        'Add or remove lights',
         'Delete group',
       ]);
       card.remove();
@@ -899,8 +902,9 @@ describe('toolbar exit slot', () => {
       await offered.updateComplete;
       expect(labels(await openMore(offered))).toEqual([
         'Show me how',
+        'Animations',
         'Suggest shapes',
-        'Edit lights',
+        'Add or remove lights',
         'New group',
         'Delete group',
       ]);
@@ -928,7 +932,7 @@ describe('toolbar exit slot', () => {
       card.canCreateGroup = true;
       (card as unknown as { _groupDeleted: boolean })._groupDeleted = true;
       await card.updateComplete;
-      expect(labels(await openMore(card))).toEqual(['Show me how', 'New group']);
+      expect(labels(await openMore(card))).toEqual(['Show me how', 'Animations', 'New group']);
     });
 
     it.each(['_membershipOpen', '_managingLights'])('is disabled while %s', async (flag) => {
@@ -1617,18 +1621,19 @@ describe('suggested shapes: adopting', () => {
   });
 
   it.each(['sidebar', 'dashboard'] as const)(
-    'Suggest shapes is second in ⋮ for an administrator: %s',
+    'Suggest shapes follows Animations in ⋮ for an administrator: %s',
     async (surface) => {
       const { card } = await mountSuggestible({ suggest: false, surface });
       expect(card.draftSurface).toBe(surface);
       const items = await openMore(card);
       expect(items.map((item) => item.textContent?.trim())).toEqual([
         'Show me how',
+        'Animations',
         'Suggest shapes',
-        'Edit lights',
+        'Add or remove lights',
         'Delete group',
       ]);
-      expect(items[1].disabled).toBe(false);
+      expect(items[2].disabled).toBe(false);
     }
   );
 
@@ -1651,7 +1656,7 @@ describe('suggested shapes: adopting', () => {
     expect(hass.callService).not.toHaveBeenCalled();
   });
 
-  it.each(['Edit lights is open', 'a new light is still drawing in'])(
+  it.each(['Add or remove lights is open', 'a new light is still drawing in'])(
     'Suggest shapes refuses while %s and keeps Undo',
     async (why) => {
       const { card, state, hass, prior } = await mountSuggestible({ suggest: false });
@@ -1663,7 +1668,7 @@ describe('suggested shapes: adopting', () => {
       // An older step the suggestion would otherwise clear.
       const history = [structuredClone(prior)];
       state._undoStack = history;
-      if (why === 'Edit lights is open') internal._membershipOpen = true;
+      if (why === 'Add or remove lights is open') internal._membershipOpen = true;
       else internal._drawIn = { ids: new Set(), token: 1, ready: false };
       internal._runSuggest();
       await settle(card);
@@ -1761,7 +1766,7 @@ describe('suggested shapes: adopting', () => {
     // One light gives no suggestion: nothing shows.
     { left: ['light.a'], shown: null },
   ])(
-    'Edit lights removing a light keeps a by-itself suggestion for the lights left: $left',
+    'Add or remove lights removing a light keeps a by-itself suggestion for the lights left: $left',
     async ({ left, shown }) => {
       const { card, state, hass } = await mountSuggestible();
       expect(prompt(card)).not.toBeNull();

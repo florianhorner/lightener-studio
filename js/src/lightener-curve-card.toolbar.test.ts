@@ -5,6 +5,7 @@ import type { LightenerCurveCard } from './lightener-curve-card.js';
 import type { CurveFooter } from './components/curve-footer.js';
 import type { Hass, LightCurve } from './utils/types.js';
 import type { SaveAction } from './utils/save-lifecycle.js';
+import { resetAnimationsForTest } from './utils/motion.js';
 
 type Editor = {
   _coach: { interrupt: () => void; toggle: (dirty: boolean) => void };
@@ -27,11 +28,17 @@ beforeAll(async () => {
 afterEach(() => {
   document.body.replaceChildren();
   sessionStorage.clear();
+  localStorage.clear();
+  resetAnimationsForTest();
 });
 
-async function mount(host = document.body.appendChild(document.createElement('div'))) {
+async function mount(
+  host = document.body.appendChild(document.createElement('div')),
+  options: { admin?: boolean; userId?: string } = {}
+) {
   const hass = {
-    user: { is_admin: true },
+    // Navigation drafts are kept per user id, so only the tests that need a user name one.
+    user: { id: options.userId, is_admin: options.admin ?? true },
     states: { 'light.group': { state: 'on', attributes: {} } },
     callWS: vi.fn(testBackend({ 'light.a': { brightness: { '1': '1', '100': '100' } } })),
     callService: vi.fn().mockResolvedValue(undefined),
@@ -502,4 +509,96 @@ describe('dashboard card header', () => {
       expect(dock.style.getPropertyValue('--lightener-dock-hold')).toBe('');
     });
   });
+});
+
+describe('Animations switch', () => {
+  const more = (root: ParentNode) => root.querySelector<HTMLButtonElement>('.more-button')!;
+  const toggle = (root: ParentNode) =>
+    root.querySelector<HTMLButtonElement>('.more-menu .animations-toggle');
+
+  const named = { userId: 'toolbar-user' };
+
+  async function openMore(card: LightenerCurveCard, root: ParentNode) {
+    more(root).click();
+    await card.updateComplete;
+    return toggle(root)!;
+  }
+
+  it.each([
+    ['an admin', { admin: true }],
+    ['a non-admin', { admin: false }],
+  ])('sits in ⋮ under Show me how for %s', async (_name, options) => {
+    const { card, host } = await mount(undefined, { ...named, ...options });
+    expect(toggle(host)).toBeNull();
+    const button = await openMore(card, host);
+    expect(button.previousElementSibling?.classList.contains('show-me-how')).toBe(true);
+    expect(button.getAttribute('role')).toBe('switch');
+    expect(button.textContent?.trim()).toBe('Animations');
+    expect(button.getAttribute('aria-checked')).toBe('true');
+    expect(button.disabled).toBe(false);
+  });
+
+  it('is in ⋮ while curves load', async () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const card = document.createElement('lightener-curve-card') as LightenerCurveCard;
+    card.toolbarHost = host;
+    card.setConfig({ entity: 'light.group', embedded: true });
+    card.hass = {
+      user: { id: 'toolbar-user', is_admin: true },
+      states: { 'light.group': { state: 'on', attributes: {} } },
+      callWS: vi.fn(() => new Promise(() => {})),
+      callService: vi.fn(),
+    } as unknown as Hass;
+    document.body.appendChild(card);
+    await card.updateComplete;
+    expect((await openMore(card, host)).disabled).toBe(false);
+  });
+
+  it('switches in place, with the menu left open and focus on the switch', async () => {
+    const { card, host, hass } = await mount(undefined, named);
+    const graph = card.renderRoot.querySelector('curve-graph')!;
+    const button = await openMore(card, host);
+    button.focus();
+    button.click();
+    await card.updateComplete;
+    expect(toggle(host)).toBe(button);
+    expect(button.getAttribute('aria-checked')).toBe('false');
+    expect(document.activeElement).toBe(button);
+    expect(card.hasAttribute('motion-off')).toBe(true);
+    expect(graph.motionOff).toBe(true);
+    button.click();
+    await card.updateComplete;
+    expect(button.getAttribute('aria-checked')).toBe('true');
+    expect(card.hasAttribute('motion-off')).toBe(false);
+    expect(host.querySelector('.more-menu')).not.toBeNull();
+    expect(card.editMode).toBe(false);
+    expect(hass.callService).not.toHaveBeenCalled();
+  });
+
+  it.each(['pointerdown', 'keydown'])(
+    'does not close the canvas help example on %s',
+    async (type) => {
+      const { card, host, hass } = await mount(undefined, named);
+      (hass.states as Record<string, unknown>)['light.a'] = { state: 'on', attributes: {} };
+      await openMore(card, host);
+      host.querySelector<HTMLButtonElement>('.canvas-help')!.click();
+      await card.updateComplete;
+      const invitation = (card as unknown as { _invitation: { curve: unknown; frozen: boolean } })
+        ._invitation;
+      expect(invitation.curve).not.toBeNull();
+      const button = await openMore(card, host);
+      button.dispatchEvent(
+        type === 'keydown'
+          ? new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true })
+          : new PointerEvent('pointerdown', { bubbles: true, composed: true })
+      );
+      await card.updateComplete;
+      expect(invitation.curve).not.toBeNull();
+      // Switching off holds the example still where it is, from its next frame.
+      button.click();
+      await card.updateComplete;
+      await vi.waitFor(() => expect(invitation.frozen).toBe(true));
+      expect(invitation.curve).not.toBeNull();
+    }
+  );
 });

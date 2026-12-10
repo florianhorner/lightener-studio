@@ -20,6 +20,10 @@
  * `(pointer: coarse)` query, and navigator.vibrate is a spy.
  */
 
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { css } from 'lit';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CurveGraph } from './curve-graph.js';
 import type { ControlPoint, CurveFrame, DrawIn, DrawOut, LightCurve } from '../utils/types.js';
@@ -40,6 +44,7 @@ import {
   toSvgY,
 } from '../utils/graph-math.js';
 import { prepareBrightnessConfig } from '../utils/interpolation.js';
+import { stillWhenMotionOff } from '../utils/motion-styles.js';
 import {
   applyPresetToCurves,
   movePointOnCurves,
@@ -2060,7 +2065,7 @@ describe('draw_in: removed lights fade out', () => {
     expect(other.style.opacity).toBe('0.35');
   });
 
-  it('holds while Edit lights closes, then fades; reduced motion hides it', () => {
+  it('holds while Add or remove lights closes, then fades; reduced motion hides it', () => {
     const css = CurveGraph.styles.cssText;
     expect(css).toMatch(
       new RegExp(
@@ -2108,5 +2113,161 @@ describe('draw_in: removed lights fade out', () => {
     graph.drawOut = drawOut();
     await graph.updateComplete;
     expect(ghost(graph)!.querySelectorAll('.curve-line')).toHaveLength(0);
+  });
+});
+
+describe('Animations off: the graph keeps every moment still', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+  const flashLine = (graph: CurveGraph) => graph.shadowRoot!.querySelector('.diagonal-flash');
+  const previewPath = (graph: CurveGraph) =>
+    graph.shadowRoot!.querySelector('.preview-curve-line')?.getAttribute('d') ?? null;
+  const EARLY: Array<[number, number]> = [
+    [0, 0],
+    [50, 80],
+    [100, 100],
+  ];
+  async function off(graph: CurveGraph): Promise<void> {
+    graph.motionOff = true;
+    await graph.updateComplete;
+  }
+  function measure(graph: CurveGraph): void {
+    Object.defineProperty(svgOf(graph), 'getScreenCTM', {
+      configurable: true,
+      value: () => ({ d: 4 / (toSvgY(0) - toSvgY(1)), inverse: () => ({ a: 1 }) }),
+    });
+  }
+
+  it('reflects the switch as a motion-off attribute', async () => {
+    const graph = await makeGraph();
+    expect(graph.hasAttribute('motion-off')).toBe(false);
+    await off(graph);
+    expect(graph.hasAttribute('motion-off')).toBe(true);
+    graph.motionOff = false;
+    await graph.updateComplete;
+    expect(graph.hasAttribute('motion-off')).toBe(false);
+  });
+
+  it('does not settle a released point', async () => {
+    const graph = await makeGraph();
+    await off(graph);
+    await drag(graph, 0, 1, 70);
+    expect(requested).toBe(0);
+    expect(markerY(marker(graph, 0, 1))).toBeCloseTo(toSvgY(70), 6);
+  });
+
+  it('ends a settle at once when switched off', async () => {
+    const graph = await midSettle();
+    await off(graph);
+    expect(settleState(graph)).toBeNull();
+    expect(queued.size).toBe(0);
+    expect(markerY(marker(graph, 0, 1))).toBeCloseTo(toSvgY(70), 6);
+  });
+
+  it('still snaps to the diagonal, without the flash', async () => {
+    const graph = await makeGraph({ joy: { diagonal: true } });
+    await off(graph);
+    measure(graph);
+    await press(graph, 0, 1, 70);
+    await moveTo(graph, 60, 61.9);
+    expect(graph.curves[0].controlPoints[1].target).toBe(60);
+    expect(flashLine(graph)).toBeNull();
+    expect(graph.shadowRoot!.querySelector('.diagonal-ref')).not.toBeNull();
+  });
+
+  it('clears a flash that is showing when switched off', async () => {
+    const graph = await makeGraph({ joy: { diagonal: true } });
+    await press(graph, 0, 1, 70);
+    await moveTo(graph, 60, 60);
+    expect(flashLine(graph)).not.toBeNull();
+    await off(graph);
+    expect(flashState(graph)).toBeNull();
+    expect(flashLine(graph)).toBeNull();
+  });
+
+  it('shows an added light at once and never replays its draw-in', async () => {
+    const graph = await makeGraph({ joy: { draw_in: true } });
+    await off(graph);
+    graph.drawIn = { ids: new Set(['light.l0']), token: 1 };
+    await graph.updateComplete;
+    vi.advanceTimersByTime(DRAW_IN_DELAY_MS);
+    await graph.updateComplete;
+    expect(graph.shadowRoot!.querySelectorAll('.draw-in-clip')).toHaveLength(0);
+    expect(graph.shadowRoot!.querySelectorAll('.marker-pop')).toHaveLength(0);
+    expect(requested).toBe(0);
+  });
+
+  it('draws no fading line for a removed light', async () => {
+    const graph = await makeGraph({ joy: { draw_in: true } });
+    await off(graph);
+    graph.drawOut = {
+      token: 1,
+      curves: [{ curve: curve(1, POINTS), index: 1 }],
+      selectedCurveId: null,
+    };
+    await graph.updateComplete;
+    expect(graph.shadowRoot!.querySelector('.draw-out')).toBeNull();
+  });
+
+  it('shows a previewed shape at once, and brings a moving preview to rest when switched off', async () => {
+    const graph = await makeGraph({ joy: { ripple: true } });
+    graph.selectedCurveId = 'light.l0';
+    graph.scrubberPosition = 50;
+    await graph.updateComplete;
+    graph.previewCurve = curve(0, EARLY);
+    await graph.updateComplete;
+    await advance(graph, 60);
+    expect(previewPath(graph)).not.toBe(restingPath(EARLY));
+    await off(graph);
+    expect(previewPath(graph)).toBe(restingPath(EARLY));
+    expect(queued.size).toBe(0);
+    // The class follows the ripple flag; the stylesheet holds the dash still while motion is
+    // suppressed, so motion allowed again resumes it without a redraw.
+    expect(graph.shadowRoot!.querySelector('.preview-animating')).not.toBeNull();
+    graph.previewCurve = curve(0, POINTS);
+    await graph.updateComplete;
+    expect(previewPath(graph)).toBe(restingPath(POINTS));
+    expect(queued.size).toBe(0);
+  });
+
+  it('writes one stillness rule for both the OS setting and the Animations switch', () => {
+    const rule = stillWhenMotionOff(
+      ['.a', '.b c'],
+      css`
+        animation: none;
+      `
+    );
+    expect(rule.cssText.replace(/\s+/g, ' ').trim()).toBe(
+      '@media (prefers-reduced-motion: reduce) { .a, .b c { animation: none; } } ' +
+        ':host([motion-off]) .a, :host([motion-off]) .b c { animation: none; }'
+    );
+  });
+
+  it('lists every reduced-motion block outside stillWhenMotionOff', () => {
+    // A rule that must also stop for the Animations switch goes through
+    // stillWhenMotionOff (utils/motion-styles.ts), which writes the @media rule and
+    // its motion-off twin from one selector list and one body. The blocks counted
+    // here stop only under OS reduced motion (DESIGN.md): hover, press and toggle
+    // feedback, light-row and mode color fades, and the saving spinner. The Watch
+    // flicker in curve-legend.ts follows the switch through `watchMotion` instead.
+    const srcDir = join(dirname(fileURLToPath(import.meta.url)), '..');
+    const bare: Record<string, number> = {};
+    for (const file of readdirSync(srcDir, { recursive: true, encoding: 'utf8' })) {
+      if (!file.endsWith('.ts') || file.endsWith('.test.ts')) continue;
+      const count = readFileSync(join(srcDir, file), 'utf8').match(
+        /@media\s*\(\s*prefers-reduced-motion/g
+      )?.length;
+      if (count) bare[file] = count;
+    }
+    expect(bare).toEqual({
+      'components/brightness-bar.ts': 1,
+      'components/curve-footer.ts': 1,
+      'components/curve-graph.ts': 1,
+      'components/curve-legend.ts': 3,
+      'components/preview-toggle.ts': 1,
+      'styles/curve-card-styles.ts': 1,
+      'styles/editor-command-styles.ts': 2,
+    });
   });
 });

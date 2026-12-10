@@ -425,7 +425,11 @@ for (const width of [320, 375, 390, 430, 1280]) {
     const layout = await item.evaluate((element) => {
       const menu = element.closest('.more-menu')!;
       const range = document.createRange();
-      range.selectNodeContents(element);
+      // The label's own text, not the leading icon, which is a box of its own.
+      const label = [...element.childNodes].find((node) =>
+        node.textContent?.includes('New group')
+      )!;
+      range.selectNodeContents(label);
       const rect = element.getBoundingClientRect();
       const menuRect = menu.getBoundingClientRect();
       return {
@@ -439,7 +443,7 @@ for (const width of [320, 375, 390, 430, 1280]) {
       };
     });
 
-    expect(layout.before, 'New group follows Edit lights').toBe('Edit lights');
+    expect(layout.before, 'New group follows Add or remove lights').toBe('Add or remove lights');
     expect(layout.after, 'New group sits directly before Delete group').toBe('Delete group');
     expect(layout.labelLines, 'New group stays on one line').toBe(1);
     expect(layout.clipped, 'the label stays inside the item').toBe(false);

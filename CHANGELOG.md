@@ -6,8 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- An **Animations** switch in the editor's **⋮** menu turns off the editor's motion for the signed-in Home Assistant user in this browser, in the sidebar editor and on dashboard cards, for viewers too. The Joy moments, Undo and Cancel, the loading shimmer, the first-run shape preview and **Show me how**'s motion then stay still, as with reduced motion in the operating system. **Show me how** shows held steps, and switching off while it plays holds it where it is. The switch never turns a moment back on that a `joy` key turned off and never overrides reduced motion. Toggling starts no new light commands; switching off mid-Undo completes the Undo already requested, including the refresh of the previewed lights (`lightener-curve-card.toolbar.test.ts`: "sits in ⋮ under Show me how for %s", "switches in place, with the menu left open and focus on the switch"; `lightener-curve-card.motion.test.ts`: "keeps each signed-in user to their own choice", "switching off mid-Undo while watching refreshes the lights once"; `first-use-invitation.test.ts`: "holds discrete frames when the card asks for stillness", "freezes when the card asks for stillness mid-playback"; `motion.test.ts`: "never plays a moment whose flag is off", "never plays under reduced motion").
+- Each item in the editor's **⋮** menu shows its Home Assistant icon before its name, as in Home Assistant's own menus (`editor-modes.spec.ts`: "leads each item with a Home Assistant icon, aligned in one column").
+
 ### Changed
 
+- **Edit lights** in the editor's **⋮** menu is now **Add or remove lights**, with a light-group icon instead of a pencil, so it no longer reads like the **Edit** button; its dialog heading and messages use the same name (`editor-modes.spec.ts`: "lists Show me how, Animations, Suggest shapes, Add or remove lights, New group and Delete group; Add or remove lights opens the membership dialog").
+- Undo and Cancel now land at once under reduced motion in the operating system. Reduced motion starting mid-effect also ends the first-run shape preview (`_animateCurvesTo` in `lightener-curve-card.ts`; `lightener-curve-card.motion.test.ts`: "lands at the next frame when reduced motion starts mid-Undo", "OS reduced motion starting stops the shimmer and lands Undo at once").
 - The guide says that an empty card title keeps the default heading.
 
 ### For contributors
@@ -591,7 +598,7 @@ All changes since 2.16.1, consolidated from the 2.17.0-dev releases below.
 ### Changed
 
 - **Dev: the release demo-GIF freshness gate no longer trips on editor-only changes.** `demo-meta.json` gains an optional `verified_through_sha`: an auditable maintainer ack that the committed GIF still matches the rendered card through a given commit, used as the gate's diff base in place of `source_sha`. This covers editor-only changes (the card and its config editor share `lightener-curve-card.ts`, and the editor's code rides in the same bundle), so they no longer force a redundant GIF re-capture — bump the field instead. A fresh `demo-refresh` capture clears it, resetting the base. The watched-path set is unchanged (the bundles stay watched — the gate diffs the committed tree and the capture renders the committed bundle). Dev-only — no change to the shipped integration or card.
-- **Dev: the local Home Assistant test instance is now isolated and clean.** `config/configuration.yaml` no longer uses `default_config:` — that pulled in the discovery stack (zeroconf/ssdp/dhcp/usb/bluetooth), which scanned the real LAN (real device names bled into the dev log) and segfaulted on macOS CoreBluetooth at shutdown. It now loads an explicit minimal stack (`frontend`/`config`/`history`/`logbook`) that still gives the full UI and config flow with no discovery. `scripts/develop` gains a `--fresh` flag to wipe local HA state (`.storage`, recorder DB, logs) on demand while keeping `configuration.yaml`. A regression test guards the dev config against regrowing the discovery stack. Dev-only — no change to the shipped integration or card.
+- **Dev: the local Home Assistant test instance is now isolated and clean.** `config/configuration.yaml` no longer uses `default_config:` — that pulled in the discovery stack (zeroconf/ssdp/dhcp/usb/bluetooth), which scanned the local network and segfaulted on macOS CoreBluetooth at shutdown. It now loads an explicit minimal stack (`frontend`/`config`/`history`/`logbook`) that still gives the full UI and config flow with no discovery. `scripts/develop` gains a `--fresh` flag to wipe local HA state (`.storage`, recorder DB, logs) on demand while keeping `configuration.yaml`. A regression test guards the dev config against regrowing the discovery stack. Dev-only — no change to the shipped integration or card.
 
 ## [2.16.1-dev.0] - 2026-06-21
 

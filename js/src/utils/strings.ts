@@ -196,6 +196,9 @@ export const UI = {
     failed: 'Save failed',
     retry: 'Retry',
   },
+  animations: {
+    label: 'Animations',
+  },
   coach: {
     dismiss: 'Dismiss tip',
     chooseTitle: 'Dim a bright light',
@@ -268,7 +271,7 @@ export const UI = {
     edit: 'Edit',
     done: 'Done',
     more: 'More actions',
-    editLights: 'Edit lights',
+    editLights: 'Add or remove lights',
     newGroup: 'New group',
   },
   graph: {
@@ -283,8 +286,8 @@ export const UI = {
     loading: 'Loading brightness shapes…',
   },
   membership: {
-    /** Dialog heading; opened by Edit lights in the ⋮ menu. */
-    title: 'Edit lights',
+    /** Dialog heading; opened by Add or remove lights in the ⋮ menu. */
+    title: 'Add or remove lights',
     /** Sub-heading explaining the batch membership edit. */
     subtitle: 'Choose which lights this group controls. Existing shapes stay exactly as they are.',
     /** Accessible name for the dialog close button. */
@@ -339,7 +342,7 @@ export const UI = {
     loadError: 'Could not load lights.',
     applyError: 'Could not update lights.',
     emptyError: 'Select at least one light.',
-    conflictError: 'This group changed. Close and reopen Edit lights.',
+    conflictError: 'This group changed. Close and reopen Add or remove lights.',
     disabledError:
       'A selected light is disabled in Home Assistant. Enable the light in Home Assistant settings, then try again.',
     reloadError: 'The group could not be reloaded. Your previous selection was restored.',

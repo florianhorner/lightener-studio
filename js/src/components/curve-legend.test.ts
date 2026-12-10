@@ -436,7 +436,7 @@ describe('curve-legend', () => {
       const el = makeLegend();
       el.canManage = true;
       await el.updateComplete;
-      // Edit lights and Delete group live in the editor's ⋮ menu.
+      // Add or remove lights and Delete group live in the editor's ⋮ menu.
       expect(el.renderRoot.querySelector('.manage-trigger')).toBeNull();
       expect(el.renderRoot.querySelector('.add-light-btn')).toBeNull();
       expect(el.renderRoot.querySelector('.remove-icon')).toBeNull();
@@ -805,6 +805,29 @@ describe('curve-legend — Watch halos and flicker', () => {
     const [dot] = dots(el);
     expect(dot.classList.contains('lit')).toBe(true);
     expect(dot.className).not.toMatch(/flicker/);
+  });
+
+  it('replays no old flicker when the watch moment comes back on', async () => {
+    const el = watched([line('light.a', 100), line('light.b', 100)]);
+    el.watchMotion = false;
+    el.watching = true;
+    await el.updateComplete;
+    el.curves = [line('light.a', 40), line('light.b', 100)];
+    el.watchAck = 1;
+    await el.updateComplete;
+    el.watchMotion = true;
+    await el.updateComplete;
+    // Neither the wake wave nor the change made while still flickers now.
+    expect(dots(el).map((dot) => dot.className)).not.toContainEqual(
+      expect.stringMatching(/flicker/)
+    );
+    // The levels kept moving while still: the next acknowledgement flickers only a new change.
+    el.curves = [line('light.a', 40), line('light.b', 70)];
+    el.watchAck = 2;
+    await el.updateComplete;
+    const [a, b] = dots(el);
+    expect(a.className).not.toMatch(/flicker/);
+    expect(b.className).toMatch(/flicker-/);
   });
 
   it('clears halos and pending flickers when Watch turns off', async () => {

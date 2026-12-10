@@ -141,10 +141,16 @@ export class FirstUseInvitation {
   public roomPosition: number | null = null;
   public presetHighlighted = false;
   public frozen = false;
+  /** True while the current run moves; a run shown in held steps has nothing to freeze. */
+  public animated = false;
   private _cancelFrame: (() => void) | null = null;
   private _generation = 0;
 
-  public constructor(private readonly changed: () => void) {}
+  public constructor(
+    private readonly changed: () => void,
+    /** True when nothing should move; defaults to the OS reduced-motion setting. */
+    private readonly still: () => boolean = prefersReducedMotion
+  ) {}
 
   public start(
     selected: LightCurve,
@@ -186,7 +192,8 @@ export class FirstUseInvitation {
     const addedIndex = added.controlPoints.findIndex((item) => item.lightener === addX);
     const removed = removePointEdit([added], 0, addedIndex)![0];
     const roomStart = Math.max(0, Math.min(100, roomPosition ?? 100));
-    const smooth = animate && !prefersReducedMotion();
+    const smooth = animate && !this.still();
+    this.animated = smooth;
     const t = INVITATION_TIMELINE;
     // Start toward the far end, including when the user's Room position is already zero.
     const firstRoomEnd = roomStart <= 50 ? 100 : 0;
@@ -441,7 +448,7 @@ export class FirstUseInvitation {
     this._cancelFrame = startFrameLoop(
       t.complete,
       (elapsed) => {
-        if (smooth && prefersReducedMotion()) this.freeze();
+        if (smooth && this.still()) this.freeze();
         else frame(elapsed);
       },
       () => {
@@ -482,6 +489,7 @@ export class FirstUseInvitation {
     this.roomPosition = null;
     this.presetHighlighted = false;
     this.frozen = false;
+    this.animated = false;
     this.changed();
   }
 }

@@ -99,9 +99,93 @@ export function onReducedMotionStart(onReduce: () => void): () => void {
   return () => mql.removeEventListener('change', listener);
 }
 
-/** True when a moment that only moves things should play: its flag is on, reduced motion is off. */
-export function momentPlays(flags: JoyFlags, moment: JoyMoment): boolean {
-  return flags[moment] && !prefersReducedMotion();
+/** True when nothing should move: the in-app Animations switch is off, or the OS asks for reduced motion. */
+export function motionSuppressed(animationsOff: boolean): boolean {
+  return animationsOff || prefersReducedMotion();
+}
+
+/**
+ * True when a moment that only moves things should play: its flag is on, the
+ * Animations switch is on and reduced motion is off.
+ */
+export function momentPlays(flags: JoyFlags, moment: JoyMoment, animationsOff: boolean): boolean {
+  return flags[moment] && !motionSuppressed(animationsOff);
+}
+
+/**
+ * The editor's Animations switch, per Home Assistant user in this browser.
+ * Only `off` is stored; turning animations back on removes the key. A stored
+ * choice is read from storage every time, never cached, so a change made in
+ * another tab is seen even while no editor listens. A choice storage refused
+ * stays in memory for this page. Callers always name the user, so a card can
+ * only read or change its own user's choice.
+ */
+const ANIMATIONS_KEY_PREFIX = 'lightener:animations:v1:';
+const unpersistedAnimations = new Map<string, boolean>();
+const animationsListeners = new Set<() => void>();
+let animationsStorageListening = false;
+
+function animationsKey(userId: string): string {
+  return `${ANIMATIONS_KEY_PREFIX}${userId}`;
+}
+
+/** True when this user switched animations off. */
+export function animationsOff(userId: string): boolean {
+  const key = animationsKey(userId);
+  const unpersisted = unpersistedAnimations.get(key);
+  if (unpersisted !== undefined) return unpersisted;
+  try {
+    return window.localStorage.getItem(key) === 'off';
+  } catch {
+    return false;
+  }
+}
+
+function notifyAnimationsChange(): void {
+  for (const listener of [...animationsListeners]) listener();
+}
+
+/** Store this user's choice and tell every editor in this document. */
+export function setAnimationsOff(userId: string, off: boolean): void {
+  const key = animationsKey(userId);
+  try {
+    if (off) window.localStorage.setItem(key, 'off');
+    else window.localStorage.removeItem(key);
+    unpersistedAnimations.delete(key);
+  } catch {
+    // Blocked storage: the choice lasts for this page.
+    unpersistedAnimations.set(key, off);
+  }
+  notifyAnimationsChange();
+}
+
+const onAnimationsStorage = (event: StorageEvent): void => {
+  // A cleared storage reports no key; every stored choice may have changed.
+  if (event.key === null || event.key.startsWith(ANIMATIONS_KEY_PREFIX)) notifyAnimationsChange();
+};
+
+/** Calls `listener` whenever any user's choice may have changed, here or in another tab. */
+export function onAnimationsChange(listener: () => void): () => void {
+  animationsListeners.add(listener);
+  if (!animationsStorageListening) {
+    window.addEventListener('storage', onAnimationsStorage);
+    animationsStorageListening = true;
+  }
+  return () => {
+    animationsListeners.delete(listener);
+    if (animationsListeners.size === 0 && animationsStorageListening) {
+      window.removeEventListener('storage', onAnimationsStorage);
+      animationsStorageListening = false;
+    }
+  };
+}
+
+/** Test-only: forget in-memory choices and listeners. */
+export function resetAnimationsForTest(): void {
+  unpersistedAnimations.clear();
+  animationsListeners.clear();
+  window.removeEventListener('storage', onAnimationsStorage);
+  animationsStorageListening = false;
 }
 
 /**

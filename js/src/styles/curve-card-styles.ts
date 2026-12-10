@@ -7,6 +7,7 @@ import {
 } from '../utils/breakpoint-styles.js';
 import { COMPACT_GRAPH_VIEWPORT_SHARE, EDITOR_GRAPH_MAX_HEIGHT } from '../utils/graph-math.js';
 import { FIRST_USE_TIMING } from '../utils/motion.js';
+import { stillWhenMotionOff } from '../utils/motion-styles.js';
 
 /** Card width from which the lights sit beside the graph; the card places chips and Undo by it too. */
 export const TWO_LANE_MIN_WIDTH = 1000;
@@ -292,11 +293,12 @@ export const curveCardStyles = css`
       opacity: 1;
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .first-use-experiment .invitation-insight .graph-insight-secondary {
+  ${stillWhenMotionOff(
+    ['.first-use-experiment .invitation-insight .graph-insight-secondary'],
+    css`
       animation: none;
-    }
-  }
+    `
+  )}
   .card .shape-chip.invitation-chip {
     border-color: var(--accent);
     background: color-mix(in srgb, var(--accent) 18%, transparent);
@@ -751,12 +753,14 @@ export const curveCardStyles = css`
       padding-inline: 6px;
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .loading-graph,
-    .loading-curve,
-    .loading-point {
+  ${stillWhenMotionOff(
+    ['.loading-graph', '.loading-curve', '.loading-point'],
+    css`
       animation: none;
-    }
+    `
+  )}
+  /* Color fades on a mode change stop only under OS reduced motion, not the Animations switch. */
+  @media (prefers-reduced-motion: reduce) {
     .header,
     .graph-panel {
       transition: none;
