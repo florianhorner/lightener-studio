@@ -6,7 +6,7 @@ import { testBackend, testLightService } from './test-guarded-backend.js';
  * The card's side of the "joy" moments: the `joy:` config key is read
  * into per-moment flags and handed to the graph, and the card runs the ripple
  * that draws a shape change point by point. For draw-in, the card names the
- * lights an Edit lights update added and ends the effect on a press or key
+ * lights an Add or remove lights update added and ends the effect on a press or key
  * press, reduced motion starting or its 1200ms timer; shape trials wait for it.
  * Ripple and draw-in frames come from Vitest's fake requestAnimationFrame and
  * performance.now.
@@ -27,6 +27,8 @@ import {
   REDUCED_MOTION_QUERY,
   blendPieces,
   drawnShape,
+  resetAnimationsForTest,
+  setAnimationsOff,
 } from './utils/motion.js';
 import {
   easeOutCubic,
@@ -64,6 +66,8 @@ beforeAll(async () => {
 afterEach(() => {
   document.body.replaceChildren();
   sessionStorage.clear();
+  localStorage.clear();
+  resetAnimationsForTest();
   vi.restoreAllMocks();
   reducedMotion = false;
 });
@@ -109,6 +113,49 @@ async function graphOf(card: LightenerCurveCard): Promise<CurveGraph> {
   expect(graph).not.toBeNull();
   await graph.updateComplete;
   return graph;
+}
+
+/** Opens ⋮ when it is closed and returns the Animations item. */
+async function animationsItem(card: LightenerCurveCard): Promise<HTMLButtonElement> {
+  const item = () =>
+    card.renderRoot.querySelector<HTMLButtonElement>('.more-menu .animations-toggle');
+  if (!item()) {
+    card.renderRoot.querySelector<HTMLButtonElement>('.more-button')!.click();
+    await card.updateComplete;
+  }
+  return item()!;
+}
+
+async function chooseAnimations(card: LightenerCurveCard): Promise<void> {
+  (await animationsItem(card)).click();
+  await card.updateComplete;
+}
+
+type MotionListener = (event: MediaQueryListEvent) => void;
+
+/** The shared matchMedia stub drops listeners; keep the reduced-motion ones to fire them. */
+function captureReducedMotion(): Set<MotionListener> {
+  const listeners = new Set<MotionListener>();
+  const stub = window.matchMedia;
+  vi.spyOn(window, 'matchMedia').mockImplementation((query: string) =>
+    query === REDUCED_MOTION_QUERY
+      ? ({
+          ...stub(query),
+          addEventListener: (_type: string, listener: MotionListener) => listeners.add(listener),
+          removeEventListener: (_type: string, listener: MotionListener) =>
+            listeners.delete(listener),
+        } as unknown as MediaQueryList)
+      : stub(query)
+  );
+  return listeners;
+}
+
+/** A connected card always listens once itself, to end running effects. */
+const CARD_MOTION_LISTENERS = 1;
+
+function startReducedMotion(listeners: Set<MotionListener>): void {
+  reducedMotion = true;
+  for (const listener of [...listeners]) listener({ matches: true } as MediaQueryListEvent);
 }
 
 describe('joy.grip_hint from older dashboard YAML', () => {
@@ -186,6 +233,7 @@ describe('suggested shapes are a still drawing', () => {
     _drawIn: unknown;
     _drawOut: unknown;
     _cancelAnimating: boolean;
+    _undoStack: unknown[];
     _previewController: { _host: { getScrubberPosition(): number | null } };
     _hass: Hass;
   } & Omit<LightenerCurveCard, never>;
@@ -250,6 +298,25 @@ describe('suggested shapes are a still drawing', () => {
     expect(sessionStorage.getItem(`lightener:curve-card:v1:${group}`)).toBeNull();
     expect(JSON.stringify(sessionStorage)).not.toContain('scrubberPosition');
     expect(card._hass.callService).not.toHaveBeenCalled();
+  });
+
+  it('choosing Animations in ⋮ leaves a showing suggestion as it is', async () => {
+    const { card } = await mountSuggestion();
+    const suggested = structuredClone(card._suggested);
+    expect(suggested).not.toBeNull();
+    const stored = Object.keys(localStorage);
+    await chooseAnimations(card as unknown as LightenerCurveCard);
+    expect(card.motionOff).toBe(true);
+    expect(card._suggested).toEqual(suggested);
+    expect(card.editMode).toBe(false);
+    expect(card.dirty).toBe(false);
+    expect(card._undoStack).toEqual([]);
+    expect(card._hass.callService).not.toHaveBeenCalled();
+    // The only new record is the Animations choice: no suggestion answer, no tip.
+    expect(Object.keys(localStorage).filter((key) => !stored.includes(key))).toEqual([
+      `lightener:animations:v1:${card._hass.user!.id}`,
+    ]);
+    await still(card);
   });
 
   it('showing, adopting and declining start no ripple, morph or draw-in', async () => {
@@ -454,6 +521,7 @@ describe('ripple: a shape change ripples in', () => {
     _curveAnimationGeneration: number;
     _hass: Hass;
     _stopDrawIn: () => void;
+    _coach: { stopShimmer: () => void };
   };
   const internals = (card: LightenerCurveCard) => card as unknown as CardInternals;
   const preset = (id: string) => CURVE_PRESETS.find((p) => p.id === id)!.controlPoints;
@@ -1668,13 +1736,13 @@ describe('ripple: a shape change ripples in', () => {
       return play(card, DRAW_IN_DELAY_MS);
     }
 
-    /** A card with light.b just added through Edit lights, so it draws in. */
+    /** A card with light.b just added through Add or remove lights, so it draws in. */
     async function drawInCard(
       joy: Record<string, unknown> = { draw_in: true }
     ): Promise<{ card: LightenerCurveCard; graph: CurveGraph }> {
       const card = await mountCard({ joy }, LINEAR_LIGHT);
       const graph = await applyMembers(card, TWO_LIGHTS, ['light.b']);
-      // Edit lights leaves the editor in View; the shape chips need Edit.
+      // Add or remove lights leaves the editor in View; the shape chips need Edit.
       card.enterEditMode();
       await card.updateComplete;
       return { card, graph };
@@ -1689,31 +1757,6 @@ describe('ripple: a shape change ripples in', () => {
           : pointer('pointerenter', { pointerType: 'mouse' })
       );
       return button;
-    }
-
-    type MotionListener = (event: MediaQueryListEvent) => void;
-
-    /** The shared matchMedia stub drops listeners; keep the reduced-motion ones to fire them. */
-    function captureReducedMotion(): Set<MotionListener> {
-      const listeners = new Set<MotionListener>();
-      const stub = window.matchMedia;
-      vi.spyOn(window, 'matchMedia').mockImplementation((query: string) =>
-        query === REDUCED_MOTION_QUERY
-          ? ({
-              ...stub(query),
-              addEventListener: (_type: string, listener: MotionListener) =>
-                listeners.add(listener),
-              removeEventListener: (_type: string, listener: MotionListener) =>
-                listeners.delete(listener),
-            } as unknown as MediaQueryList)
-          : stub(query)
-      );
-      return listeners;
-    }
-
-    function startReducedMotion(listeners: Set<MotionListener>): void {
-      reducedMotion = true;
-      for (const listener of [...listeners]) listener({ matches: true } as MediaQueryListEvent);
     }
 
     it('animates only actual additions and keeps membership data committed and clean', async () => {
@@ -2117,11 +2160,11 @@ describe('ripple: a shape change ripples in', () => {
       async (type) => {
         const listeners = captureReducedMotion();
         const { card, graph } = await drawInCard();
-        expect(listeners.size).toBe(1);
+        expect(listeners.size).toBe(CARD_MOTION_LISTENERS + 1);
         startReducedMotion(listeners);
         expect(internals(card)._drawIn).toBeNull();
         expect(internals(card)._drawInTimer).toBeNull();
-        expect(listeners.size).toBe(0);
+        expect(listeners.size).toBe(CARD_MOTION_LISTENERS);
         const button = enterChip(card, type);
         await settle(card);
         expect(graph.drawIn).toBeNull();
@@ -2193,7 +2236,7 @@ describe('ripple: a shape change ripples in', () => {
       const { card } = await drawInCard();
       await end(card, motion);
       expect(internals(card)._drawIn).toBeNull();
-      expect(motion.size).toBe(0);
+      expect(motion.size).toBe(CARD_MOTION_LISTENERS);
       const stop = vi.spyOn(internals(card), '_stopDrawIn');
       card.dispatchEvent(pointer('pointerdown'));
       card.dispatchEvent(
@@ -2234,6 +2277,328 @@ describe('ripple: a shape change ripples in', () => {
       // No capture listener was installed, so a press reaches nothing.
       card.dispatchEvent(pointer('pointerdown'));
       expect(stop).toHaveBeenCalledTimes(1);
+    });
+
+    it('Animations off ends a removed-light fade at once, and switching back does not replay it', async () => {
+      const card = await mountCard({ joy: { draw_in: true } }, TWO_LIGHTS);
+      const graph = await applyMembers(card, LINEAR_LIGHT);
+      expect(graph.drawOut).not.toBeNull();
+      setAnimationsOff(testUser, true);
+      await settle(card);
+      expect(internals(card)._drawOut).toBeNull();
+      expect(internals(card)._drawOutTimer).toBeNull();
+      setAnimationsOff(testUser, false);
+      await play(card, DRAW_OUT_MS);
+      expect(internals(card)._drawOut).toBeNull();
+      expect(graph.shadowRoot!.querySelector('.draw-out')).toBeNull();
+    });
+
+    it('Animations off ends a draw-in at once', async () => {
+      const { card, graph } = await drawInCard();
+      expect(graph.drawIn).not.toBeNull();
+      setAnimationsOff(testUser, true);
+      await settle(card);
+      expect(internals(card)._drawIn).toBeNull();
+      expect(internals(card)._drawInTimer).toBeNull();
+      expect(graph.shadowRoot!.querySelector('.draw-in-clip, .marker-pop')).toBeNull();
+    });
+  });
+
+  describe('the Animations switch', () => {
+    const refreshSpy = (card: LightenerCurveCard) =>
+      vi.spyOn(
+        card as unknown as { _refreshActivePreview: (force: boolean) => void },
+        '_refreshActivePreview'
+      );
+    const checkpointSpy = (card: LightenerCurveCard) =>
+      vi.spyOn(card as unknown as { _checkpointDraft: () => void }, '_checkpointDraft');
+
+    it.each<[string, (card: LightenerCurveCard) => void]>([
+      ['Undo', (card) => internals(card)._undo()],
+      ['Cancel', (card) => internals(card)._onCancel()],
+    ])('lands %s at once, at the same shape the animation ends on', async (_name, act) => {
+      const { card } = await rippleCard();
+      await choose(card, 'late_starter');
+      await play(card, 500);
+      setAnimationsOff(testUser, true);
+      act(card);
+      const graph = await settle(card);
+      expect(pointsOf(card)).toEqual(SAVED_LINEAR);
+      expect(internals(card)._cancelAnimating).toBe(false);
+      expect(internals(card)._morphLine).toBeNull();
+      expect(graph.curveFrame).toBeNull();
+      expect(card.dirty).toBe(false);
+    });
+
+    it.each<[string, (card: LightenerCurveCard) => void]>([
+      ['Undo', (card) => internals(card)._undo()],
+      ['Cancel', (card) => internals(card)._onCancel()],
+    ])('switching off mid-%s lands it once', async (_name, act) => {
+      const { card } = await rippleCard();
+      await choose(card, 'late_starter');
+      await play(card, 500);
+      act(card);
+      await play(card, 48);
+      expect(internals(card)._cancelAnimating).toBe(true);
+      const checkpoint = checkpointSpy(card);
+      setAnimationsOff(testUser, true);
+      await settle(card);
+      expect(pointsOf(card)).toEqual(SAVED_LINEAR);
+      expect(internals(card)._cancelAnimating).toBe(false);
+      expect(internals(card)._morphLine).toBeNull();
+      expect(internals(card)._cancelAnimFrame).toBeNull();
+      expect(card.dirty).toBe(false);
+      expect(checkpoint).toHaveBeenCalledTimes(1);
+      await play(card, 1000);
+      expect(checkpoint).toHaveBeenCalledTimes(1);
+    });
+
+    it('switching off mid-Undo while watching refreshes the lights once', async () => {
+      vi.useFakeTimers({
+        toFake: [
+          'requestAnimationFrame',
+          'cancelAnimationFrame',
+          'performance',
+          'Date',
+          'setTimeout',
+          'clearTimeout',
+        ],
+      });
+      const { card } = await rippleCard();
+      await choose(card, 'late_starter');
+      card.renderRoot
+        .querySelector('curve-scrubber')!
+        .dispatchEvent(new CustomEvent('scrubber-move', { detail: { position: 50 } }));
+      internals(card)._onPreviewToggle();
+      await play(card, 1000);
+      const refresh = refreshSpy(card);
+      internals(card)._undo();
+      await play(card, 48);
+      expect(refresh).not.toHaveBeenCalled();
+      setAnimationsOff(testUser, true);
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(refresh).toHaveBeenCalledWith(true);
+      await play(card, 1000);
+      expect(refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('lands at the next frame when reduced motion starts mid-Undo', async () => {
+      const { card } = await rippleCard();
+      await choose(card, 'late_starter');
+      await play(card, 500);
+      internals(card)._undo();
+      await play(card, 48);
+      reducedMotion = true;
+      await play(card, 16);
+      expect(pointsOf(card)).toEqual(SAVED_LINEAR);
+      expect(internals(card)._cancelAnimating).toBe(false);
+      expect(internals(card)._morphLine).toBeNull();
+    });
+
+    it('OS reduced motion starting stops the shimmer and lands Undo at once', async () => {
+      const listeners = captureReducedMotion();
+      const { card } = await rippleCard();
+      await choose(card, 'late_starter');
+      await play(card, 500);
+      internals(card)._undo();
+      await play(card, 48);
+      const stopShimmer = vi.spyOn(internals(card)._coach, 'stopShimmer');
+      startReducedMotion(listeners);
+      expect(stopShimmer).toHaveBeenCalledTimes(1);
+      expect(pointsOf(card)).toEqual(SAVED_LINEAR);
+      expect(internals(card)._cancelAnimating).toBe(false);
+      card.remove();
+      expect(listeners.size).toBe(0);
+    });
+
+    it('a late reduced-motion notice leaves an example that started still stepping', async () => {
+      const listeners = captureReducedMotion();
+      const { card } = await rippleCard();
+      const heardBefore = new Set(listeners);
+      // The setting is already on when the example starts; the card hears of the change after.
+      reducedMotion = true;
+      const editor = card as unknown as {
+        _toggleCanvasHelp(): void;
+        _invitation: { curve: unknown; frozen: boolean };
+      };
+      editor._toggleCanvasHelp();
+      expect(editor._invitation.curve).not.toBeNull();
+      startReducedMotion(heardBefore);
+      expect(editor._invitation.frozen).toBe(false);
+    });
+
+    it('a removed card does not land its Undo when switched off', async () => {
+      const { card } = await rippleCard();
+      await choose(card, 'late_starter');
+      await play(card, 500);
+      internals(card)._undo();
+      await play(card, 48);
+      card.remove();
+      const before = structuredClone(internals(card)._curves);
+      const refresh = refreshSpy(card);
+      setAnimationsOff(testUser, true);
+      expect(internals(card)._curves).toEqual(before);
+      expect(refresh).not.toHaveBeenCalled();
+    });
+
+    it('keeps each signed-in user to their own choice', async () => {
+      const first = await mountCard({});
+      const firstUser = testUser;
+      testUser = crypto.randomUUID();
+      const second = await mountCard({});
+      setAnimationsOff(firstUser, true);
+      await first.updateComplete;
+      expect(first.motionOff).toBe(true);
+      expect(second.motionOff).toBe(false);
+      await chooseAnimations(second);
+      expect(second.motionOff).toBe(true);
+      expect(localStorage.getItem(`lightener:animations:v1:${firstUser}`)).toBe('off');
+      expect(localStorage.getItem(`lightener:animations:v1:${testUser}`)).toBe('off');
+      await chooseAnimations(first);
+      expect(first.motionOff).toBe(false);
+      expect(second.motionOff).toBe(true);
+      // Turning animations back on removes that user's key; the other user's stays.
+      expect(localStorage.getItem(`lightener:animations:v1:${firstUser}`)).toBeNull();
+      expect(localStorage.length).toBe(1);
+    });
+
+    it('follows the same user switching it in another editor', async () => {
+      const first = await mountCard({});
+      const second = await mountCard({});
+      await chooseAnimations(first);
+      expect(first.motionOff).toBe(true);
+      expect(second.motionOff).toBe(true);
+    });
+
+    it("reads another tab's change when the editor is opened again", async () => {
+      const card = await mountCard({});
+      await chooseAnimations(card);
+      await chooseAnimations(card);
+      expect(card.motionOff).toBe(false);
+      card.remove();
+      // Another tab wrote this while no editor listened here: no storage event arrives.
+      localStorage.setItem(`lightener:animations:v1:${testUser}`, 'off');
+      document.body.appendChild(card);
+      await card.updateComplete;
+      expect(card.motionOff).toBe(true);
+    });
+
+    it('keeps a choice that storage refused when the editor is opened again', async () => {
+      const card = await mountCard({});
+      for (const method of ['setItem', 'getItem', 'removeItem'] as const)
+        vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+          throw new Error('blocked');
+        });
+      await chooseAnimations(card);
+      expect(card.motionOff).toBe(true);
+      card.remove();
+      document.body.appendChild(card);
+      await card.updateComplete;
+      expect(card.motionOff).toBe(true);
+    });
+
+    it('waits for Home Assistant to name the user before the switch works', async () => {
+      const card = document.createElement('lightener-curve-card') as LightenerCurveCard;
+      card.setConfig({ entity: 'light.lightener' });
+      const hass = makeHass();
+      card.hass = { ...hass, user: { is_admin: true } } as unknown as Hass;
+      document.body.appendChild(card);
+      await card.updateComplete;
+      const item = await animationsItem(card);
+      expect(item.disabled).toBe(true);
+      item.click();
+      expect(card.motionOff).toBe(false);
+      expect(localStorage.length).toBe(0);
+      card.hass = hass;
+      await card.updateComplete;
+      expect(item.disabled).toBe(false);
+      item.click();
+      expect(card.motionOff).toBe(true);
+      expect(localStorage.getItem(`lightener:animations:v1:${testUser}`)).toBe('off');
+    });
+
+    it('waits again when Home Assistant stops naming the user', async () => {
+      const card = await mountCard({});
+      const item = await animationsItem(card);
+      expect(item.disabled).toBe(false);
+      card.hass = { ...makeHass(), user: { is_admin: true } } as unknown as Hass;
+      await card.updateComplete;
+      expect(item.disabled).toBe(true);
+      item.click();
+      expect(card.motionOff).toBe(false);
+      expect(localStorage.length).toBe(0);
+    });
+
+    it("shows a user's saved choice as soon as Home Assistant names them", async () => {
+      localStorage.setItem(`lightener:animations:v1:${testUser}`, 'off');
+      const card = document.createElement('lightener-curve-card') as LightenerCurveCard;
+      card.setConfig({ entity: 'light.lightener' });
+      const hass = makeHass();
+      card.hass = { ...hass, user: { is_admin: true } } as unknown as Hass;
+      document.body.appendChild(card);
+      await card.updateComplete;
+      expect(card.motionOff).toBe(false);
+      card.hass = hass;
+      expect(card.motionOff).toBe(true);
+    });
+
+    it('stops a running ripple when switched off', async () => {
+      const { card } = await rippleCard();
+      await choose(card, 'late_starter');
+      setAnimationsOff(testUser, true);
+      const graph = await settle(card);
+      expect(internals(card)._cancelRippleLoop).toBeNull();
+      expect(graph.curveFrame).toBeNull();
+      expect(pointsOf(card)).toEqual(LATE);
+      expect(graph.motionOff).toBe(true);
+    });
+
+    it('switching off stops the Watch flicker; switching on lets it move again', async () => {
+      const card = await mountCard({});
+      const legend = card.renderRoot.querySelector('curve-legend')!;
+      expect(legend.watchMotion).toBe(true);
+      await chooseAnimations(card);
+      expect(legend.watchMotion).toBe(false);
+      await chooseAnimations(card);
+      expect(legend.watchMotion).toBe(true);
+    });
+
+    it('switching back on leaves a moment a joy key turned off still', async () => {
+      const card = await mountCard({ joy: { watch: false } });
+      const legend = card.renderRoot.querySelector('curve-legend')!;
+      expect(legend.watchMotion).toBe(false);
+      await chooseAnimations(card);
+      expect(legend.watchMotion).toBe(false);
+      await chooseAnimations(card);
+      expect(card.motionOff).toBe(false);
+      expect(legend.watchMotion).toBe(false);
+    });
+
+    it("takes the new user's choice when the signed-in user changes", async () => {
+      const card = await mountCard({});
+      const firstUser = testUser;
+      await chooseAnimations(card);
+      expect(card.motionOff).toBe(true);
+      testUser = crypto.randomUUID();
+      card.hass = makeHass();
+      await card.updateComplete;
+      expect(card.motionOff).toBe(false);
+      const item = await animationsItem(card);
+      expect(item.disabled).toBe(false);
+      await chooseAnimations(card);
+      expect(localStorage.getItem(`lightener:animations:v1:${testUser}`)).toBe('off');
+      expect(localStorage.getItem(`lightener:animations:v1:${firstUser}`)).toBe('off');
+      await chooseAnimations(card);
+      expect(localStorage.getItem(`lightener:animations:v1:${testUser}`)).toBeNull();
+      expect(localStorage.getItem(`lightener:animations:v1:${firstUser}`)).toBe('off');
+    });
+
+    it('applies a shape at once while off', async () => {
+      const { card } = await rippleCard();
+      setAnimationsOff(testUser, true);
+      const graph = await choose(card, 'late_starter');
+      expect(graph.curveFrame).toBeNull();
+      expect(pointsOf(card)).toEqual(LATE);
     });
   });
 });

@@ -25,7 +25,12 @@ const curve: LightCurve = {
 const dim = CURVE_PRESETS.find((preset) => preset.id === 'dim_accent')!;
 
 /** Drive production RAF callbacks at exact elapsed times without wall-clock waits. */
-function playback(animate = true, initial: LightCurve = curve, room: number | null = 100) {
+function playback(
+  animate = true,
+  initial: LightCurve = curve,
+  room: number | null = 100,
+  still?: () => boolean
+) {
   vi.spyOn(performance, 'now').mockReturnValue(0);
   const frames: FrameRequestCallback[] = [];
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
@@ -34,7 +39,7 @@ function playback(animate = true, initial: LightCurve = curve, room: number | nu
   });
   vi.stubGlobal('cancelAnimationFrame', vi.fn());
   const changed = vi.fn();
-  const invitation = new FirstUseInvitation(changed);
+  const invitation = new FirstUseInvitation(changed, still);
   invitation.start(initial, animate, room);
   return {
     invitation,
@@ -631,6 +636,34 @@ describe('first-use presentation ownership', () => {
       at(elapsed);
       expect(i.curveFrame).toBeNull();
     }
+    i.clear();
+  });
+
+  it('holds discrete frames when the card asks for stillness', () => {
+    const { invitation: i, at } = playback(true, curve, 100, () => true);
+    for (const elapsed of [
+      T.presetApply + 137,
+      T.pointGrab + 217,
+      T.addInsert + 57,
+      T.restore + 137,
+    ]) {
+      at(elapsed);
+      expect(i.curveFrame).toBeNull();
+    }
+    expect(i.frozen).toBe(false);
+    i.clear();
+  });
+
+  it('freezes when the card asks for stillness mid-playback', () => {
+    let still = false;
+    const { invitation: i, at } = playback(true, curve, 100, () => still);
+    at(T.pointUp);
+    const shown = structuredClone(i.curve);
+    still = true;
+    at(T.pointDown);
+    expect(i.frozen).toBe(true);
+    expect(i.curve).toEqual(shown);
+    expect(i.cue?.pressed).toBe(false);
     i.clear();
   });
 

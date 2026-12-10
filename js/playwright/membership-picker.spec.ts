@@ -85,7 +85,7 @@ async function waitForCard(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'More actions', exact: true })).toBeVisible();
 }
 
-/** Edit lights lives in the toolbar's ⋮ menu. */
+/** Add or remove lights lives in the toolbar's ⋮ menu. */
 async function clickEditLights(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'More actions', exact: true }).click();
   await page.locator('.more-item.add-light-btn').click();
@@ -95,7 +95,7 @@ async function openMembership(page: Page, query: string): Promise<ReturnType<Pag
   await page.goto(`${FIXTURE}${query}`);
   await waitForCard(page);
   await clickEditLights(page);
-  const dialog = page.getByRole('dialog', { name: 'Edit lights' });
+  const dialog = page.getByRole('dialog', { name: 'Add or remove lights' });
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('.list')).toHaveAttribute('aria-busy', 'false');
   return dialog;
@@ -383,7 +383,7 @@ test.describe('membership picker contract (built bundle)', () => {
     await dialog.getByRole('button', { name: 'Show hidden & disabled' }).click();
 
     await expect(rowFor(dialog, 'light.disabled_lamp').getByRole('checkbox')).toBeDisabled();
-    const heading = dialog.getByRole('heading', { name: 'Edit lights' });
+    const heading = dialog.getByRole('heading', { name: 'Add or remove lights' });
     await expect(heading).toBeFocused();
 
     await page.keyboard.press('Tab');
@@ -448,7 +448,7 @@ test.describe('membership picker contract (built bundle)', () => {
     });
 
     await clickEditLights(page);
-    const dialog = page.getByRole('dialog', { name: 'Edit lights' });
+    const dialog = page.getByRole('dialog', { name: 'Add or remove lights' });
     await expect(dialog.getByRole('alert')).toContainText('Could not load lights');
     await expect(dialog.getByRole('button', { name: 'Try again' })).toBeVisible();
 
@@ -663,6 +663,7 @@ test.describe('prior stable binary skew proof', () => {
       { disabledMessage: disabledEntityMessage('light.disabled_lamp') }
     );
 
+    // The prior stable bundle still names its dialog Edit lights.
     const dialog = page.getByRole('dialog', { name: 'Edit lights' });
     await expect(dialog).toBeVisible();
     const disabledRow = rowFor(dialog, 'light.disabled_lamp');

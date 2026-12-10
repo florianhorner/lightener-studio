@@ -59,6 +59,9 @@
   settings own group selection.
 - Enable Joy animations by default, including the sidebar editor. Preserve
   per-moment opt-outs and operating-system reduced-motion preferences.
+  The editor's Animations switch is stored per Home Assistant user in this
+  browser; it never re-enables a `joy` flag or overrides OS reduced motion,
+  and toggling it starts no light commands.
 - Keep the full Home Assistant light name and the entity-ID reveal on hover,
   keyboard focus, and selection, without changing row height.
 - Keep Room brightness visually attached to its graph as the light list grows.
@@ -83,9 +86,10 @@
   with one exception: turning Preview on lights on while suggested shapes show
   adopts them first. Show me how never plays by itself.
   One header exit slot holds Edit, Done, Cancel and Save, and one ⋮ menu holds
-  Show me how, Suggest shapes (administrators), Edit lights, New group
-  (administrators, sidebar only) and Delete group. There is no help button,
-  Manage row or per-light eye. Watch includes every light.
+  Show me how, the Animations switch (every user), Suggest shapes
+  (administrators), Add or remove lights, New group (administrators, sidebar only) and
+  Delete group. There is no help button, Manage row or per-light eye. Watch
+  includes every light.
 
 ## Canvas help and editor structure
 
@@ -121,8 +125,8 @@
   are a rendering only: never write them to the draft, Undo, storage, a save or a
   light before the user adopts them.
 - Every edit entry adopts through `_requestEdit()`; keep new edit entries on that
-  path. Room brightness, hover and opening ⋮ never adopt. Preview on lights
-  adopts first, and only when it can start.
+  path. Room brightness, hover, opening ⋮ and choosing Animations never adopt.
+  Preview on lights adopts first, and only when it can start.
 - Saved work is never replaced by one click. Save these shapes exists only on an
   untouched group. On a group with saved shapes of its own the blue button reads
   Edit suggested shapes and only adopts: an unsaved draft in Edit with one Undo step
@@ -134,7 +138,7 @@
   the group's config entry, never to its entity ID: a group created again under
   an old name is a new group.
 - A showing suggestion has an empty Undo history; adopting it is exactly one
-  step back to the shapes from before. Removing a light with Edit lights keeps
+  step back to the shapes from before. Removing a light with Add or remove lights keeps
   a suggestion that showed by itself for the lights that are left.
 - Room is drawn at 30% only while Room was never moved; it is not stored.
   Adoption keeps the position on screen in memory.
@@ -182,7 +186,7 @@
   light Watch changed gets one command back to its value from before Watch.
   There is no review dialog and no explicit disposition step.
 - A light is locked only while a command to it is in flight, and never longer
-  than the 10-second command timeout for each command. A failed Edit lights or
+  than the 10-second command timeout for each command. A failed Add or remove lights or
   Delete group request (for example a lost connection) keeps the group locked
   until reload; that gap is tracked in TODOS.md.
 - A rejected Watch command stops further Watch brightness to that light; it
@@ -335,9 +339,8 @@ own code is clean — verify with `.venv/bin/mypy --follow-imports=skip custom_c
 
 ### Misc
 
-- `pre-commit install --install-hooks` fails here ("Cowardly refusing … with
-  core.hooksPath set"); pre-commit hooks are not needed for dev/test. That
-  includes the `frontend-bundle-build` hook, so nothing rebuilds the committed
+- Pre-commit hooks are not needed for dev/test. Without them, the
+  `frontend-bundle-build` hook does not run, so nothing rebuilds the committed
   bundles for you at commit time: after editing `js/src` or `js/dev/fake-ha.js`,
   run `cd js && npm run build` and commit the regenerated files. (A bare
   `npx playwright test` builds on its own.)

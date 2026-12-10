@@ -81,10 +81,13 @@ import {
   FIRST_USE_TIMING,
   JOY_DEFAULTS,
   type JoyFlags,
+  animationsOff,
   momentPlays,
+  motionSuppressed,
+  onAnimationsChange,
   onReducedMotionStart,
-  prefersReducedMotion,
   resolveJoyFlags,
+  setAnimationsOff,
   rippleDurationMs,
   rippleFrame,
   rippleKnots,
@@ -266,6 +269,26 @@ const PENCIL_ICON = html`<svg
   <path d="M12 20h9"></path>
   <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
 </svg>`;
+
+/** Home Assistant's Material Design Icons (mdi) paths for the ⋮ menu, as its own menus show them. */
+const MENU_ICON_PATHS = {
+  help: 'M11,18H13V16H11V18M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,6A4,4 0 0,0 8,10H10A2,2 0 0,1 12,8A2,2 0 0,1 14,10C14,12 11,11.75 11,15H13C13,12.75 16,12.5 16,10A4,4 0 0,0 12,6Z', // mdi:help-circle-outline
+  animations:
+    'M4,2A2,2 0 0,0 2,4V14H4V4H14V2H4M8,6A2,2 0 0,0 6,8V18H8V8H18V6H8M20,12V20H12V12H20M20,10H12A2,2 0 0,0 10,12V20A2,2 0 0,0 12,22H20A2,2 0 0,0 22,20V12A2,2 0 0,0 20,10M14,13V19L18,16L14,13Z', // mdi:animation-play-outline
+  suggest:
+    'M7.5,5.6L5,7L6.4,4.5L5,2L7.5,3.4L10,2L8.6,4.5L10,7L7.5,5.6M19.5,15.4L22,14L20.6,16.5L22,19L19.5,17.6L17,19L18.4,16.5L17,14L19.5,15.4M22,2L20.6,4.5L22,7L19.5,5.6L17,7L18.4,4.5L17,2L19.5,3.4L22,2M13.34,12.78L15.78,10.34L13.66,8.22L11.22,10.66L13.34,12.78M14.37,7.29L16.71,9.63C17.1,10 17.1,10.65 16.71,11.04L5.04,22.71C4.65,23.1 4,23.1 3.63,22.71L1.29,20.37C0.9,20 0.9,19.35 1.29,18.96L12.96,7.29C13.35,6.9 14,6.9 14.37,7.29Z', // mdi:auto-fix
+  // mdi:lightbulb-group-outline, not a pencil: the Edit button already uses one.
+  editLights:
+    'M7 19A2.93 2.93 0 0 0 7.17 20H6A1 1 0 0 1 5 19V18H7M10 19A1 1 0 0 0 11 20H13A1 1 0 0 0 14 19V18H10M4 16A1 1 0 0 0 5 17H7V14.88A6.92 6.92 0 0 1 5 10A6.79 6.79 0 0 1 5.68 7A4 4 0 0 0 4 14.45M17 19A2.93 2.93 0 0 1 16.83 20H18A1 1 0 0 0 19 19V18H17M17 10A5 5 0 0 1 15 14V16A1 1 0 0 1 14 17H10A1 1 0 0 1 9 16V14A5 5 0 1 1 17 10M15 10A3 3 0 1 0 11 12.82V15H13V12.82A3 3 0 0 0 15 10M18.32 7A6.79 6.79 0 0 1 19 10A6.92 6.92 0 0 1 17 14.88V17H19A1 1 0 0 0 20 16V14.45A4 4 0 0 0 18.32 7Z',
+  newGroup: 'M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z', // mdi:plus
+  deleteGroup: 'M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z', // mdi:delete
+} as const;
+
+function menuIcon(path: string) {
+  return html`<svg class="more-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d=${path}></path>
+  </svg>`;
+}
 
 function createMockCurves(): LightCurve[] {
   return [
@@ -483,14 +506,17 @@ export class LightenerCurveCard extends LitElement {
   /** Why Show me how did not start; display only, the draft stays as it is. */
   @state() private _canvasHelpNotice: string | null = null;
   private _canvasHelpNoticeTimer: ReturnType<typeof setTimeout> | null = null;
-  private _invitation = new FirstUseInvitation(() => {
-    // Completion restores selection without persisting a tutorial-only choice.
-    if (this._invitation.curve && this._invitation.phase === 'complete') {
-      this._restoreInvitationSelection();
-    }
-    this._invitationFrame = true;
-    this.requestUpdate();
-  });
+  private _invitation = new FirstUseInvitation(
+    () => {
+      // Completion restores selection without persisting a tutorial-only choice.
+      if (this._invitation.curve && this._invitation.phase === 'complete') {
+        this._restoreInvitationSelection();
+      }
+      this._invitationFrame = true;
+      this.requestUpdate();
+    },
+    () => motionSuppressed(this.motionOff)
+  );
   /** The pending update only redraws a tutorial frame; layout is unchanged. */
   private _invitationFrame = false;
   /** Show me how started in View; Done or dismiss returns a clean editor there. */
@@ -643,8 +669,15 @@ export class LightenerCurveCard extends LitElement {
   }
   @state() private _scrubberPosition: number | null = null;
   @state() private _cancelAnimating = false;
+  /** Lands a running Undo or Cancel on its final frame at once; null when none runs. */
+  private _finishCurveAnimation: (() => void) | null = null;
   /** Per-moment motion preferences; defaults respect operating-system reduced motion. */
   @state() private _joy: JoyFlags = JOY_DEFAULTS;
+  /** This user's Animations switch is off. Reflected for the paired CSS rules. */
+  @property({ type: Boolean, reflect: true, attribute: 'motion-off' }) motionOff = false;
+  /** The Home Assistant user whose Animations choice this editor shows; the switch waits for it. */
+  @state() private _animationsUserId: string | null = null;
+  private _unsubscribeAnimations: (() => void) | null = null;
   /** Newly added lights; their curves are already committed by the membership transaction. */
   @state() private _drawIn: DrawIn | null = null;
   private _drawInToken = 0;
@@ -726,6 +759,7 @@ export class LightenerCurveCard extends LitElement {
     setTrial: (preset) => this._setPresetGraphTrial(preset),
     clearTrial: () => this._clearPresetGraphTrial(),
     requestUpdate: () => this.requestUpdate(),
+    motionSuppressed: () => motionSuppressed(this.motionOff),
   });
   private _lastPresetPointerType: string | null = null;
   private _previewController = new PreviewController({
@@ -931,6 +965,11 @@ export class LightenerCurveCard extends LitElement {
     const hadDraftIdentity = this._identityAvailable;
     const userId = hass.user?.id?.trim();
     this._identityAvailable = !!userId;
+    // No named user: the switch waits again rather than writing the previous user's choice.
+    if ((userId || null) !== this._animationsUserId) {
+      this._animationsUserId = userId || null;
+      this._syncAnimations();
+    }
     if (userId) {
       const prior = this._draftPrincipal;
       const principal = editorDrafts.activatePrincipal(location.origin, userId);
@@ -2285,7 +2324,9 @@ export class LightenerCurveCard extends LitElement {
         .some(
           (node) =>
             node instanceof Element &&
-            (node.localName === 'curve-graph' || node.classList.contains('invitation-dismiss'))
+            (node.localName === 'curve-graph' ||
+              node.classList.contains('invitation-dismiss') ||
+              node.classList.contains('animations-toggle'))
         )
     )
       return;
@@ -2417,6 +2458,14 @@ export class LightenerCurveCard extends LitElement {
     window.addEventListener('resize', this._boundLayoutSync);
     window.visualViewport?.addEventListener('resize', this._boundLayoutSync);
     this._coach.connect(this);
+    const unsubscribeSwitch = onAnimationsChange(() => this._syncAnimations());
+    // OS reduced motion starting ends running effects the same way as the switch.
+    const unsubscribeOs = onReducedMotionStart(() => this._onMotionSuppressed());
+    this._unsubscribeAnimations = () => {
+      unsubscribeSwitch();
+      unsubscribeOs();
+    };
+    this._syncAnimations();
     this.addEventListener('pointerdown', this._onInvitationControl, true);
     this.addEventListener('keydown', this._onInvitationControl, true);
     document.addEventListener('visibilitychange', this._onInvitationVisibility);
@@ -2460,6 +2509,8 @@ export class LightenerCurveCard extends LitElement {
     this.removeEventListener('pointerdown', this._onInvitationControl, true);
     this.removeEventListener('keydown', this._onInvitationControl, true);
     document.removeEventListener('visibilitychange', this._onInvitationVisibility);
+    this._unsubscribeAnimations?.();
+    this._unsubscribeAnimations = null;
     window.removeEventListener('focusout', this._onCopyFocusOut, true);
     super.disconnectedCallback();
     this._stopDrawIn();
@@ -2751,7 +2802,7 @@ export class LightenerCurveCard extends LitElement {
       // Pinch zoom shrinks the visible height by its scale; the on-screen keyboard does not.
       const vv = window.visualViewport;
       const viewportHeight = vv ? vv.height * vv.scale : window.innerHeight;
-      // Messages below the list (a failed Delete group, Edit lights results) stay on screen.
+      // Messages below the list (a failed Delete group, Add or remove lights results) stay on screen.
       const trailing = Math.max(
         0,
         this.getBoundingClientRect().bottom - legend.getBoundingClientRect().bottom
@@ -2944,7 +2995,9 @@ export class LightenerCurveCard extends LitElement {
     }
     // Read before the commit replaces the points: a running ripple's frame, if any.
     // With the moment off nothing is read, so a chip click runs the code it always did.
-    const shown = momentPlays(this._joy, 'ripple') ? this._shownShape(selectedCurve) : null;
+    const shown = momentPlays(this._joy, 'ripple', this.motionOff)
+      ? this._shownShape(selectedCurve)
+      : null;
     this._commitCurveEdit(nextCurves);
     this._startRipple(selectedCurveId, shown);
     this._coach.afterEdit();
@@ -2981,7 +3034,7 @@ export class LightenerCurveCard extends LitElement {
       (elapsed) => {
         // The light's points were replaced (a drag, an add, a reload) or reduced
         // motion came on: the data is already right, so just stop drawing.
-        if (!this._liveRipple || prefersReducedMotion()) {
+        if (!this._liveRipple || motionSuppressed(this.motionOff)) {
           this._stopRipple();
           return;
         }
@@ -3773,6 +3826,7 @@ export class LightenerCurveCard extends LitElement {
     this._curveAnimationGeneration++;
     if (this._cancelAnimFrame !== null) cancelAnimationFrame(this._cancelAnimFrame);
     this._cancelAnimFrame = null;
+    this._finishCurveAnimation = null;
     this._cancelAnimating = false;
     this._morphLine = null;
   }
@@ -3850,8 +3904,41 @@ export class LightenerCurveCard extends LitElement {
     this._cancelAnimating = true;
     const startTime = performance.now();
 
+    // The final frame and everything that follows it. Runs once: on the last
+    // frame, or at once when Animations is off or switches off mid-way.
+    const land = (): void => {
+      if (generation !== this._curveAnimationGeneration) return;
+      this._curveAnimationGeneration++;
+      if (this._cancelAnimFrame !== null) cancelAnimationFrame(this._cancelAnimFrame);
+      this._cancelAnimFrame = null;
+      this._finishCurveAnimation = null;
+      this._morphLine = null;
+      // Fresh objects, so the live curves never alias the undo or clean snapshot.
+      this._curves = endCurves.map((curve) => ({ ...curve }));
+      this._cancelAnimating = false;
+      // If undo/cancel landed back at the clean state, sync versions so _isDirty is O(1).
+      const landedClean = curvesEqual(this._curves, this._originalCurves);
+      if (landedClean) {
+        this._cleanVersion = this._dirtyVersion;
+        this._coach.afterClean();
+      }
+      onComplete?.();
+      this._checkpointDraft();
+      if (landedClean) this._reloadPendingDirtyResponse();
+    };
+    if (motionSuppressed(this.motionOff)) {
+      land();
+      return;
+    }
+    this._finishCurveAnimation = land;
+
     const tick = (now: number) => {
       if (generation !== this._curveAnimationGeneration) return;
+      // Reduced motion switched on mid-way: land at once.
+      if (motionSuppressed(this.motionOff)) {
+        land();
+        return;
+      }
       const elapsed = Math.max(0, now - startTime);
       const rawT = Math.min(elapsed / CANCEL_ANIM_DURATION_MS, 1);
       const t = easeOutCubic(rawT);
@@ -3884,19 +3971,7 @@ export class LightenerCurveCard extends LitElement {
       if (rawT < 1) {
         this._cancelAnimFrame = requestAnimationFrame(tick);
       } else {
-        // Fresh objects, so the live curves never alias the undo or clean snapshot.
-        this._curves = endCurves.map((curve) => ({ ...curve }));
-        this._cancelAnimating = false;
-        this._cancelAnimFrame = null;
-        // If undo/cancel landed back at the clean state, sync versions so _isDirty is O(1).
-        const landedClean = curvesEqual(this._curves, this._originalCurves);
-        if (landedClean) {
-          this._cleanVersion = this._dirtyVersion;
-          this._coach.afterClean();
-        }
-        onComplete?.();
-        this._checkpointDraft();
-        if (landedClean) this._reloadPendingDirtyResponse();
+        land();
       }
     };
 
@@ -4107,7 +4182,7 @@ export class LightenerCurveCard extends LitElement {
   }
 
   private _reportMembershipFocusRestoreError(err: unknown): void {
-    console.warn('[Lightener] Could not restore focus after closing Edit lights:', err);
+    console.warn('[Lightener] Could not restore focus after closing Add or remove lights:', err);
   }
 
   private _onMembershipApplied(event: CustomEvent): void {
@@ -4162,7 +4237,7 @@ export class LightenerCurveCard extends LitElement {
     const focusRestored = this._closeMembershipEditor();
     // Last, once the membership change is fully committed. The dialog can apply
     // after the card was removed, and a removed card must not start one.
-    if (added.size > 0 && this.isConnected && momentPlays(this._joy, 'draw_in')) {
+    if (added.size > 0 && this.isConnected && momentPlays(this._joy, 'draw_in', this.motionOff)) {
       this._startDrawIn(added);
       const token = this._drawIn!.token;
       void focusRestored.then(() => {
@@ -4171,7 +4246,11 @@ export class LightenerCurveCard extends LitElement {
         }
       });
     }
-    if (removed.length > 0 && this.isConnected && momentPlays(this._joy, 'draw_in')) {
+    if (
+      removed.length > 0 &&
+      this.isConnected &&
+      momentPlays(this._joy, 'draw_in', this.motionOff)
+    ) {
       this._drawOut = {
         token: ++this._drawOutToken,
         curves: removed,
@@ -4850,7 +4929,11 @@ export class LightenerCurveCard extends LitElement {
     this.renderRoot.querySelector('curve-legend')?.startDeleteGroup();
   }
 
-  /** Editor help and group management, in the last control in the header. */
+  /**
+   * Editor help and group management, in the last control in the header, each item with its
+   * Home Assistant icon. Animations is a switch and a preference, not an edit: every user gets it
+   * in every editor state, and choosing it leaves the menu open to show the new state.
+   */
   private _renderMoreMenu() {
     const open = this._moreOpen;
     const manage = this._isAdmin && !this._groupDeleted;
@@ -4889,7 +4972,20 @@ export class LightenerCurveCard extends LitElement {
                   );
                 })}
             >
-              ${this._helpLabel}
+              ${menuIcon(MENU_ICON_PATHS.help)}${this._helpLabel}
+            </button>
+            <button
+              type="button"
+              class="more-item animations-toggle"
+              role="switch"
+              aria-checked=${this.motionOff ? 'false' : 'true'}
+              ?disabled=${!this._animationsUserId}
+              @click=${() => this._toggleAnimations()}
+            >
+              ${menuIcon(MENU_ICON_PATHS.animations)}${UI.animations.label}
+              <span class="more-switch" aria-hidden="true"
+                ><span class="more-switch-knob"></span
+              ></span>
             </button>
             ${manage
               ? html`<button
@@ -4906,7 +5002,7 @@ export class LightenerCurveCard extends LitElement {
                         );
                       })}
                   >
-                    ${UI.suggestion.open}
+                    ${menuIcon(MENU_ICON_PATHS.suggest)}${UI.suggestion.open}
                   </button>
                   ${reasonId
                     ? html`<p class="more-item-reason" id=${reasonId}>${suggestionReason}</p>`
@@ -4919,7 +5015,7 @@ export class LightenerCurveCard extends LitElement {
                   ?disabled=${!this._canManageLights}
                   @click=${() => this._chooseMore(() => void this._openMembershipEditor())}
                 >
-                  ${UI.toolbar.editLights}
+                  ${menuIcon(MENU_ICON_PATHS.editLights)}${UI.toolbar.editLights}
                 </button>`
               : nothing}
             ${this.canCreateGroup
@@ -4934,7 +5030,7 @@ export class LightenerCurveCard extends LitElement {
                       )
                     )}
                 >
-                  ${UI.toolbar.newGroup}
+                  ${menuIcon(MENU_ICON_PATHS.newGroup)}${UI.toolbar.newGroup}
                 </button>`
               : nothing}
             ${manage
@@ -4944,7 +5040,7 @@ export class LightenerCurveCard extends LitElement {
                   ?disabled=${!this._canManageLights}
                   @click=${() => this._chooseMore(() => this._startDeleteGroup())}
                 >
-                  ${UI.legend.deleteGroup}
+                  ${menuIcon(MENU_ICON_PATHS.deleteGroup)}${UI.legend.deleteGroup}
                 </button>`
               : nothing}
           </div>`
@@ -5054,6 +5150,31 @@ export class LightenerCurveCard extends LitElement {
               : nothing}`
         : nothing}${this._renderInvitationReplay()}${this._renderExitSlot()}${this._renderMoreMenu()}
     </div>`;
+  }
+
+  private _toggleAnimations(): void {
+    if (this._animationsUserId) setAnimationsOff(this._animationsUserId, !this.motionOff);
+  }
+
+  private _syncAnimations(): void {
+    const userId = this._animationsUserId;
+    const off = userId ? animationsOff(userId) : false;
+    if (off === this.motionOff) return;
+    this.motionOff = off;
+    if (off) this._onMotionSuppressed();
+  }
+
+  /**
+   * Animations switched off, or OS reduced motion started: every running effect jumps to where it
+   * would end. Show me how is left alone: its own frames hold a moving example still, and one that
+   * started still must keep stepping, even when the change notice arrives after it began.
+   */
+  private _onMotionSuppressed(): void {
+    this._coach.stopShimmer();
+    this._stopRipple();
+    this._stopDrawIn();
+    this._stopDrawOut();
+    this._finishCurveAnimation?.();
   }
 
   /** Where the one-time Watch note shows: under the switch, or under Room on narrow cards. */
@@ -5264,6 +5385,7 @@ export class LightenerCurveCard extends LitElement {
                       .exampleInstruction=${this._invitationCaption}
                       .exampleKey=${this._invitationKey}
                       .joy=${this._joy}
+                      .motionOff=${this.motionOff}
                       .curveFrame=${this._curveFrame}
                       .drawIn=${this._drawIn}
                       .drawOut=${this._drawOut}
@@ -5336,7 +5458,7 @@ export class LightenerCurveCard extends LitElement {
               .editingPosition=${this._editRoomPosition}
               .watching=${this._previewActive}
               .watchAck=${this._watchAck}
-              .watchMotion=${this._joy.watch}
+              .watchMotion=${this._joy.watch && !this.motionOff}
               .contextKey=${`${this._entityId}:${this._narrowLayout}:${this._load.loadedEntityId}`}
               @focus-curve=${this._onLightRowFocus}
               @hover-curve=${this._onHoverCurve}

@@ -103,7 +103,7 @@ Four starting shapes apply to the selected light in Edit: Equal brightness, Dim 
 
 ### The ⋮ menu
 
-For administrators the **⋮** menu holds **Show me how**, **Suggest shapes**, **Edit lights**, **Delete group** and, in the sidebar editor, **New group**. Other users see only **Show me how**, and it is unavailable to them. When **Suggest shapes** is unavailable, a line under it says why, for example that the group needs at least two lights.
+For administrators the **⋮** menu holds **Show me how**, the **Animations** switch (see [Motion options](#motion-options)), **Suggest shapes**, **Add or remove lights**, **Delete group** and, in the sidebar editor, **New group**. Other users see **Show me how**, which is unavailable to them, and the **Animations** switch. When **Suggest shapes** is unavailable, a line under it says why, for example that the group needs at least two lights.
 
 ### Sidebar panel
 
@@ -195,6 +195,7 @@ What the moments do:
 - **Diagonal:** a dragged point that comes within 9.2px of the diagonal, 0% or 100% lands on that line.
 - **Preview:** while **Preview on lights** is on, each lit light in the list carries a warm halo that grows with its brightness. Turning it on wakes the lights one after another, and after each finished change only the lights whose brightness moved flicker once.
 - **Reduced motion:** with reduced motion turned on in your operating system, settle, ripple, draw-in and the preview flicker stay off and no line flashes. The preview halos, the diagonal guide, its snapping and the short tap on phones that can vibrate stay.
+- **Animations:** to stop motion without changing the operating system, turn off the **Animations** switch in the **⋮** menu. The moments then behave as with reduced motion, Undo and Cancel land at once and **Show me how** shows held steps. The choice is remembered per Home Assistant user in this browser, for the sidebar editor and dashboard cards. Switching it back on never overrides reduced motion or a `joy` key.
 
 ## Updating
 

@@ -13,6 +13,7 @@ import {
 import { prepareBrightnessConfig } from '../utils/interpolation.js';
 import { MOBILE_BREAKPOINT_MEDIA_QUERY } from '../utils/breakpoints.js';
 import { COMPACT_SHELL, MOBILE_MEDIA, SHORT_MEDIA } from '../utils/breakpoint-styles.js';
+import { stillWhenMotionOff } from '../utils/motion-styles.js';
 import {
   PAD_LEFT,
   PAD_TOP,
@@ -60,7 +61,7 @@ import {
   JOY_DEFAULTS,
   type JoyFlags,
   momentPlays,
-  prefersReducedMotion,
+  motionSuppressed,
   PREVIEW_MORPH_MS,
   PREVIEW_MORPH_SAMPLES,
   tapOnCoarsePointer,
@@ -284,6 +285,8 @@ export class CurveGraph extends LitElement {
   @property({ attribute: false }) exampleKey: string | null = null;
   /** Motion preferences from the card config's `joy:` key. */
   @property({ attribute: false }) joy: JoyFlags = JOY_DEFAULTS;
+  /** The editor's Animations switch is off: nothing moves by itself. Reflected for the paired CSS rules. */
+  @property({ type: Boolean, reflect: true, attribute: 'motion-off' }) motionOff = false;
   /** One curve drawn mid-animation: a joy `ripple`, or an undo or cancel that cut one short. */
   @property({ attribute: false }) curveFrame: CurveFrame | null = null;
   /** Newly added curves reveal from left to right; the card owns this token's lifetime. */
@@ -546,20 +549,24 @@ export class CurveGraph extends LitElement {
       stroke-width: 1.5;
       stroke-linejoin: round;
     }
-    @media (prefers-reduced-motion: reduce) {
-      .example-instruction,
-      .example-cue-caption {
+    ${stillWhenMotionOff(
+      ['.example-instruction', '.example-cue-caption'],
+      css`
         animation: none;
-      }
-      .example-cue-ripple {
+      `
+    )}
+    ${stillWhenMotionOff(
+      ['.example-cue-ripple'],
+      css`
         display: none;
-      }
-      .example-cue-ring,
-      .example-mouse-button,
-      .example-key rect {
+      `
+    )}
+    ${stillWhenMotionOff(
+      ['.example-cue-ring', '.example-mouse-button', '.example-key rect'],
+      css`
         transition: none;
-      }
-    }
+      `
+    )}
     .example-cue-label {
       fill: color-mix(
         in srgb,
@@ -643,7 +650,7 @@ export class CurveGraph extends LitElement {
         opacity: 0;
       }
     }
-    /* A removed light's last line holds while Edit lights closes, then fades. */
+    /* A removed light's last line holds while Add or remove lights closes, then fades. */
     .draw-out {
       animation: draw-out ${DRAW_OUT_FADE_MS}ms ease-out ${DRAW_IN_DELAY_MS}ms both;
     }
@@ -655,11 +662,12 @@ export class CurveGraph extends LitElement {
         opacity: 0;
       }
     }
-    @media (prefers-reduced-motion: reduce) {
-      .draw-out {
+    ${stillWhenMotionOff(
+      ['.draw-out'],
+      css`
         display: none;
-      }
-    }
+      `
+    )}
     .marker-pop {
       transform-box: fill-box;
       transform-origin: center;
@@ -676,11 +684,12 @@ export class CurveGraph extends LitElement {
         transform: scale(1);
       }
     }
-    @media (prefers-reduced-motion: reduce) {
-      .marker-pop {
+    ${stillWhenMotionOff(
+      ['.marker-pop'],
+      css`
         animation: none;
-      }
-    }
+      `
+    )}
     .preview-curve-line {
       fill: none;
       stroke-width: 1.25;
@@ -698,11 +707,12 @@ export class CurveGraph extends LitElement {
         stroke-dashoffset: -8;
       }
     }
-    @media (prefers-reduced-motion: reduce) {
-      .preview-curve-line.preview-animating {
+    ${stillWhenMotionOff(
+      ['.preview-curve-line.preview-animating'],
+      css`
         animation: none;
-      }
-    }
+      `
+    )}
     .preview-curve-point {
       fill: var(--graph-bg, var(--ha-card-background, var(--card-background-color, #fff)));
       stroke: var(--preview-color, #42a5f5);
@@ -748,6 +758,7 @@ export class CurveGraph extends LitElement {
       cursor: grabbing;
       filter: drop-shadow(0 0 8px var(--glow-color, #42a5f5));
     }
+    /* Answers the pointer, not time: stops only under OS reduced motion, not the Animations switch. */
     @media (prefers-reduced-motion: reduce) {
       .control-point {
         transition: filter 0.15s ease;
@@ -791,11 +802,12 @@ export class CurveGraph extends LitElement {
         opacity: 0;
       }
     }
-    @media (prefers-reduced-motion: reduce) {
-      .diagonal-flash {
+    ${stillWhenMotionOff(
+      ['.diagonal-flash'],
+      css`
         display: none;
-      }
-    }
+      `
+    )}
     .hint {
       fill: var(--primary-text-color, #212121);
       font-size: 11px;
@@ -1445,7 +1457,7 @@ export class CurveGraph extends LitElement {
    * stay where the point really is.
    */
   private _startSettle(curveIdx: number, pointIdx: number, start: number | null): void {
-    if (!momentPlays(this.joy, 'settle')) return;
+    if (!momentPlays(this.joy, 'settle', this.motionOff)) return;
     const curve = this.curves[curveIdx];
     const point = curve?.controlPoints[pointIdx];
     if (start === null || !curve || !point) return;
@@ -1463,7 +1475,7 @@ export class CurveGraph extends LitElement {
       SETTLE_TOTAL_MS,
       (elapsed) => {
         // Reduced motion switched on mid-settle: stop at rest.
-        if (prefersReducedMotion()) {
+        if (motionSuppressed(this.motionOff)) {
           this._stopSettle();
           return;
         }
@@ -1498,7 +1510,7 @@ export class CurveGraph extends LitElement {
     // every later move along the same line count as a new landing.
     this._heldLines = held;
     if (!landed) return;
-    if (!prefersReducedMotion()) this._startFlash(landed);
+    if (!motionSuppressed(this.motionOff)) this._startFlash(landed);
     tapOnCoarsePointer();
   }
 
@@ -2156,7 +2168,7 @@ export class CurveGraph extends LitElement {
    */
   private _renderDrawOut() {
     const drawOut = this.drawOut;
-    if (!drawOut || !momentPlays(this.joy, 'draw_in')) return nothing;
+    if (!drawOut || !momentPlays(this.joy, 'draw_in', this.motionOff)) return nothing;
     const live = new Set(this.curves.map((c) => c.entityId));
     const selectedId = drawOut.selectedCurveId;
     return keyed(
@@ -2337,7 +2349,8 @@ export class CurveGraph extends LitElement {
     // as well so direct graph consumers cannot carry a pending reveal across IDs.
     if (changed.has('entityId')) this._stopDrawIn();
     const drawIn = this.drawIn;
-    const plays = drawIn !== null && this.isConnected && momentPlays(this.joy, 'draw_in');
+    const plays =
+      drawIn !== null && this.isConnected && momentPlays(this.joy, 'draw_in', this.motionOff);
     const effectIsCurrent =
       drawIn !== null &&
       (this._reveal?.token === drawIn.token || this._pendingDrawInToken === drawIn.token);
@@ -2355,10 +2368,11 @@ export class CurveGraph extends LitElement {
     ) {
       this._waitForDrawInVisibility(drawIn.token);
     }
-    if (changed.has('joy') && !this.joy.diagonal) this._stopFlash();
-    if (changed.has('previewCurve') || changed.has('joy')) this._syncPreviewMorph();
+    const switchedOff = changed.has('motionOff') && this.motionOff;
+    if ((changed.has('joy') && !this.joy.diagonal) || switchedOff) this._stopFlash();
+    if (changed.has('previewCurve') || changed.has('joy') || switchedOff) this._syncPreviewMorph();
     if (!this._cancelSettleLoop) return;
-    const flagOff = changed.has('joy') && !this.joy.settle;
+    const flagOff = (changed.has('joy') && !this.joy.settle) || switchedOff;
     const pointReplaced = changed.has('curves') && !this._settlePointUnchanged();
     if (flagOff || pointReplaced) this._stopSettle();
   }
@@ -2594,14 +2608,15 @@ export class CurveGraph extends LitElement {
     const next = this.previewCurve?.controlPoints.length ? this.previewCurve : null;
     const key = next ? previewKey(next) : null;
     if (key === (this._previewShown?.key ?? null)) {
-      if (this._previewMorph && !momentPlays(this.joy, 'ripple')) this._stopPreviewMorph();
+      if (this._previewMorph && !momentPlays(this.joy, 'ripple', this.motionOff))
+        this._stopPreviewMorph();
       return;
     }
     const from = next ? this._shownHeights(next.entityId) : null;
     this._stopPreviewMorph();
     this._previewShown = next && key ? { key, curve: next } : null;
     if (!next || !from || this.curveFrame || !this.isConnected) return;
-    if (!momentPlays(this.joy, 'ripple')) return;
+    if (!momentPlays(this.joy, 'ripple', this.motionOff)) return;
     const to = shapeHeights(next.controlPoints);
     if (to.every((y, i) => Math.abs(y - from[i]) < 0.01)) return;
     this._previewMorph = { from, to, progress: 0 };
@@ -2609,7 +2624,7 @@ export class CurveGraph extends LitElement {
       PREVIEW_MORPH_MS,
       (elapsed) => {
         // Reduced motion switched on mid-way: show the shape at rest.
-        if (prefersReducedMotion()) {
+        if (motionSuppressed(this.motionOff)) {
           this._stopPreviewMorph();
           return;
         }

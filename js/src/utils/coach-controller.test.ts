@@ -14,6 +14,8 @@ function setup(firstRun = false, ready = true) {
     setTrial: vi.fn<(preset: PresetDef) => void>(),
     clearTrial: vi.fn<() => void>(),
     requestUpdate: vi.fn<() => void>(),
+    // The card answers for the OS setting and its Animations switch.
+    motionSuppressed: vi.fn(() => reducedMotion),
   } satisfies CoachControllerHost;
   const coach = new CoachController(host);
   controllers.push(coach);
@@ -140,6 +142,14 @@ describe('first-run shimmer', () => {
     reducedMotion = false;
     coach.maybeStartShimmer();
     expect(host.setTrial).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits while the card turns Animations off, even when the OS allows motion', () => {
+    const { coach, host } = setup(true);
+    host.motionSuppressed.mockReturnValue(true);
+    coach.maybeStartShimmer();
+    expect(host.setTrial).not.toHaveBeenCalled();
+    expect(host.motionSuppressed).toHaveBeenCalled();
   });
 
   it('starts on returning from a hidden initial tab but stops permanently after it has played', () => {

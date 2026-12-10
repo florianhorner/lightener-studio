@@ -172,11 +172,11 @@ async function chooseShape(page: Page, presetId: string): Promise<void> {
 /** Choose "Late starter" for light.a, which starts on the Equal shape. */
 const chooseLateStarter = (page: Page) => chooseShape(page, 'late_starter');
 
-/** Add a real fixture candidate through the shipped Edit lights flow. */
+/** Add a real fixture candidate through the shipped Add or remove lights flow. */
 async function addNewLight(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'More actions', exact: true }).click();
   await page.locator('.more-item.add-light-btn').click();
-  const dialog = page.getByRole('dialog', { name: 'Edit lights' });
+  const dialog = page.getByRole('dialog', { name: 'Add or remove lights' });
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('.list')).toHaveAttribute('aria-busy', 'false');
   await dialog.locator('.light-row').filter({ hasText: 'light.new' }).getByRole('checkbox').check();
@@ -692,7 +692,7 @@ test.describe('joy moments: ripple (real browser, shipped bundle)', () => {
 });
 
 test.describe('joy moments: draw-in (real browser, shipped bundle)', () => {
-  test('draw-in: waits while the graph is mostly out of view after Edit lights', async ({
+  test('draw-in: waits while the graph is mostly out of view after Add or remove lights', async ({
     page,
   }) => {
     // On a short phone screen, focus returns to ⋮ in the header. Nothing sits
@@ -703,7 +703,7 @@ test.describe('joy moments: draw-in (real browser, shipped bundle)', () => {
     const manage = page.getByRole('button', { name: 'More actions', exact: true });
     await manage.click();
     await page.locator('.more-item.add-light-btn').click();
-    const dialog = page.getByRole('dialog', { name: 'Edit lights' });
+    const dialog = page.getByRole('dialog', { name: 'Add or remove lights' });
     await expect(dialog.locator('.list')).toHaveAttribute('aria-busy', 'false');
     await dialog
       .locator('.light-row')
@@ -753,7 +753,7 @@ test.describe('joy moments: draw-in (real browser, shipped bundle)', () => {
     await expect(page.locator('curve-graph .marker-pop')).toHaveCount(4);
   });
 
-  test('draw-in: Edit lights reveals only the new curve, from zero to full width', async ({
+  test('draw-in: Add or remove lights reveals only the new curve, from zero to full width', async ({
     page,
   }) => {
     await page.addInitScript(() => {
@@ -1095,7 +1095,7 @@ test.describe('joy moments: draw-in (real browser, shipped bundle)', () => {
     await expect(knee).toHaveAttribute('cy', String(toSvgY(10)));
   });
 
-  test('draw-in: after it finishes, the graph matches Edit lights with the flag off', async ({
+  test('draw-in: after it finishes, the graph matches Add or remove lights with the flag off', async ({
     page,
     browser,
   }) => {
@@ -1139,5 +1139,93 @@ test.describe('joy moments on a touch screen (real browser, shipped bundle)', ()
     expect(
       await page.evaluate(() => (window as unknown as { __vibrations: unknown[] }).__vibrations)
     ).toEqual([5]);
+  });
+});
+
+test.describe('the Animations switch (real browser, shipped bundle)', () => {
+  const toggle = (page: Page) =>
+    page.locator('lightener-curve-card').getByRole('switch', { name: 'Animations', exact: true });
+  /** The switch lives in the ⋮ menu, which stays open while it is switched. */
+  const openMore = (page: Page) =>
+    page.getByRole('button', { name: 'More actions', exact: true }).click();
+
+  test('off holds across a reload for the same Home Assistant user', async ({ page }) => {
+    await openCard(page, null);
+    await openMore(page);
+    await expect(toggle(page)).toHaveAttribute('aria-checked', 'true');
+    await expect(toggle(page).locator('.more-icon')).toBeVisible();
+    await toggle(page).click();
+    await expect(toggle(page)).toHaveAttribute('aria-checked', 'false');
+    expect(
+      await page.evaluate(() => localStorage.getItem('lightener:animations:v1:fixture-user'))
+    ).toBe('off');
+    await openCard(page, null);
+    await openMore(page);
+    await expect(toggle(page)).toHaveAttribute('aria-checked', 'false');
+    await expect(page.locator('lightener-curve-card')).toHaveAttribute('motion-off', '');
+    await expect(page.locator('curve-graph')).toHaveAttribute('motion-off', '');
+  });
+
+  test('a shape trial dash stills and resumes with the switch and the OS setting, no redraw', async ({
+    page,
+  }) => {
+    // The trial is first drawn under OS reduced motion.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openCard(page, null);
+    await page.locator('.preset-option[data-preset="early_starter"]:visible').hover();
+    const dash = () =>
+      page.evaluate(() => {
+        const card = (window as unknown as CardWindow).__LIGHTENER_CARD_ELEMENT__!;
+        const graph = card.renderRoot.querySelector('curve-graph')!;
+        const line = graph.shadowRoot!.querySelector('.preview-curve-line');
+        return line ? getComputedStyle(line).animationName : null;
+      });
+    await expect.poll(dash).toBe('none');
+    // Allowing motion again starts the dash without a redraw.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect.poll(dash).toBe('preview-dash-flow');
+    // Another tab of the same user switches Animations off, then on again: the trial stays drawn.
+    const choose = (off: boolean) =>
+      page.evaluate((value) => {
+        const key = 'lightener:animations:v1:fixture-user';
+        if (value) localStorage.setItem(key, 'off');
+        else localStorage.removeItem(key);
+        window.dispatchEvent(
+          new StorageEvent('storage', {
+            key,
+            newValue: value ? 'off' : null,
+            storageArea: localStorage,
+          })
+        );
+      }, off);
+    await choose(true);
+    await expect.poll(dash).toBe('none');
+    await choose(false);
+    await expect.poll(dash).toBe('preview-dash-flow');
+  });
+
+  test('off keeps settle, ripple and Undo still while the OS allows motion', async ({ page }) => {
+    await openCardPaused(page, 'settle,ripple');
+    await openMore(page);
+    await toggle(page).click();
+    // The menu stays open over the graph's top-right point until it is dismissed.
+    await page.keyboard.press('Escape');
+    await expect(toggle(page)).toHaveCount(0);
+    await settleRender(page);
+
+    await dragTopPointTo70(page);
+    await page.clock.runFor(70);
+    await settleRender(page);
+    const released = await pointYs(page, 0, 3);
+    expect(released.marker, 'no settle').toBeCloseTo(released.hit, 3);
+
+    await chooseLateStarter(page);
+    const knee = await pointYs(page, 0, 3);
+    expect(knee.marker, 'the shape applies at once').toBeCloseTo(toSvgY(10), 3);
+
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await settleRender(page);
+    const undone = await pointYs(page, 0, 3);
+    expect(undone.marker, 'Undo lands at once').toBeCloseTo(released.marker, 3);
   });
 });

@@ -6,7 +6,7 @@ export const CANDIDATE_STATE_METADATA_VERSION = 1;
 // pin, rather than scrape this file's source.
 export const disabledEntityMessage = (entityId) =>
   `Could not add ${entityId} because it is disabled in Home Assistant. ` +
-  'Enable it under Settings → Devices & services → Entities, reopen Edit lights, and try again.';
+  'Enable it under Settings → Devices & services → Entities, reopen this dialog, and try again.';
 
 const COLORS = [
   '#42a5f5',

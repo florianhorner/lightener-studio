@@ -34,9 +34,9 @@ Issues before implementation.
 
 - [ ] **[P2 — card picker preview]** In the dashboard's card picker the preview tile shows the full editor squeezed into about 300px: the title wraps away from Edit and **⋮**, "All 3 lights on" breaks over two lines, and the tile is cut off below the second light. Decide on a compact preview (graph and lights only) for the picker.
 
-- [ ] **[P2 — README pictures have no recorder in the repository]** The four pictures the README shows (`.github/assets/lightener-studio-*.gif` and `.png`) were recorded by hand on 2026-11-14 from the editor at that commit; no check notices when the editor changes. The release gate still hard-fails a stable feature release on `lightener-curve-editor-demo.gif`, which the README no longer shows but released READMEs load. Decide before the 2.18.0 stable cut: (a) port the four pictures to Scenecast scenes, so Demo refresh and the gate cover them; (b) commit the hand recorder and its preview page; (c) make the gate advisory or retire it for the old GIF. Until then: run Demo refresh for the old GIF, and re-record the four pictures when the editor's look changes.
+- [ ] **[P2 — README pictures have no recorder in the repository]** The four pictures the README shows (`.github/assets/lightener-studio-*.gif` and `.png`) were recorded by hand; no check notices when the editor changes. The release gate still hard-fails a stable feature release on `lightener-curve-editor-demo.gif`, which the README no longer shows but released READMEs load. Decide before the 2.18.0 stable cut: (a) port the four pictures to Scenecast scenes, so Demo refresh and the gate cover them; (b) commit the hand recorder and its preview page; (c) make the gate advisory or retire it for the old GIF. Until then: run Demo refresh for the old GIF, and re-record the four pictures when the editor's look changes.
 
-- [ ] **[P2 — native suggested shapes]** On the final candidate in Home Assistant with real light names: a new group's first open in the sidebar draws suggested shapes, sends nothing to a light and saves nothing until **Save these shapes**, an edit or **Preview on lights**; **Keep all lights equal** and Escape leave the shapes as they are. Checked on the local test instance on 2026-11-13, not yet with real lights.
+- [ ] **[P2 — native suggested shapes]** On the final candidate in Home Assistant with real light names: a new group's first open in the sidebar draws suggested shapes, sends nothing to a light and saves nothing until **Save these shapes**, an edit or **Preview on lights**; **Keep all lights equal** and Escape leave the shapes as they are. Not yet checked with real lights.
 
 ## Suggested shapes and first open
 
@@ -58,13 +58,13 @@ Postponed on purpose. None of them saves a shape or commands a light.
 
 - [ ] **[P3 — layout]** On stacked layouts the light list moves up by about 38px after **Keep all lights equal**, and the graph's "100%" tick is clipped on a 390px phone (older than suggested shapes).
 
-- [ ] **[P3 — test gaps]** Not pinned by a test: adding a light with Edit lights while a suggestion that showed by itself is on screen; the mirrored pointer, mouse and key cap past 90% in Show me how; the exact bottom edge of the sidebar's long list (only a lower bound is asserted); that the dashboard Show me how leaves Room unset and stores nothing. "Ctrl+Z undoes inside the sidebar" (`shadow-shortcuts.spec.ts`) failed about half the time in whole-file runs on a loaded machine and passed alone; not compared with the commit before.
+- [ ] **[P3 — test gaps]** Not pinned by a test: adding a light with Add or remove lights while a suggestion that showed by itself is on screen; the mirrored pointer, mouse and key cap past 90% in Show me how; the exact bottom edge of the sidebar's long list (only a lower bound is asserted); that the dashboard Show me how leaves Room unset and stores nothing. "Ctrl+Z undoes inside the sidebar" (`shadow-shortcuts.spec.ts`) is intermittent in whole-file runs and passes alone.
 
 ## Small refinement candidates
 
 - [ ] **[P3 — Watch quick restart]** Turning Watch back on after a restore reply but before Home Assistant reports the new state records the Watch brightness as the light's value from before Watch, so the next restore puts the Watch brightness back. Seen with integrations that report state late (MQTT, Zigbee2MQTT, Hue). Needs a decision on remembering the last restore target per light.
 
-- [ ] **[P2 — membership lock after failure]** If Edit lights or Delete group loses its connection before Home Assistant replies, the group's lock stays until reload, so Watch, Edit lights and Delete group stay unavailable. `AGENTS.md` records this as a known gap. Decide whether to release the lock on a transport failure or after a time limit. Files: `js/src/components/light-membership-dialog.ts`, `js/src/lightener-curve-card.ts` (delete path).
+- [ ] **[P2 — membership lock after failure]** If Add or remove lights or Delete group loses its connection before Home Assistant replies, the group's lock stays until reload, so Watch, Add or remove lights and Delete group stay unavailable. `AGENTS.md` records this as a known gap. Decide whether to release the lock on a transport failure or after a time limit. Files: `js/src/components/light-membership-dialog.ts`, `js/src/lightener-curve-card.ts` (delete path).
 
 - [ ] **[P3 — double-click on the Room edge]** The Room edge's grab strip (about ±1.7% of room brightness) takes the press, so double-click or double-tap there probably does not add a point. Not reproduced. Forward double-click to the add-point handler or start the grab only after horizontal movement. File: `js/src/components/curve-graph.ts` (`room-edge-hit`).
 
@@ -76,9 +76,9 @@ Postponed on purpose. None of them saves a shape or commands a light.
 
 - [ ] **[P3 — undo animation]** When Undo or Cancel animates between shapes with different point counts, the morph pairs points by index and keeps extra start points until the last frame, so points cross mid-animation and an endpoint vanishes at the end (e.g. undo Dim back to Equal). The ripple's blended drawn curves (`motion.ts` `drawnShape`, `blendPieces`) could drive this morph too (`lightener-curve-card.ts` `_animateCurvesTo`, `card-logic.ts` `interpolateControlPoints`).
 
-## View and Edit mode (approved design, 2026-11-06)
+## View and Edit mode
 
-The View and Edit design is implemented (2026-11-07); see DESIGN.md. The items
+The View and Edit design is implemented; see DESIGN.md. The items
 below are checked against the code. Exit-slot reachability and touch inspection
 remain open.
 
@@ -100,7 +100,7 @@ remain open.
 
 - [ ] **[P2 — exit slot reachability]** At phone width the list fits the visible height, so Cancel and Save stay on screen. Where not one whole light row fits (a phone in landscape, large text), the page scrolls and the header can leave the screen; a sticky header or a compact Cancel/Save bar is still undecided. Accept the compact sidebar on a physical iPhone in isolated Home Assistant. With Preview on lights off, scroll to light 20, drag its brightness bar, Undo, edit and Cancel, then edit and Save. Reload and verify that only light 20's shape persisted. Check the headings of four saved dashboard cards and record the device, viewport, Home Assistant version and tested build.
 
-- [ ] **[P3 — touch inspection]** On phones a row tap enters Edit mode, so a light cannot be inspected without leaving View mode. Accepted for now (2026-11-06). Revisit with a long-press that emphasises the curve and reveals the entity ID without entering Edit, once the modes are in real use or a phone user reports accidental Edit entries.
+- [ ] **[P3 — touch inspection]** On phones a row tap enters Edit mode, so a light cannot be inspected without leaving View mode. Accepted for now. Revisit with a long-press that emphasises the curve and reveals the entity ID without entering Edit, once the modes are in real use or a phone user reports accidental Edit entries.
 
 - [ ] **[P2 — selection transition]** With light A selected, hovering light B then clicking it goes dotted → full visibility → solid instead of cross-fading dotted → solid. Find the root cause before fixing.
 
@@ -120,7 +120,7 @@ remain open.
 
 - [ ] **[P3 — graph clarity]** The scrubber line on the graph has no label. The "Room brightness" scrubber below the graph and every legend row already show the percentage, so a label is only worth adding with new wording (card copy avoids "Preview") and design sign-off. (#228)
 
-- [ ] **[P2 — UI structure]** Edit lights and Delete group now sit in the header's ⋮ menu. Evaluate whether Home Assistant-native row or expansion controls would make the remaining secondary actions easier to scan. Keep management, presets, and destructive actions visually secondary while preserving graph behavior, live preview, save/cancel guards, shape/dash accessibility, and keyboard editing. (#230)
+- [ ] **[P2 — UI structure]** Add or remove lights and Delete group now sit in the header's ⋮ menu. Evaluate whether Home Assistant-native row or expansion controls would make the remaining secondary actions easier to scan. Keep management, presets, and destructive actions visually secondary while preserving graph behavior, live preview, save/cancel guards, shape/dash accessibility, and keyboard editing. (#230)
 
 - [ ] **[P2 — correctness]** `LightenerLight.async_update_group_state` resolves a multi-candidate group level with `common_level.pop()`, which returns an arbitrary element of a set when the preferred level is incompatible. Reconciliation runs only while the group is on: a sole Late light that is off skips it, even though Late stays at zero through 40%. An on group can still have multiple compatible levels, including an off member alongside an on member with a flat response. Two members with overlapping positive flat regions leave a 65-level choice (pinned by `test_two_flat_members_leave_a_wide_intersection_resolved_by_pop`). Decide an explicit rule (lowest / nearest to `_prefered_brightness` / hold current) rather than inheriting CPython's set ordering.
 

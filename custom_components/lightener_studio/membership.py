@@ -145,7 +145,7 @@ def validate_membership_selection(
                 (
                     f"Could not add {entity_id} because it is disabled in Home Assistant. "
                     "Enable it under Settings → Devices & services → "
-                    "Entities, reopen Edit lights, and try again."
+                    "Entities, reopen this dialog, and try again."
                 ),
             )
 

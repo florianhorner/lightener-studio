@@ -190,7 +190,7 @@ onboarding if prompted, then create a disposable group named
 - `light.living_room_ceiling` (`Living Room Ceiling Lights`)
 - `light.living_room_sofa_lamp` (`Living Room Sofa Lamp`)
 
-In `/lightener-editor`, open **Edit lights** and record:
+In `/lightener-editor`, open **Add or remove lights** and record:
 
 1. **Current group only (2)** remains based on the dialog-open membership even
    after one current row is unchecked.

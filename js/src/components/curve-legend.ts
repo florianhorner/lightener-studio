@@ -561,6 +561,15 @@ export class CurveLegend extends LitElement {
       }
       return;
     }
+    if (!this.watchMotion) {
+      // Still: keep the acknowledged levels current and hold no flicker, so turning motion
+      // back on never replays an old one; only the next Watch event can flicker.
+      if (changed.has('watching') || changed.has('watchAck'))
+        this._ackedLevels = this._roomLevels();
+      if (this._flickering.size) this._flickering = new Set();
+      this._wake = false;
+      return;
+    }
     if (!changed.has('watching') && !changed.has('watchAck')) return;
     const levels = this._roomLevels();
     if (changed.has('watching')) {

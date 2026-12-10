@@ -1,4 +1,3 @@
-import { prefersReducedMotion } from './motion.js';
 import { CURVE_PRESETS, type PresetDef } from './presets.js';
 
 export type CoachPhase = 'inactive' | 'choose_shape' | 'ready_to_save' | 'complete';
@@ -8,6 +7,8 @@ export interface CoachControllerHost {
   setTrial(preset: PresetDef): void;
   clearTrial(): void;
   requestUpdate(): void;
+  /** True when nothing should move: the Animations switch is off or the OS asks for reduced motion. */
+  motionSuppressed(): boolean;
 }
 
 const SHIMMER_STEP_MS = 1350;
@@ -77,7 +78,7 @@ export class CoachController {
       this._phase !== 'choose_shape' ||
       !this._host.isReady() ||
       document.visibilityState !== 'visible' ||
-      prefersReducedMotion()
+      this._host.motionSuppressed()
     ) {
       return;
     }

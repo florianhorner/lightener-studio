@@ -517,7 +517,7 @@ async function expectManagementGone(target: Locator, control: string) {
 }
 
 async function focusManagementControl(page: Page, control: (typeof managementControls)[number]) {
-  // Edit lights and Delete group live in the toolbar's ⋮ menu.
+  // Add or remove lights and Delete group live in the toolbar's ⋮ menu.
   await page.getByRole('button', { name: MORE, exact: true }).click();
   if (!inMenu(control)) await page.locator('.more-item.delete-group-btn').click();
   const target = page.locator(control);

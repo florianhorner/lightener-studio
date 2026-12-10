@@ -731,8 +731,8 @@ test.describe('GitHub Pages demo page', () => {
     await matchMarkers();
 
     await card(page).getByRole('button', { name: 'More actions', exact: true }).click();
-    await card(page).getByRole('button', { name: 'Edit lights', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Edit lights' });
+    await card(page).getByRole('button', { name: 'Add or remove lights', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add or remove lights' });
     await dialog
       .locator('.light-row')
       .filter({ hasText: 'light.ceiling_light' })

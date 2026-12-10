@@ -821,7 +821,7 @@ describe('light-membership-dialog', () => {
     await settle(dialog);
 
     const alert = dialog.renderRoot.querySelector<HTMLElement>('.apply-error');
-    expect(alert?.textContent).toContain('Close and reopen Edit lights');
+    expect(alert?.textContent).toContain('Close and reopen Add or remove lights');
     expect(dialog.shadowRoot?.activeElement).toBe(alert);
     expect(checkbox(dialog, 'light.reading').checked).toBe(true);
     expect(dialog.renderRoot.querySelector('.dialog')).not.toBeNull();
