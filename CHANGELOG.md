@@ -22,6 +22,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The light list no longer re-measures itself when a light is hovered; the fade that shows more lights below stays in place (`curve-legend.test.ts`: "fades the edge of a scrolling list with %i lights"). Editor behavior is preserved.
 - The card's 44px touch target and 56px compact Room height come from one constant each (`breakpoints.test.ts`: "keeps 44px targets and the 56px Room height out of component styles as literals").
 
+### Website
+
+- The redesigned live demo shows how one room slider lets each light dim differently, with a direct link to install from the Home Assistant Marketplace. Publishing the updated demo to GitHub Pages is still pending.
+
 ## [2.18.1] - 2026-12-05
 
 Every change since 2.18.0. The 2.18.1-rc sections below record the order in which they landed. Saved shapes, the backend and the WebSocket commands are unchanged.
