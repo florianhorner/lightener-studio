@@ -770,7 +770,7 @@
           padding: 14px 0 9px;
         }
       }
-      /* One column: the intro sits above the graph and wraps to two lines. */
+      /* One column: the intro sits above the graph and wraps to two or three lines. */
       @media (min-width: 761px) and (max-width: 1099px) {
         .card-frame {
           --demo-graph-max: clamp(195px, calc(100svh - 464px), 520px);
@@ -972,10 +972,10 @@
           >
           <a
             class="repo"
-            href="https://github.com/florianhorner/lightener-studio#installing"
+            href="https://github.com/florianhorner/lightener-studio"
             aria-label="GitHub"
             data-goatcounter-click="cta-repo-docs"
-            data-goatcounter-title="GitHub setup guide"
+            data-goatcounter-title="GitHub repository"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -1165,23 +1165,23 @@
         <h2 id="how-title">How it works</h2>
         <ol class="steps">
           <li>
-            <h3>Without shapes</h3>
+            <h3>A normal light group</h3>
             <p>
-              A ceiling light can fill the room while a lamp at the same
-              brightness barely glows.
+              Every light gets the same brightness setting, even when that
+              doesn't suit the room.
             </p>
             <div data-study="without-shapes"></div>
           </li>
           <li>
-            <h3>One brightness, a shape for each light</h3>
+            <h3>One slider. Different brightness for each light</h3>
             <p>
-              As you brighten the room, one light can match it, one can stay
-              dim, and one can come on late.
+              One light can follow the room, one can stay dim, and one can come
+              on later.
             </p>
             <div data-study="with-shapes"></div>
           </li>
           <li>
-            <h3>Shape it by hand</h3>
+            <h3>Adjust each light visually</h3>
             <p class="study-instruction">
               Move the circle to change how bright this light is when the room
               is halfway up.
@@ -1231,7 +1231,11 @@
             kind: "field",
             feature: "automatic preview",
           },
-          { name: "_isDirty", kind: "field", feature: "automatic preview" },
+          {
+            name: "_isDirty",
+            kind: "field",
+            feature: "automatic preview and general hint",
+          },
           { name: "_suggested", kind: "field", feature: "automatic preview" },
           { name: "_invitation", kind: "field", feature: "automatic preview" },
           {
@@ -1299,6 +1303,9 @@
         },
         hasCurves(card) {
           return Array.isArray(card._curves);
+        },
+        hasDraft(card) {
+          return card._isDirty === true;
         },
         previewActive(card) {
           return card._previewActive === true;
@@ -1512,16 +1519,21 @@
       function setStatus(text) {
         if (statusText.textContent !== text) statusText.textContent = text;
       }
+      // The hint names what two demo lights do. Once the visitor edits or removes
+      // a light, that may no longer be true, so the hint turns general.
+      let demoChanged = false;
       function syncStatus() {
         if (groupDeleted || !ready || failed) return;
         if (internals.previewActive(card)) {
           setStatus(
-            phone.matches
-              ? "Drag Room brightness and the demo lamps above follow."
-              : "Drag Room brightness and the four demo lamps above follow. At home, those are your own lights.",
+            demoChanged
+              ? "Move Room brightness to see how each light responds."
+              : phone.matches
+                ? "Move Room brightness. The ceiling light comes on later, while the LED strip stays dim."
+                : "Move Room brightness. The ceiling light comes on later, while the LED strip stays dim. At home, these are your own lights.",
           );
         } else if (autoTimedOut) {
-          setStatus("Drag Room brightness to see each light's shape.");
+          setStatus("Move Room brightness to see how each light responds.");
         } else if (!autoPending) {
           setStatus("Turn on Preview on lights to light the demo lamps.");
         }
@@ -1547,7 +1559,14 @@
       function syncPage() {
         syncMenuLayer();
         if (groupDeleted) return;
-        paintMarkers(internals.markers(card));
+        const markers = internals.markers(card);
+        paintMarkers(markers);
+        if (
+          ready &&
+          (internals.hasDraft(card) ||
+            fixtures.some(({ entityId }) => !markers.has(entityId)))
+        )
+          demoChanged = true;
         internals.syncRoomStatus(card);
         settleSwitch();
         syncStatus();
