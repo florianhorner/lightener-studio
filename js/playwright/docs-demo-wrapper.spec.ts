@@ -3,15 +3,19 @@ import { LEGEND_SHAPES, sampleCurveAt } from '../src/utils/graph-math.js';
 import type { LightCurve } from '../src/utils/types.js';
 
 const DEMO = '/docs/index.html';
-const GUIDE = 'https://github.com/florianhorner/lightener-studio#installing';
+const REPO = 'https://github.com/florianhorner/lightener-studio';
+const GUIDE = `${REPO}#installing`;
 const INSTALL =
   'https://my.home-assistant.io/redirect/hacs_repository/?owner=florianhorner&repository=lightener-studio&category=integration';
-const HEADLINE = 'Dim the room once. Each light follows its own shape.';
+const HEADLINE = 'One slider for the room. The right brightness for every light.';
 const ON =
-  'Drag Room brightness: each demo lamp follows its own line. In Home Assistant, Preview on lights moves your real lights.';
+  'Move Room brightness. The ceiling light comes on later, while the LED strip stays dim. At home, these are your own lights.';
 const OFF = 'Turn on Preview on lights to light the demo lamps.';
-const PHONE_ON = 'Home Assistant demo: drag Room brightness, each lamp follows its line.';
-const PHONE_OFF = 'Home Assistant demo: turn on Preview on lights to light the lamps.';
+const PHONE_ON =
+  'Move Room brightness. The ceiling light comes on later, while the LED strip stays dim.';
+const CHANGED = 'Move Room brightness to see how each light responds.';
+const INTRO =
+  'A normal light group gives every light the same brightness setting. With Lightener Studio’s visual editor, you choose how bright each light gets as you move the slider. Free for Home Assistant.';
 const SAVE = 'Save changes (Ctrl+S)';
 const LIGHTS = ['ceiling_light', 'sofa_lamp', 'floor_lamp', 'led_strip'];
 
@@ -136,7 +140,7 @@ test.describe('GitHub Pages demo page', () => {
     await expect(install(page)).toHaveAttribute('href', INSTALL);
     const github = page.getByRole('link', { name: 'GitHub', exact: true });
     await expect(github).toHaveCount(1);
-    await expect(github).toHaveAttribute('href', GUIDE);
+    await expect(github).toHaveAttribute('href', REPO);
     await expect(github).toHaveAttribute('data-goatcounter-click', 'cta-repo-docs');
     await expect(
       page.locator(
@@ -459,6 +463,21 @@ test.describe('GitHub Pages demo page', () => {
     expect(hit).toBe('cta-hacs-install');
   });
 
+  test('the card label never covers the header while a menu is open', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await openDemo(page);
+    await card(page).getByRole('button', { name: 'More actions', exact: true }).click();
+    const frame = page.locator('.card-frame');
+    await expect(frame).toHaveAttribute('data-menu-open', '');
+    // Scroll until the card sits 8px below the header, with its label behind it.
+    await page.evaluate(() => {
+      const top = document.querySelector('.card-frame')!.getBoundingClientRect().top;
+      const bottom = document.querySelector('.page-header')!.getBoundingClientRect().bottom;
+      window.scrollBy(0, top - bottom - 8);
+    });
+    await expect(frame).not.toHaveAttribute('data-menu-open', '');
+  });
+
   test('an unsaved edit keeps Preview on lights when a menu action is refused', async ({
     page,
   }) => {
@@ -485,7 +504,7 @@ test.describe('GitHub Pages demo page', () => {
   test('sets the fallback status at the deadline and does not retry after it', async ({ page }) => {
     await blockAutoStart(page);
     await openDemo(page, '?attract');
-    await expect(status(page)).toHaveText("Drag Room brightness to see each light's shape.");
+    await expect(status(page)).toHaveText(CHANGED);
     await allowAutoStart(page);
     await heroSettled(page);
     await expect(room(page)).toHaveValue('76');
@@ -549,7 +568,7 @@ test.describe('GitHub Pages demo page', () => {
     await expect(github).toBeInViewport({ ratio: 1 });
     await expect(status(page)).toHaveText(PHONE_ON);
     await previewSwitch(page).click();
-    await expect(status(page)).toHaveText(PHONE_OFF);
+    await expect(status(page)).toHaveText(OFF);
   });
 
   for (const viewport of [
@@ -563,6 +582,10 @@ test.describe('GitHub Pages demo page', () => {
       await page.setViewportSize(viewport);
       await openDemo(page);
       await expect(page.getByRole('heading', { name: HEADLINE })).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('.intro')).toHaveText(INTRO);
+      await expect(page.locator('.intro')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('.card-label')).toHaveText('This is Lightener Studio');
+      await expect(page.locator('.card-label')).toBeInViewport({ ratio: 1 });
       await expect(page.locator('.page-lighting')).toBeInViewport({ ratio: 1 });
       await expect(install(page)).toBeInViewport({ ratio: 1 });
       await expect(card(page).locator('curve-graph svg').first()).toBeInViewport({ ratio: 1 });
@@ -573,11 +596,7 @@ test.describe('GitHub Pages demo page', () => {
       });
       if (viewport.width > 760) {
         await expect(previewSwitch(page)).toBeInViewport({ ratio: 1 });
-        await expect(page.locator('.intro')).toHaveText(
-          'Lightener Studio gives every light in a Home Assistant group its own brightness shape.'
-        );
       } else {
-        await expect(page.locator('.intro')).toBeHidden();
         expect(
           (await card(page).locator('curve-graph svg').first().boundingBox())!.height
         ).toBeGreaterThanOrEqual(180);
@@ -594,14 +613,39 @@ test.describe('GitHub Pages demo page', () => {
     });
   }
 
+  for (const width of [320, 390, 1440]) {
+    test(`marks the card with a labelled outline that clears the hint at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openDemo(page);
+      const frame = page.locator('.card-frame');
+      await expect(frame).toHaveCSS('outline-style', 'solid');
+      await expect(frame).toHaveCSS('outline-width', '2px');
+      const label = (await page.locator('.card-label').boundingBox())!;
+      const toolbar = (await page.locator('.toolbar').boundingBox())!;
+      const box = (await frame.boundingBox())!;
+      // The toolbar's dark bar reaches 6px past its box; the label starts below it.
+      expect(label.y).toBeGreaterThanOrEqual(toolbar.y + toolbar.height + 6);
+      // The label sits on the outline and leaves the card's own heading clear.
+      expect(label.y).toBeLessThan(box.y - 5);
+      expect(label.y + label.height).toBeLessThan(box.y + 12);
+      // The outline stays on screen.
+      expect(box.x - 7).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width + 7).toBeLessThanOrEqual(width);
+    });
+  }
+
   test('keeps the visible copy in the demo vocabulary', async ({ page }) => {
     await openDemo(page);
     await page.getByRole('heading', { name: HEADLINE }).waitFor();
     await expect(page.locator('.requirements')).toHaveText(
-      'Requires Home Assistant 2024.8.0 or newer.'
+      'Requires Home Assistant 2024.8.0 or newer. Before 2026.11, install it with HACS.'
     );
+    await expect(page.locator('.requirements a')).toHaveAttribute('href', GUIDE);
     const copy = await page.locator('body').innerText();
-    expect(copy).not.toMatch(/\bslider\b/i);
+    // Page prose may say slider; the hint names the control as the card does.
+    await expect(page.locator('.toolbar')).not.toContainText(/\bslider\b/i);
     expect(copy).not.toMatch(/\bPreview\b(?! on lights)/);
     expect(copy.replaceAll('Lightener Studio', '')).not.toMatch(/\bStudio\b/);
   });
@@ -652,8 +696,10 @@ test.describe('GitHub Pages demo page', () => {
     await page.goto(DEMO, { waitUntil: 'commit' });
     await expect(status(page)).toHaveText("The live demo couldn't load.");
     await expect(page.getByRole('button', { name: 'Reload', exact: true })).toBeVisible();
-    // No card, so no card theme switch.
+    // No card, so no card theme switch and nothing to mark as the product.
     await expect(page.locator('.theme')).toBeHidden();
+    await expect(page.locator('.card-label')).toBeHidden();
+    await expect(page.locator('.card-frame')).toHaveCSS('outline-style', 'none');
     const guide = page.getByRole('link', { name: 'Setup guide on GitHub', exact: true });
     await expect(guide).toHaveAttribute('href', GUIDE);
     await expect(guide).not.toHaveAttribute('data-goatcounter-click', /./);
@@ -755,6 +801,9 @@ test.describe('GitHub Pages demo page', () => {
     await expect(card(page).locator('curve-legend')).toContainText('Desk Lamp');
     await expect(page.locator('[data-fixture]')).toHaveCount(4);
     await matchMarkers();
+    // Without the Ceiling Light the hint can no longer point at it.
+    await previewSwitch(page).click();
+    await expect(status(page)).toHaveText(CHANGED);
   });
 
   for (const action of [SAVE, 'Cancel changes']) {
@@ -792,6 +841,8 @@ test.describe('GitHub Pages demo page', () => {
     expect((await levels(page)).slice(1)).toEqual(before.slice(1));
     await page.mouse.up();
     await expect(previewSwitch(page)).toBeChecked();
+    // The Ceiling Light may no longer come on later, so the hint stops saying so.
+    await expect(status(page)).toHaveText(CHANGED);
   });
 
   test('counts only the first trusted visitor switch change and Room move of each kind', async ({

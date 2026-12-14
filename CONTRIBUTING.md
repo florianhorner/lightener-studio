@@ -261,11 +261,10 @@ Keep private card access in the page's adapter and list each dependency in
 `DEMO_INTERNALS`. The wrapper browser spec checks that contract against the
 built card.
 
-- `cta-hacs-install` counts the Marketplace link. From the first stable
-  release that publishes this page (GitHub Pages deploys on stable feature
-  releases), `cta-repo-docs` counts the header GitHub link instead of the
-  earlier "Install and save your first curve" link; both point to the README's
-  Installing section. `cta-open-room-lab` is retired with that release.
+- `cta-hacs-install` counts the Marketplace link. `cta-repo-docs` counts the
+  header GitHub link, which opens the repository. Before the December 2026
+  redesign it counted the "Install and save your first curve" link, which opened
+  the README's Installing section. `cta-open-room-lab` is retired.
 - `demo-preview-on` and `demo-preview-off` count visitor switch changes.
   `demo-room-drag` counts the first Room brightness move.
   `demo-shape-drag` counts the first adjustment in the shape example.
