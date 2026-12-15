@@ -137,7 +137,7 @@
           ),
           radial-gradient(
             ellipse at 100% 80%,
-            rgb(98 200 227 / calc(var(--light-3, 0) * 0.48)),
+            rgb(96 150 255 / calc(var(--light-3, 0) * 0.48)),
             transparent 48%
           );
       }
@@ -161,7 +161,7 @@
             ),
             radial-gradient(
               ellipse at 100% 58%,
-              rgb(98 200 227 / calc(var(--light-3) * 0.48)),
+              rgb(96 150 255 / calc(var(--light-3) * 0.48)),
               transparent 42%
             );
         }
@@ -330,7 +330,8 @@
         transform: translateX(-50%);
         width: var(--beam);
         height: clamp(100px, 13vw, 195px);
-        opacity: var(--level);
+        /* Below full strength, so the headline stays readable under a lit lamp. */
+        opacity: calc(var(--level) * 0.7);
         background: radial-gradient(
           ellipse at 50% 0%,
           rgb(var(--rgb) / 0.86) 0%,
@@ -355,7 +356,7 @@
         clip-path: polygon(38% 0, 62% 0, 100% 86%, 0 86%);
       }
       .fixture.f3 {
-        --rgb: 115 218 245;
+        --rgb: 120 170 255;
         --beam: 95%;
       }
       .fixture.f3::after {
@@ -429,11 +430,14 @@
         justify-content: space-between;
         align-items: center;
         gap: 10px;
-        margin-bottom: 8px;
+        margin-bottom: 26px;
+        border-radius: 4px;
+        background: rgb(10 10 15 / 0.6);
+        box-shadow: 0 0 0 6px rgb(10 10 15 / 0.6);
       }
       .demo-intro p {
         margin: 2px 0 0;
-        color: var(--muted);
+        color: var(--ink);
         /* A dark halo keeps the line readable over a lamp's glow. */
         text-shadow:
           0 0 2px rgb(10 10 15 / 0.95),
@@ -504,10 +508,33 @@
         color: var(--ink);
       }
       .card-frame {
-        --demo-graph-max: clamp(195px, calc(100svh - 422px), 520px);
+        --demo-graph-max: clamp(195px, calc(100svh - 442px), 520px);
         font-family: Roboto, Arial, sans-serif;
         color: var(--primary-text-color);
         color-scheme: dark;
+        border-radius: 12px;
+      }
+      /* Everything inside this line is the product; everything outside is the page.
+         Without a loaded card there is no product to mark. */
+      .card-frame:not([data-loading], [data-failed]) {
+        outline: 2px solid var(--accent);
+        outline-offset: 5px;
+      }
+      .card-frame:is([data-loading], [data-failed]) .card-label {
+        display: none;
+      }
+      .card-label {
+        position: absolute;
+        z-index: 1;
+        top: -18px;
+        left: 12px;
+        margin: 0;
+        padding: 2px 10px;
+        border-radius: 6px;
+        background: var(--accent);
+        color: #082238;
+        font: 600 13px/20px var(--body-font);
+        pointer-events: none;
       }
       .card-frame[data-menu-open] {
         z-index: 3;
@@ -701,16 +728,16 @@
         content: "";
         width: 10px;
         height: 10px;
-        border: 1px solid #a4eff5;
+        border: 1px solid var(--accent);
         border-radius: 50%;
         background: #0c121c;
-        box-shadow: 0 0 0 4px rgb(164 239 245 / 0.18);
+        box-shadow: 0 0 0 4px rgb(148 211 255 / 0.18);
       }
       .study-cue {
         position: absolute;
         top: 8px;
         left: 10px;
-        color: #bcf1f6;
+        color: #bfe4ff;
         font-size: 13px;
         pointer-events: none;
       }
@@ -741,6 +768,12 @@
         }
         .hero {
           padding: 14px 0 9px;
+        }
+      }
+      /* One column: the intro sits above the graph and wraps to two or three lines. */
+      @media (min-width: 761px) and (max-width: 1099px) {
+        .card-frame {
+          --demo-graph-max: clamp(195px, calc(100svh - 464px), 520px);
         }
       }
       /* One column on a short desktop: tighter hero spacing and room for the intro keep the
@@ -791,7 +824,6 @@
         }
         .repo span,
         .install .long,
-        .intro,
         .fixture-name > span,
         .theme-label,
         .theme button span {
@@ -801,26 +833,27 @@
           padding: 4px 0 5px;
         }
         .fixture::after {
-          height: 115px;
+          height: 72px;
         }
         .fixture.f3::after {
           height: 60px;
         }
         .hero {
-          padding: 10px 0 6px;
+          padding: 10px 0 14px;
         }
         h1 {
           max-width: 22ch;
           font-size: clamp(27px, 7vw, 39px);
         }
-        .toolbar {
-          margin-bottom: 6px;
+        .intro {
+          margin-top: 6px;
+          font-size: 14px;
         }
         .demo-intro p {
           font-size: 13px;
         }
         .card-frame {
-          --demo-graph-max: clamp(180px, calc(100svh - 470px), 520px);
+          --demo-graph-max: clamp(180px, calc(100svh - 530px), 520px);
         }
         /* One light per row: the loaded card is taller than on a desktop. */
         .card-frame[data-loading] {
@@ -939,10 +972,10 @@
           >
           <a
             class="repo"
-            href="https://github.com/florianhorner/lightener-studio#installing"
+            href="https://github.com/florianhorner/lightener-studio"
             aria-label="GitHub"
             data-goatcounter-click="cta-repo-docs"
-            data-goatcounter-title="GitHub setup guide"
+            data-goatcounter-title="GitHub repository"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -1056,11 +1089,13 @@
       <div class="demo-layout">
         <section class="hero">
           <h1>
-            Dim the room once. <span>Each light follows its own shape.</span>
+            One slider for the room.
+            <span>The right brightness for every light.</span>
           </h1>
           <p class="intro">
-            Lightener Studio gives every light in a Home Assistant group its own
-            brightness shape.
+            A normal light group gives every light the same brightness setting.
+            With Lightener Studio’s visual editor, you choose how bright each
+            light gets as you move the slider. Free for Home Assistant.
           </p>
         </section>
 
@@ -1104,6 +1139,7 @@
             </div>
           </div>
           <div class="card-frame dark-theme" data-loading>
+            <p class="card-label">This is Lightener Studio</p>
             <div class="demo-availability" id="demo-failure" hidden>
               <button type="button" id="demo-reload">Reload</button>
               <a
@@ -1129,23 +1165,23 @@
         <h2 id="how-title">How it works</h2>
         <ol class="steps">
           <li>
-            <h3>Without shapes</h3>
+            <h3>A normal light group</h3>
             <p>
-              A ceiling light can fill the room while a lamp at the same
-              brightness barely glows.
+              Every light gets the same brightness setting, even when that
+              doesn't suit the room.
             </p>
             <div data-study="without-shapes"></div>
           </li>
           <li>
-            <h3>One brightness, a shape for each light</h3>
+            <h3>One slider. Different brightness for each light</h3>
             <p>
-              As you brighten the room, one light can match it, one can stay
-              dim, and one can come on late.
+              One light can follow the room, one can stay dim, and one can come
+              on later.
             </p>
             <div data-study="with-shapes"></div>
           </li>
           <li>
-            <h3>Shape it by hand</h3>
+            <h3>Adjust each light visually</h3>
             <p class="study-instruction">
               Move the circle to change how bright this light is when the room
               is halfway up.
@@ -1153,7 +1189,12 @@
             <div data-study="edit-shape"></div>
           </li>
         </ol>
-        <p class="requirements">Requires Home Assistant 2024.8.0 or newer.</p>
+        <p class="requirements">
+          Requires Home Assistant 2024.8.0 or newer. Before 2026.11,
+          <a href="https://github.com/florianhorner/lightener-studio#installing"
+            >install it with HACS</a
+          >.
+        </p>
       </section>
     </main>
     <footer class="shell page-credit">
@@ -1190,7 +1231,11 @@
             kind: "field",
             feature: "automatic preview",
           },
-          { name: "_isDirty", kind: "field", feature: "automatic preview" },
+          {
+            name: "_isDirty",
+            kind: "field",
+            feature: "automatic preview and general hint",
+          },
           { name: "_suggested", kind: "field", feature: "automatic preview" },
           { name: "_invitation", kind: "field", feature: "automatic preview" },
           {
@@ -1258,6 +1303,9 @@
         },
         hasCurves(card) {
           return Array.isArray(card._curves);
+        },
+        hasDraft(card) {
+          return card._isDirty === true;
         },
         previewActive(card) {
           return card._previewActive === true;
@@ -1471,34 +1519,37 @@
       function setStatus(text) {
         if (statusText.textContent !== text) statusText.textContent = text;
       }
+      // The hint names what two demo lights do. Once the visitor edits or removes
+      // a light, that may no longer be true, so the hint turns general.
+      let demoChanged = false;
       function syncStatus() {
         if (groupDeleted || !ready || failed) return;
         if (internals.previewActive(card)) {
           setStatus(
-            phone.matches
-              ? "Home Assistant demo: drag Room brightness, each lamp follows its line."
-              : "Drag Room brightness: each demo lamp follows its own line. In Home Assistant, Preview on lights moves your real lights.",
+            demoChanged
+              ? "Move Room brightness to see how each light responds."
+              : phone.matches
+                ? "Move Room brightness. The ceiling light comes on later, while the LED strip stays dim."
+                : "Move Room brightness. The ceiling light comes on later, while the LED strip stays dim. At home, these are your own lights.",
           );
         } else if (autoTimedOut) {
-          setStatus("Drag Room brightness to see each light's shape.");
+          setStatus("Move Room brightness to see how each light responds.");
         } else if (!autoPending) {
-          setStatus(
-            phone.matches
-              ? "Home Assistant demo: turn on Preview on lights to light the lamps."
-              : "Turn on Preview on lights to light the demo lamps.",
-          );
+          setStatus("Turn on Preview on lights to light the demo lamps.");
         }
       }
       // An open ⋮ menu may draw over the sticky header only while the card
       // sits fully below it; once the card scrolls under the header, the
       // header (Install, GitHub) stays on top and keeps every tap.
       const pageHeader = document.querySelector(".page-header");
+      // The label on the outline starts above the card.
+      const LABEL_OVERHANG = 18;
       function syncMenuLayer() {
         const open = internals.menuOpen(card);
         frame.toggleAttribute(
           "data-menu-open",
           open &&
-            frame.getBoundingClientRect().top >=
+            frame.getBoundingClientRect().top - LABEL_OVERHANG >=
               pageHeader.getBoundingClientRect().bottom,
         );
       }
@@ -1508,7 +1559,14 @@
       function syncPage() {
         syncMenuLayer();
         if (groupDeleted) return;
-        paintMarkers(internals.markers(card));
+        const markers = internals.markers(card);
+        paintMarkers(markers);
+        if (
+          ready &&
+          (internals.hasDraft(card) ||
+            fixtures.some(({ entityId }) => !markers.has(entityId)))
+        )
+          demoChanged = true;
         internals.syncRoomStatus(card);
         settleSwitch();
         syncStatus();
@@ -1638,6 +1696,7 @@
         finishAutoPreview();
         finishHero();
         failure.hidden = false;
+        frame.setAttribute("data-failed", "");
         // No card to theme.
         document.querySelector(".theme").hidden = true;
         // The failure message and its buttons are final content, not a load.
@@ -1814,6 +1873,7 @@
         clearTimeout(watchdog);
         const failureFocused = failure.contains(document.activeElement);
         failure.hidden = true;
+        frame.removeAttribute("data-failed");
         document.querySelector(".theme").hidden = false;
         frame.removeAttribute("aria-busy");
         frame.removeAttribute("data-loading");

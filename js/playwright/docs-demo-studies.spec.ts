@@ -30,7 +30,7 @@ test.describe('Demo brightness examples', () => {
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openDemo(page, '?autopreview=0');
-    await expect(page.getByRole('heading', { name: 'Without shapes' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'A normal light group' })).toBeVisible();
     await expect(
       page.locator('[data-study="without-shapes"] .study-plot > svg').first()
     ).toBeVisible();
@@ -256,6 +256,8 @@ test.describe('Demo brightness examples', () => {
       const notice = page.locator('.card-frame p.demo-availability');
       await expect(notice).toBeVisible();
       await expect(notice).toContainText('The live demo needs JavaScript.');
+      await expect(page.locator('.card-label')).toBeHidden();
+      await expect(page.locator('.card-frame')).toHaveCSS('outline-style', 'none');
       await expect(page.getByText('Move the circle to change')).toBeHidden();
       await expect(
         page.locator('.card-frame').getByRole('link', { name: 'Setup guide on GitHub' })
@@ -274,7 +276,7 @@ test.describe('Demo brightness examples', () => {
     await page.goto(`${DEMO}?autopreview=0`);
     const toggle = page.getByRole('switch', { name: 'Preview on lights' });
     await expect(toggle).not.toBeChecked();
-    await expect(page.getByRole('heading', { name: 'Without shapes' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'A normal light group' })).toBeVisible();
     await expect(edit(page).locator('svg')).toHaveCount(0);
     // The instruction for the missing handle is hidden with it.
     await expect(page.getByText('Move the circle to change')).toBeHidden();
