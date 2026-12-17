@@ -310,8 +310,8 @@ weaker gate locally than CI does.
 | Coverage | Coverage check | `npm run test:coverage` |
 | Rollup   | Build       | `npm run build`        |
 | Playwright | Browser E2E | `npm run test:browser` |
-| Scenecast | Demo GIF rot guard (CI gate) | `npm run demo:check` |
-| Scenecast | Regenerate the demo GIF locally | `npm run demo:capture` |
+| Scenecast | Choreography check (CI gate) | `npm run demo:check` |
+| Scenecast | Record the retired demo GIF locally | `npm run demo:capture` |
 | Scenecast | Capture-engine integration tests | `npm run demo:test` |
 | Bundle freshness | Warn when uncommitted source edits are missing from the bundles | `scripts/check-bundle-freshness` |
 | Mutation | Prove a test is load-bearing | `scripts/mutate --all` |
@@ -333,9 +333,10 @@ choreography drives the real card, and `npm run demo:capture` records it locally
 The README shows four other files, `.github/assets/lightener-studio-room-brightness.gif`,
 `-shape-one-light.gif`, `-first-open.png` and `-try-before-save.png`. They are recorded by
 hand from the editor; `demo:capture` does not produce them and no check covers them.
-Re-record to the same format: GIFs 960 px wide, under 8 s, looping forever; stills at twice their display size. Never rename or delete a picture
-that a released README loads: `lightener-curve-editor-demo.gif` and `social-preview.png`
-stay because released READMEs load them from `master`.
+Re-record to the same format: GIFs 960 px wide, under 8 s, looping forever; stills at
+twice their display size. Never rename or delete a picture that a released README
+loads: `lightener-curve-editor-demo.gif` and `social-preview.png` stay because released
+READMEs load them from `master`.
 
 After changing any TypeScript file, run `npm run build` inside `js/` to
 regenerate the committed bundles in `custom_components/lightener_studio/frontend/`
