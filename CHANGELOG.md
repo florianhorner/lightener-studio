@@ -4,12 +4,29 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [2.18.2] - 2026-12-17
+
+Every change since 2.18.1. Saved shapes and the WebSocket commands are unchanged; the backend changed only one message, below.
+
+### Added
+
+- An **Animations** switch in the editor's **⋮** menu turns off the editor's motion for the signed-in Home Assistant user in this browser, in the sidebar editor and on dashboard cards, for viewers too. The Joy moments, Undo and Cancel, the loading shimmer, the first-run shape preview and **Show me how**'s motion then stay still, as with reduced motion in the operating system. **Show me how** shows held steps, and switching off while it plays holds it where it is. The switch never turns a moment back on that a `joy` key turned off and never overrides reduced motion. Toggling starts no new light commands; switching off mid-Undo completes the Undo already requested, including the refresh of the previewed lights. When on, the switch's track is blue (`#2563EB`) like Save (`lightener-curve-card.toolbar.test.ts`: "sits in ⋮ under Show me how for %s", "switches in place, with the menu left open and focus on the switch"; `lightener-curve-card.motion.test.ts`: "keeps each signed-in user to their own choice", "switching off mid-Undo while watching refreshes the lights once"; `first-use-invitation.test.ts`: "holds discrete frames when the card asks for stillness", "freezes when the card asks for stillness mid-playback"; `motion.test.ts`: "never plays a moment whose flag is off", "never plays under reduced motion"; `editor-modes.spec.ts`: "the Animations switch is Save's blue when on, never the theme's cyan").
+- Each item in the editor's **⋮** menu shows its Home Assistant icon before its name, as in Home Assistant's own menus (`editor-modes.spec.ts`: "leads each item with a Home Assistant icon, aligned in one column").
 
 ### Changed
 
-- The **Animations** switch in the **⋮** menu is blue (`#2563EB`) when on, like Save, instead of Home Assistant's cyan primary colour (`editor-modes.spec.ts`: "the Animations switch is Save's blue when on, never the theme's cyan").
+- **Edit lights** in the editor's **⋮** menu is now **Add or remove lights**, with a light-group icon instead of a pencil, so it no longer reads like the **Edit** button. Its dialog heading and messages use the same name, and the backend's message for a disabled light says to reopen this dialog instead of naming Edit lights (`editor-modes.spec.ts`: "lists Show me how, Animations, Suggest shapes, Add or remove lights, New group and Delete group; Add or remove lights opens the membership dialog").
 - On devices whose main pointer is touch, **Add or remove lights** opens with focus on its heading instead of the search field, also after loading another group, so the on-screen keyboard no longer covers the list. Other devices still start in search (`light-membership-dialog.test.ts`: "focuses the heading instead of search when it opens on a touch screen").
+- Undo and Cancel land at once under reduced motion in the operating system. Reduced motion starting mid-effect also ends the first-run shape preview (`_animateCurvesTo` in `lightener-curve-card.ts`; `lightener-curve-card.motion.test.ts`: "lands at the next frame when reduced motion starts mid-Undo", "OS reduced motion starting stops the shimmer and lands Undo at once").
+- The guide says that an empty card title keeps the default heading.
+- The demo page explains itself in one screen. Its headline and intro say what Lightener Studio does and that it is free for Home Assistant, on phones too, and a labelled blue line shows which part of the page is the card. Preview on lights starts by itself once the card has loaded, so the four demo lamps follow each light's line, and three small graphs explain the shapes, one of them with a handle you can drag. Its text stays readable under the lit lamps, its glow and highlights are blue, its How it works section starts from a normal light group, the GitHub button opens the repository, and it points Home Assistant versions before 2026.11 to HACS. Its GoatCounter analytics also count four named events: Preview on lights turned on and off, a Room brightness drag and a drag in the shape example; they carry the event name only, no brightness values or entity IDs (`docs-demo-wrapper.spec.ts`: "keeps the first-screen priorities in view at 1440×900", "marks the card with a labelled outline that clears the hint at 320px", "keeps the social image and uses one sticky Install and GitHub action", "keeps the visible copy in the demo vocabulary").
+
+### For contributors
+
+- The light list no longer re-measures itself when a light is hovered; the fade that shows more lights below stays in place (`curve-legend.test.ts`: "fades the edge of a scrolling list with %i lights"). The editor behaves as before.
+- The card's 44px touch target and 56px compact Room height come from one constant each (`breakpoints.test.ts`: "keeps 44px targets and the 56px Room height out of component styles as literals").
+- Frontend build tooling is updated for security advisories, and Dependabot groups its updates and caps open version pull requests.
+- The old demo GIF (`lightener-curve-editor-demo.gif`) is retired: the release workflow no longer checks its freshness, and the Demo refresh workflow and `scripts/demo-freshness-check` are removed. The file stays because READMEs of earlier releases load it (`scripts/test-release-guards`: all cases pass).
 
 ## [2.18.2-rc.1] - 2026-12-17
 

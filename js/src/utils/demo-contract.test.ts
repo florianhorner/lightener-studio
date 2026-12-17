@@ -5,7 +5,7 @@
 // `const.py` and the demo keeps answering v1, which drops the public demo into
 // the legacy all-visible view without failing a test.
 //
-// `scripts/demo-freshness-check` proves the built bundle is current, not that
+// The bundle freshness check proves the built bundle is current, not that
 // the fake backend still speaks the current contract. These assertions cover
 // that gap. On the Python side `tests/components/lightener_studio/
 // test_membership.py` already asserts the real websocket response against the
