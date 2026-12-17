@@ -264,7 +264,7 @@ async function main() {
       die('no encoder found (install gifski, or ffmpeg for local non-canonical)');
     }
 
-    // --- Source-SHA sidecar: the freshness gate verifies this at release ---
+    // --- Source-SHA sidecar: records which commit the GIF was captured from ---
     const meta = {
       source_sha: sourceSha(),
       scene: scene.name,

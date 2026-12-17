@@ -87,9 +87,9 @@ jobs:
         run: python3 -m pip install pyyaml
 
       - name: "Test the release-line guards"
-        # Fixture tests for scripts/assert-release-ref and
-        # scripts/demo-freshness-check — builds throwaway git repos in a temp
-        # dir and asserts every exit-code path. No network, no real history.
+        # Fixture tests for scripts/assert-release-ref, assert-release-version
+        # and release-line — builds throwaway git repos in a temp dir and
+        # asserts every exit-code path. No network, no real history.
         run: scripts/test-release-guards
 
       - name: "Test the HA runtime pin guard"

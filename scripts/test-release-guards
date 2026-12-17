@@ -2,8 +2,9 @@
 #
 # test-release-guards — fixture tests for the release-line guards. Builds
 # throwaway git repos in a temp dir and asserts the exit code of every path in
-# assert-release-ref and demo-freshness-check. No bats, no network, no fixtures
-# checked into the repo — matches the extensionless-bash convention.
+# assert-release-ref, assert-release-version and release-line. No bats, no
+# network, no fixtures checked into the repo — matches the extensionless-bash
+# convention.
 #
 # Run locally: scripts/test-release-guards   (also runs inside scripts/preflight)
 # Exit: 0 all pass · 1 a case failed
@@ -13,7 +14,6 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ASSERT="$SCRIPT_DIR/assert-release-ref"
 ASSERT_VERSION="$SCRIPT_DIR/assert-release-version"
-DEMO="$SCRIPT_DIR/demo-freshness-check"
 RL="$SCRIPT_DIR/release-line"
 
 fail=0
@@ -135,43 +135,6 @@ record v2.16.1  "$(RELEASE_LINE_BASE_TAG=v2.16.1 "$RL" --base-tag)"    "reports 
 record master   "$(RELEASE_LINE_FEATURE_REF=master "$RL" --feature-ref)" "reports the feature ref"
 record 2 "$(run "$RL" banana)" "malformed tag is indeterminate"
 record 2 "$(run "$RL")"        "no argument is indeterminate"
-
-# ===========================================================================
-echo "demo-freshness-check:"
-DF="$TMP/df"; mkdir -p "$DF"; cd "$DF"
-gitinit
-mkdir -p js/src .github/assets
-printf 'export const x = 1; // v1\n' > js/src/card.ts
-git add js/src/card.ts; git commit -q -m c0
-S0="$(git rev-parse HEAD)"
-printf '{"source_sha":"%s"}\n' "$S0" > .github/assets/demo-meta.json
-git add .github/assets/demo-meta.json; git commit -q -m meta
-record 0 "$(run "$DEMO")" "fresh: no watched change since source_sha"
-
-printf 'export const y = 2; // a real feature change\n' >> js/src/card.ts
-git add js/src/card.ts; git commit -q -m c2
-record 1 "$(run "$DEMO")" "stale: a watched rendered-source changed"
-record 1 "$(cd js && run "$DEMO")" "stale detected from a subdir (not vacuous)"
-record 0 "$(run "$DEMO" --warn-only)" "stale + --warn-only is advisory (exit 0)"
-
-S2="$(git rev-parse HEAD)"
-printf '{"source_sha":"%s","verified_through_sha":"%s"}\n' "$S0" "$S2" > .github/assets/demo-meta.json
-git add .github/assets/demo-meta.json; git commit -q -m verify
-record 0 "$(run "$DEMO")" "fresh again: verified_through_sha acks the change"
-record 2 "$(run "$DEMO" --target-ref nope)" "bad target ref (indeterminate)"
-record 2 "$(run "$DEMO" --warn-only --target-ref nope)" "indeterminate (exit 2) is NOT softened by --warn-only"
-
-# Error paths: bad/missing meta must FAIL (exit 1), never pass vacuously.
-META=".github/assets/demo-meta.json"
-printf '{"source_sha":"unknown"}\n' > "$META"
-record 1 "$(run "$DEMO")" "source_sha 'unknown' is rejected"
-printf '{"source_sha":"%s","verified_through_sha":"%s"}\n' "$S0" "0000000000000000000000000000000000000000" > "$META"
-record 1 "$(run "$DEMO")" "verified_through_sha not in history is rejected"
-printf '{"source_sha":"%s","verified_through_sha":"%s"}\n' "$S2" "$S0" > "$META"
-record 1 "$(run "$DEMO")" "verified_through_sha not a descendant of source_sha is rejected"
-rm -f "$META"
-record 1 "$(run "$DEMO")" "missing demo-meta.json is rejected"
-record 0 "$(run "$DEMO" --warn-only)" "missing meta + --warn-only is advisory (exit 0)"
 
 # ===========================================================================
 if [ "$fail" = 0 ]; then

@@ -27,6 +27,7 @@ Every change since 2.18.1. The 2.18.2-rc.1 section below records what landed fir
 
 - The light list no longer re-measures itself when a light is hovered, and the 44px touch target and 56px compact Room height come from one constant each.
 - Frontend build tooling is updated for security advisories, and Dependabot groups its updates and caps open version pull requests.
+- The old demo GIF (`lightener-curve-editor-demo.gif`) is retired: the release workflow no longer checks its freshness, and the Demo refresh workflow and `scripts/demo-freshness-check` are removed. The file stays because READMEs of earlier releases load it (`scripts/test-release-guards`: all cases pass).
 
 ## [2.18.2-rc.1] - 2026-12-17
 
