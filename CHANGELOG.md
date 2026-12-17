@@ -23,7 +23,7 @@ Every change since 2.18.1. Saved shapes and the WebSocket commands are unchanged
 
 ### For contributors
 
-- The light list no longer re-measures itself when a light is hovered; the fade that shows more lights below stays in place (`curve-legend.test.ts`: "fades the edge of a scrolling list with %i lights"). Editor behavior is preserved.
+- The light list no longer re-measures itself when a light is hovered; the fade that shows more lights below stays in place (`curve-legend.test.ts`: "fades the edge of a scrolling list with %i lights"). The editor behaves as before.
 - The card's 44px touch target and 56px compact Room height come from one constant each (`breakpoints.test.ts`: "keeps 44px targets and the 56px Room height out of component styles as literals").
 - Frontend build tooling is updated for security advisories, and Dependabot groups its updates and caps open version pull requests.
 - The old demo GIF (`lightener-curve-editor-demo.gif`) is retired: the release workflow no longer checks its freshness, and the Demo refresh workflow and `scripts/demo-freshness-check` are removed. The file stays because READMEs of earlier releases load it (`scripts/test-release-guards`: all cases pass).
