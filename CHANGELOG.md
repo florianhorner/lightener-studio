@@ -21,7 +21,7 @@ Every change since 2.18.1. The 2.18.2-rc.1 section below records what landed fir
 - On devices whose main pointer is touch, **Add or remove lights** opens with focus on its heading instead of the search field, also after loading another group, so the on-screen keyboard no longer covers the list. Other devices still start in search (`light-membership-dialog.test.ts`: "focuses the heading instead of search when it opens on a touch screen").
 - Undo and Cancel land at once under reduced motion in the operating system.
 - The membership error for a disabled light says to reopen this dialog instead of naming Edit lights.
-- The guide says that an empty card title keeps the default heading. The demo page explains itself in one screen: it says what Lightener Studio does and marks which part of the page is the card, its lamps light up with the card's preview, and three small graphs explain the shapes, one of them with a handle you can drag.
+- The guide says that an empty card title keeps the default heading. The demo page explains itself in one screen: it says what Lightener Studio does and marks which part of the page is the card, its lamps light up with the card's preview, and three small graphs explain the shapes, one of them with a handle you can drag. The demo page's existing GoatCounter analytics now also count four named events: Preview on lights turned on and off, a Room brightness drag and a drag in the shape example; they carry the event name only, no brightness values or entity IDs.
 
 ### For contributors
 
