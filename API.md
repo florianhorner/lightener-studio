@@ -7,7 +7,7 @@ Home Assistant connection; write commands additionally require an admin user.
 |---|---|---|---|
 | `lightener/get_curves` | `entity_id` | any user | Read per-light brightness curves. Complete admin reads also return `config_entry_id`, `revision` and `capabilities.guarded_curve_save: 1`. |
 | `lightener/list_entities` | — | any user | List available Lightener Studio groups (used by the sidebar panel). |
-| `lightener/list_candidate_lights` | `entity_id` | admin | List lights eligible to join the group, plus its current members (used by the Edit lights dialog). |
+| `lightener/list_candidate_lights` | `entity_id` | admin | List lights eligible to join the group, plus its current members (used by the Add or remove lights dialog). |
 | `lightener/save_curves` | `entity_id`, `expected_revision`, `curves` (dict of edited members only) | admin | Save against the complete loaded group revision; return a committed `{status, config_entry_id, revision, entities}` snapshot. A stale baseline returns `conflict` without writing. |
 | `lightener/set_controlled_lights` | `entity_id`, `controlled_entity_ids` (list), `observed_controlled_entity_ids` (list) | admin | Replace a group's controlled lights in one optimistic, transactional update. |
 | `lightener/add_light` | `entity_id`, `controlled_entity_id`, `preset` (optional) | admin | Legacy single-light add, superseded by `set_controlled_lights` and retained for cached bundles. |
@@ -16,7 +16,7 @@ Home Assistant connection; write commands additionally require an admin user.
 
 ## Candidate metadata v1
 
-`lightener/list_candidate_lights` is the authoritative read for the Edit lights
+`lightener/list_candidate_lights` is the authoritative read for the Add or remove lights
 dialog. From the browser console while logged into Home Assistant:
 
 ```js
@@ -155,8 +155,8 @@ raw shapes and other member fields stay unchanged.
 
 | Error code | Meaning and recovery |
 |---|---|
-| `conflict` | The group changed after the client loaded it. Reopen Edit lights and retry from the new snapshot. |
-| `disabled_entity` | A newly added entity is disabled. Enable it under **Settings → Devices & services → Entities**, reopen Edit lights, and retry. |
+| `conflict` | The group changed after the client loaded it. Reopen Add or remove lights and retry from the new snapshot. |
+| `disabled_entity` | A newly added entity is disabled. Enable it under **Settings → Devices & services → Entities**, reopen this dialog, and retry. |
 | `empty_selection` / `duplicate` | The desired member list violates the batch-selection contract. Correct the payload and retry. |
 | `not_a_light` / `self_reference` / `recursive_lightener` | A submitted ID is not eligible as a controlled light. Refresh candidates and correct the ID. |
 | `not_found` | Covers three cases. A submitted member ID no longer resolves, so refresh candidates and correct it. Or the addressed Lightener Studio group is gone, or its config entry is. In the last two the group itself no longer exists, so close the editor. |
@@ -174,7 +174,7 @@ config/options flow.
 disabled after the dialog loaded is still rejected. The exact backend message
 is intentionally actionable for cached clients that do not know the new code:
 
-> Could not add `{entity_id}` because it is disabled in Home Assistant. Enable it under Settings → Devices & services → Entities, reopen Edit lights, and try again.
+> Could not add `{entity_id}` because it is disabled in Home Assistant. Enable it under Settings → Devices & services → Entities, reopen this dialog, and try again.
 
 The current frontend presents friendly recovery, preserves pending selection
 and filters, focuses the error, and offers **Try again**. Home Assistant's
