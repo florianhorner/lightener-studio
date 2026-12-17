@@ -560,11 +560,21 @@ describe('light-membership-dialog', () => {
       }),
     });
     try {
-      const dialog = await mount(
-        vi.fn().mockResolvedValue(v1Response([], [candidate('light.ordinary', 'Ordinary new')]))
-      );
+      const callWS = vi
+        .fn()
+        .mockResolvedValueOnce(v1Response([], [candidate('light.ordinary', 'Ordinary new')]))
+        .mockResolvedValueOnce(v1Response([], [candidate('light.second', 'Second')]));
+      const dialog = await mount(callWS);
+      const heading = dialog.renderRoot.querySelector('#membership-title');
       const search = dialog.renderRoot.querySelector<HTMLInputElement>('#membership-search');
       expect(search?.disabled).toBe(false);
+      expect(dialog.shadowRoot?.activeElement).toBe(heading);
+
+      // Loading another group while it is open keeps the keyboard down too.
+      dialog.groupEntityId = 'light.second_group';
+      await vi.waitFor(() => expect(callWS).toHaveBeenCalledTimes(2));
+      await settle(dialog);
+      expect(visibleEntityIds(dialog)).toEqual(['light.second']);
       expect(dialog.shadowRoot?.activeElement).toBe(
         dialog.renderRoot.querySelector('#membership-title')
       );

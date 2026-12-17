@@ -8,8 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- The **Animations** switch in the **⋮** menu is blue (`#2563EB`) when on, like Save, instead of Home Assistant's cyan primary colour (`editor-modes.spec.ts`: "leads each item with a Home Assistant icon, aligned in one column").
-- On touch screens, **Add or remove lights** opens with focus on its heading instead of the search field, so the on-screen keyboard no longer covers the list. Mouse and keyboard users still start in search (`light-membership-dialog.test.ts`: "focuses the heading instead of search when it opens on a touch screen").
+- The **Animations** switch in the **⋮** menu is blue (`#2563EB`) when on, like Save, instead of Home Assistant's cyan primary colour (`editor-modes.spec.ts`: "the Animations switch is Save's blue when on, never the theme's cyan").
+- On devices whose main pointer is touch, **Add or remove lights** opens with focus on its heading instead of the search field, also after loading another group, so the on-screen keyboard no longer covers the list. Other devices still start in search (`light-membership-dialog.test.ts`: "focuses the heading instead of search when it opens on a touch screen").
 
 ## [2.18.2-rc.1] - 2026-12-17
 
