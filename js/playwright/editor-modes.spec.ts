@@ -1247,6 +1247,15 @@ test.describe('⋮ menu', () => {
       .boundingBox();
     const itemBox = await page.locator('.more-menu .animations-toggle').boundingBox();
     expect(switchBox!.x + switchBox!.width).toBeGreaterThan(itemBox!.x + itemBox!.width - 20);
+    // On, the track is Save's blue, not the fixture's cyan Home Assistant primary colour.
+    await expect(page.locator('.more-menu .animations-toggle')).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+    await expect(page.locator('.more-menu .animations-toggle .more-switch')).toHaveCSS(
+      'background-color',
+      'rgb(37, 99, 235)'
+    );
   });
 
   test('Delete group asks first and, left unconfirmed, deletes nothing', async ({ page }) => {

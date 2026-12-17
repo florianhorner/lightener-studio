@@ -8,6 +8,7 @@ import {
   sortCandidatesAtDialogOpen,
   type CandidateMetadataMode,
 } from '../utils/candidate-lights.js';
+import { COARSE_POINTER_QUERY } from '../utils/motion.js';
 import { safeDefine } from '../utils/safe-define.js';
 import { UI } from '../utils/strings.js';
 import type { CandidateLight, Hass, MembershipResponse } from '../utils/types.js';
@@ -385,7 +386,7 @@ export class LightMembershipDialog extends LitElement {
       loadError.focus();
       return;
     }
-    const search = this.renderRoot.querySelector<HTMLInputElement>('#membership-search');
+    const search = this._openingSearch();
     if (search && !search.disabled) {
       search.focus();
     } else {
@@ -523,9 +524,7 @@ export class LightMembershipDialog extends LitElement {
         const heading = this.renderRoot.querySelector<HTMLElement>('#membership-title');
         const active = this.shadowRoot?.activeElement ?? null;
         if (active === null || active === heading) {
-          this._focusOrHeading(
-            this.renderRoot.querySelector<HTMLInputElement>('#membership-search')
-          );
+          this._focusOrHeading(this._openingSearch());
         }
       });
     } catch (error) {
@@ -745,6 +744,15 @@ export class LightMembershipDialog extends LitElement {
         : null;
       this._focusOrHeading(target ?? null);
     });
+  }
+
+  /**
+   * The search field takes focus when the dialog opens, except on touch screens,
+   * where focusing it would raise the on-screen keyboard over the light list.
+   */
+  private _openingSearch(): HTMLInputElement | null {
+    if (window.matchMedia?.(COARSE_POINTER_QUERY).matches) return null;
+    return this.renderRoot.querySelector<HTMLInputElement>('#membership-search');
   }
 
   private _focusOrHeading(target: HTMLElement | null): void {

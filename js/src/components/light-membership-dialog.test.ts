@@ -547,6 +547,33 @@ describe('light-membership-dialog', () => {
     expect(visibleEntityIds(dialog)).toEqual(['light.third']);
   });
 
+  it('focuses the heading instead of search when it opens on a touch screen', async () => {
+    const original = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: (query: string) => ({
+        matches: query === '(pointer: coarse)',
+        media: query,
+        addEventListener() {},
+        removeEventListener() {},
+      }),
+    });
+    try {
+      const dialog = await mount(
+        vi.fn().mockResolvedValue(v1Response([], [candidate('light.ordinary', 'Ordinary new')]))
+      );
+      const search = dialog.renderRoot.querySelector<HTMLInputElement>('#membership-search');
+      expect(search?.disabled).toBe(false);
+      expect(dialog.shadowRoot?.activeElement).toBe(
+        dialog.renderRoot.querySelector('#membership-title')
+      );
+    } finally {
+      if (original) Object.defineProperty(window, 'matchMedia', original);
+      else delete (window as { matchMedia?: unknown }).matchMedia;
+    }
+  });
+
   it('keys rows and restores focus when a concealed pending exceptional row disappears', async () => {
     const dialog = await mount(
       vi
