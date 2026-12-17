@@ -4,8 +4,6 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
-
 ## [2.18.2] - 2026-12-17
 
 Every change since 2.18.1. Saved shapes and the WebSocket commands are unchanged; the backend changed only one message, below.

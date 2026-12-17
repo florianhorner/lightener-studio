@@ -561,7 +561,8 @@ an explicit product decision.
 ## Changelog
 
 If your change is user-facing (new feature, bug fix, behaviour change), add an
-entry to `CHANGELOG.md` under the `[Unreleased]` section.
+entry to `CHANGELOG.md` under an `[Unreleased]` section at the top, adding that
+heading if the last release removed it.
 
 ## Pull requests
 
