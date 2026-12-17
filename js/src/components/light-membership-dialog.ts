@@ -8,7 +8,6 @@ import {
   sortCandidatesAtDialogOpen,
   type CandidateMetadataMode,
 } from '../utils/candidate-lights.js';
-import { COARSE_POINTER_QUERY } from '../utils/motion.js';
 import { safeDefine } from '../utils/safe-define.js';
 import { UI } from '../utils/strings.js';
 import type { CandidateLight, Hass, MembershipResponse } from '../utils/types.js';
@@ -751,7 +750,7 @@ export class LightMembershipDialog extends LitElement {
    * where focusing it would raise the on-screen keyboard over the light list.
    */
   private _openingSearch(): HTMLInputElement | null {
-    if (window.matchMedia?.(COARSE_POINTER_QUERY).matches) return null;
+    if (window.matchMedia?.('(pointer: coarse)').matches) return null;
     return this.renderRoot.querySelector<HTMLInputElement>('#membership-search');
   }
 
