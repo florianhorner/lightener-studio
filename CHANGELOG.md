@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.18.2-rc.1] - 2026-12-17
+
 ### Added
 
 - An **Animations** switch in the editor's **⋮** menu turns off the editor's motion for the signed-in Home Assistant user in this browser, in the sidebar editor and on dashboard cards, for viewers too. The Joy moments, Undo and Cancel, the loading shimmer, the first-run shape preview and **Show me how**'s motion then stay still, as with reduced motion in the operating system. **Show me how** shows held steps, and switching off while it plays holds it where it is. The switch never turns a moment back on that a `joy` key turned off and never overrides reduced motion. Toggling starts no new light commands; switching off mid-Undo completes the Undo already requested, including the refresh of the previewed lights (`lightener-curve-card.toolbar.test.ts`: "sits in ⋮ under Show me how for %s", "switches in place, with the menu left open and focus on the switch"; `lightener-curve-card.motion.test.ts`: "keeps each signed-in user to their own choice", "switching off mid-Undo while watching refreshes the lights once"; `first-use-invitation.test.ts`: "holds discrete frames when the card asks for stillness", "freezes when the card asks for stillness mid-playback"; `motion.test.ts`: "never plays a moment whose flag is off", "never plays under reduced motion").

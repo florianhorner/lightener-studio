@@ -148,7 +148,7 @@ class LocalNotice extends Error {}
 type WriteReviewStamp = { principal: Principal; entry: string; generation: number };
 type SavedReadOperation = { context: number; generation: number };
 
-const CARD_VERSION = '2.18.1';
+const CARD_VERSION = '2.18.2';
 const CANCEL_ANIM_DURATION_MS = 300;
 const toolbarOwners = new WeakMap<HTMLElement, LightenerCurveCard>();
 
