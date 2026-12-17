@@ -547,6 +547,43 @@ describe('light-membership-dialog', () => {
     expect(visibleEntityIds(dialog)).toEqual(['light.third']);
   });
 
+  it('focuses the heading instead of search when it opens on a touch screen', async () => {
+    const original = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: (query: string) => ({
+        matches: query === '(pointer: coarse)',
+        media: query,
+        addEventListener() {},
+        removeEventListener() {},
+      }),
+    });
+    try {
+      const callWS = vi
+        .fn()
+        .mockResolvedValueOnce(v1Response([], [candidate('light.ordinary', 'Ordinary new')]))
+        .mockResolvedValueOnce(v1Response([], [candidate('light.second', 'Second')]));
+      const dialog = await mount(callWS);
+      const heading = dialog.renderRoot.querySelector('#membership-title');
+      const search = dialog.renderRoot.querySelector<HTMLInputElement>('#membership-search');
+      expect(search?.disabled).toBe(false);
+      expect(dialog.shadowRoot?.activeElement).toBe(heading);
+
+      // Loading another group while it is open keeps the keyboard down too.
+      dialog.groupEntityId = 'light.second_group';
+      await vi.waitFor(() => expect(callWS).toHaveBeenCalledTimes(2));
+      await settle(dialog);
+      expect(visibleEntityIds(dialog)).toEqual(['light.second']);
+      expect(dialog.shadowRoot?.activeElement).toBe(
+        dialog.renderRoot.querySelector('#membership-title')
+      );
+    } finally {
+      if (original) Object.defineProperty(window, 'matchMedia', original);
+      else delete (window as { matchMedia?: unknown }).matchMedia;
+    }
+  });
+
   it('keys rows and restores focus when a concealed pending exceptional row disappears', async () => {
     const dialog = await mount(
       vi

@@ -386,11 +386,11 @@ export const editorCommandStyles = css`
     transition: transform 150ms ease;
   }
   .animations-toggle[aria-checked='true'] .more-switch {
-    border-color: var(--primary-color, #2563eb);
-    background: var(--primary-color, #2563eb);
+    border-color: #2563eb;
+    background: #2563eb;
   }
   .animations-toggle[aria-checked='true'] .more-switch-knob {
-    background: var(--text-primary-color, #fff);
+    background: #fff;
     transform: translateX(16px);
   }
   .more-item:hover:not(:disabled) {

@@ -173,6 +173,7 @@ One geometry, weight by consequence. Desktop controls are 36px tall; phones and 
 | Edit | ghost pill with a pencil and "Edit" (the pencil alone on phones) |
 | ⋮ | ghost icon button, last in the header |
 | Preview on lights | a custom switch (never Home Assistant's cyan `ha-switch`): neutral off, `--watch-warm` on, label in primary text, label never changes |
+| Animations (in ⋮) | a custom switch at the end of its menu item: neutral outline and knob off, filled `#2563EB` with a white knob on, never Home Assistant's cyan primary colour |
 | Shape chips | four equal chips with a neutral 1px outline, a 12px shape signature above the short name; 36px tall in the header, 44px under Room; the applied shape takes a light accent bed and outline |
 
 States: hover is a 6% primary-text wash, pressed 10%; keyboard focus is a 2px ring with a 2px gap; disabled keeps its slot and dims; while saving, Save shows a spinner inside the same footprint; a successful save shows a blue checkmark and "Saved" in the exit slot briefly, then Edit returns.

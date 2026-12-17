@@ -1249,6 +1249,23 @@ test.describe('⋮ menu', () => {
     expect(switchBox!.x + switchBox!.width).toBeGreaterThan(itemBox!.x + itemBox!.width - 20);
   });
 
+  test("the Animations switch is Save's blue when on, never the theme's cyan", async ({ page }) => {
+    await ready(page);
+    await more(page).click();
+    const toggle = page.locator('.more-menu .animations-toggle');
+    const track = toggle.locator('.more-switch');
+    // The fixture's Home Assistant primary colour is cyan (#03a9f4).
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await expect(track).toHaveCSS('background-color', 'rgb(37, 99, 235)');
+    await expect(toggle.locator('.more-switch-knob')).toHaveCSS(
+      'background-color',
+      'rgb(255, 255, 255)'
+    );
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await expect(track).not.toHaveCSS('background-color', 'rgb(37, 99, 235)');
+  });
+
   test('Delete group asks first and, left unconfirmed, deletes nothing', async ({ page }) => {
     await ready(page);
     await more(page).click();

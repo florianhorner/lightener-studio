@@ -338,7 +338,8 @@ for (const scenario of cases.filter((item) =>
     await first.locator('.more-item.add-light-btn').click();
     const dialog = first.locator('light-membership-dialog');
     const close = dialog.getByRole('button', { name: 'Close', exact: true });
-    await expect(dialog.locator('#membership-search')).toBeFocused();
+    const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+    await expect(dialog.locator(touch ? '#membership-title' : '#membership-search')).toBeFocused();
     await close.focus();
     expect(await deepHit(close)).toBe(true);
     await close.click();

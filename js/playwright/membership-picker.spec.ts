@@ -323,7 +323,9 @@ test.describe('membership picker contract (built bundle)', () => {
     await page.setViewportSize({ width: 640, height: 800 });
     const dialog = await openMembership(page, '?membership=exceptional');
     const search = dialog.getByRole('searchbox', { name: 'Search lights' });
-    await expect(search).toBeFocused();
+    // Where the main pointer is touch the dialog opens on its heading instead.
+    const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+    await expect(touch ? dialog.locator('#membership-title') : search).toBeFocused();
 
     const currentGroup = dialog.getByRole('checkbox', {
       name: 'Current group only (3)',
