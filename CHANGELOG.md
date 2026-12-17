@@ -6,10 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.18.2] - 2026-12-17
+
+Every change since 2.18.1. The 2.18.2-rc.1 section below records what landed first; the two touch and colour fixes landed after it. Saved shapes and the WebSocket commands are unchanged; the backend changed only one message, below.
+
+### Added
+
+- An **Animations** switch in the editor's **⋮** menu turns off the editor's motion for the signed-in Home Assistant user in this browser, in the sidebar editor and on dashboard cards, for viewers too. The Joy moments, Undo and Cancel, the loading shimmer, the first-run shape preview and **Show me how**'s motion then stay still, as with reduced motion in the operating system; **Show me how** shows held steps. The switch never turns a moment back on that a `joy` key turned off, never overrides reduced motion and starts no new light commands; switching it off mid-Undo while previewing completes that Undo, including its one refresh of the previewed lights. When on, its track is blue (`#2563EB`) like Save, not Home Assistant's cyan primary colour (`editor-modes.spec.ts`: "the Animations switch is Save's blue when on, never the theme's cyan").
+- Each item in the **⋮** menu shows its Home Assistant icon before its name.
+
 ### Changed
 
-- The **Animations** switch in the **⋮** menu is blue (`#2563EB`) when on, like Save, instead of Home Assistant's cyan primary colour (`editor-modes.spec.ts`: "the Animations switch is Save's blue when on, never the theme's cyan").
+- **Edit lights** in the **⋮** menu is now **Add or remove lights**, with a light-group icon; its dialog heading and messages use the same name.
 - On devices whose main pointer is touch, **Add or remove lights** opens with focus on its heading instead of the search field, also after loading another group, so the on-screen keyboard no longer covers the list. Other devices still start in search (`light-membership-dialog.test.ts`: "focuses the heading instead of search when it opens on a touch screen").
+- Undo and Cancel land at once under reduced motion in the operating system.
+- The membership error for a disabled light says to reopen this dialog instead of naming Edit lights.
+- The guide says that an empty card title keeps the default heading. The demo page explains itself in one screen: it says what Lightener Studio does and marks which part of the page is the card, its lamps light up with the card's preview, and three small graphs explain the shapes, one of them with a handle you can drag.
+
+### For contributors
+
+- The light list no longer re-measures itself when a light is hovered, and the 44px touch target and 56px compact Room height come from one constant each.
+- Frontend build tooling is updated for security advisories, and Dependabot groups its updates and caps open version pull requests.
 
 ## [2.18.2-rc.1] - 2026-12-17
 
