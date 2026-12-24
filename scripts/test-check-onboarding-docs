@@ -30,6 +30,8 @@ Use **Visit** on the device page or **Configure** on the integration page.
 <img src="editor.png">
 """,
     "docs/editor.png": "fixture image",
+    "docs/lightener-research-mockups.html": "research",
+    "docs/lightener-curve-editor-mvp.html": "editor",
 }
 
 
@@ -71,6 +73,20 @@ def run_case(
 def main() -> int:
     cases = [
         ("consistent guide passes",),
+        (
+            "empty research embed",
+            "docs/lightener-research-mockups.html",
+            "research",
+            "",
+            "lightener-research-mockups.html: missing or empty blog embed",
+        ),
+        (
+            "empty editor embed",
+            "docs/lightener-curve-editor-mvp.html",
+            "editor",
+            "",
+            "lightener-curve-editor-mvp.html: missing or empty blog embed",
+        ),
         (
             "README minimum drifts",
             "README.md",

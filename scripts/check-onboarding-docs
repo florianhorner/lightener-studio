@@ -46,6 +46,13 @@ class Links(HTMLParser):
 
 def check(root: Path) -> list[str]:
     errors: list[str] = []
+    # GitHub Pages replaces its entire site from docs/ on stable releases.
+    # These public iframe URLs are linked from the blog, outside this repo.
+    for filename in ("lightener-research-mockups.html", "lightener-curve-editor-mvp.html"):
+        embed = root / "docs" / filename
+        if not embed.is_file() or not embed.stat().st_size:
+            errors.append(f"docs/{filename}: missing or empty blog embed")
+
     try:
         hacs = json.loads((root / "hacs.json").read_text())
         manifest = json.loads(
