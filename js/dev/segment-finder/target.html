@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="style.css" />
+  <title>Optical target · Lightener Studio</title>
+  <main>
+    <small>Lightener Studio · Second screen</small>
+    <h1>Camera test strip</h1>
+    <canvas width="640" height="280" aria-label="Simulated light strip"></canvas>
+    <p id="label" role="status"></p>
+    <button id="next">Show pattern 1</button>
+    <button id="reset" class="secondary">Reset</button>
+    <p>Keep this screen still. Match the pattern number on the camera before each capture.</p>
+  </main>
+  <script type="module">
+    import { drawStrip } from './strip.js';
+    import { steps } from './optical.js';
+    const options = new URLSearchParams(location.search);
+    const count = options.get('count') === '15' ? 15 : 16;
+    const reverse = options.has('reverse');
+    const next = document.querySelector('#next');
+    let step = -1;
+    function show(n) {
+      step = n;
+      drawStrip(document.querySelector('canvas'), count, reverse, n < 0 ? null : n);
+      document.querySelector('#label').textContent =
+        (n < 0 ? 'Ready' : 'Pattern ' + (n + 1) + ' of ' + steps) +
+        ' · ' +
+        count +
+        ' segments · Top left is segment ' +
+        (reverse ? count : 1);
+      next.disabled = n === steps - 1;
+      next.textContent = next.disabled ? 'Final pattern' : 'Show pattern ' + (n + 2);
+    }
+    next.onclick = () => show(step + 1);
+    document.querySelector('#reset').onclick = () => show(-1);
+    show(-1);
+  </script>
+</html>

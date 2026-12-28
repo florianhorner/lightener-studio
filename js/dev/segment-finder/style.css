@@ -1,0 +1,140 @@
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  background: #f3f6fa;
+  color: #172941;
+  --primary-text-color: #172941;
+  --secondary-text-color: #52657b;
+  --card-background-color: white;
+  --ha-card-background: white;
+  --divider-color: #d7dfe9;
+  --primary-color: #185ac7;
+}
+main {
+  margin: auto;
+  max-width: 760px;
+  padding: clamp(14px, 4vw, 36px);
+}
+small {
+  color: #185ac7;
+  font-weight: 650;
+}
+h1,
+h2 {
+  margin: 0.25em 0;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+p {
+  color: #435770;
+  margin: 0.6em 0 1em;
+}
+.tools,
+label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+label,
+a,
+summary {
+  font-size: 0.92em;
+}
+a,
+summary {
+  color: #185ac7;
+  cursor: pointer;
+}
+button,
+select {
+  font: inherit;
+  font-weight: 550;
+  padding: 9px 14px;
+  min-height: 44px;
+  color: white;
+  background: #185ac7;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  cursor: pointer;
+}
+input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.secondary,
+select {
+  background: white;
+  color: #185ac7;
+  border-color: #bbcde6;
+}
+:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid #ed8500;
+  outline-offset: 3px;
+}
+.view {
+  position: relative;
+  margin: 16px 0;
+}
+canvas,
+video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 7;
+  object-fit: cover;
+  border-radius: 16px;
+}
+canvas[role] {
+  cursor: crosshair;
+}
+#spot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  border: 3px solid white;
+  box-shadow:
+    0 0 0 2px #122033,
+    inset 0 0 0 1px #122033;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+}
+#message {
+  min-height: 3em;
+  font-weight: 550;
+}
+section {
+  margin-top: 24px;
+  padding-top: 14px;
+  border-top: 1px solid var(--divider-color);
+}
+#markers button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-height: 0;
+  border: none;
+  padding: 0;
+  width: clamp(24px, 7vw, 32px);
+  aspect-ratio: 1;
+  background: #11253a;
+  color: #b6fff1;
+  border-radius: 50%;
+  font-size: clamp(12px, 3vw, 15px);
+}
+#spot {
+  width: clamp(30px, 9vw, 38px);
+  height: clamp(30px, 9vw, 38px);
+}

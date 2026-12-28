@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { bright, decode, identify, luminance, pattern, positions, steps } from './optical.js';
+
+const signal = (id) => Array.from({ length: steps }, (_, i) => (bright(id, i) ? 176 + i : 60 - i));
+
+describe('optical segment finder', () => {
+  for (const count of [15, 16]) {
+    it('round trips ' + count + ' segments with gain drift and one-bit error detection', () => {
+      for (let id = 1; id <= count; id++) {
+        const samples = signal(id);
+        expect(decode(samples, count)).toBe(id);
+        for (let i = 0; i < steps; i += 2) {
+          const corrupted = samples.slice();
+          [corrupted[i], corrupted[i + 1]] = [samples[i + 1], samples[i]];
+          expect(decode(corrupted, count)).toBeNull();
+          expect(pattern(count, i).includes(id)).not.toBe(pattern(count, i + 1).includes(id));
+        }
+      }
+    });
+  }
+  it('rejects weak, incomplete, saturated and out-of-group signals', () => {
+    for (const samples of [
+      signal(16),
+      signal(1).slice(1),
+      Array(10).fill(255),
+      signal(2).map((v) => v / 10),
+      [NaN, ...signal(1).slice(1)],
+    ]) {
+      expect(decode(samples, 15)).toBeNull();
+    }
+  });
+  it('reads pixel brightness independently of alpha', () => {
+    expect([...luminance({ data: [0, 0, 0, 255, 255, 255, 255, 0] })]).toEqual([0, 255]);
+  });
+  it('does not assign a mixed patch or an absent segment', () => {
+    const frames = signal(3).map((value, i) =>
+      Uint8Array.from({ length: 64 * 32 }, (_, j) => (j % 64 < 32 ? value : signal(9)[i]))
+    );
+    expect(identify(frames, 64, 31, 16, 16)).toBeNull();
+    expect(identify(frames, 64, 0, 0, 16)).toBe(3);
+    expect(identify(frames, 64, 63, 31, 16)).toBe(9);
+    expect(positions(frames, 64, 16).map((p) => p.id)).toEqual([3, 9]);
+  });
+});
