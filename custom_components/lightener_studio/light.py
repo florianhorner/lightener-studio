@@ -25,6 +25,7 @@ from homeassistant.const import (
     CONF_LIGHTS,
     SERVICE_TURN_OFF,
     SERVICE_TURN_ON,
+    STATE_OFF,
     STATE_ON,
 )
 from homeassistant.core import HomeAssistant, callback
@@ -67,6 +68,9 @@ __all__ = [
 ]
 
 _LOGGER = logging.getLogger(__name__)
+
+# Lights round brightness when they report it back: 254 for 255 is common.
+REPORTED_BRIGHTNESS_TOLERANCE = 2
 
 ENTITY_SCHEMA = vol.All(
     vol.DefaultTo({1: 1, 100: 100}),
@@ -169,6 +173,9 @@ class LightenerLight(LightGroup):
         self._entities = entities
         self._entities_by_id = {entity.entity_id: entity for entity in entities}
 
+        # The brightness last sent to each light, 0 for off.
+        self._sent_brightness: dict[str, int] = {}
+
         _LOGGER.debug(
             "Created lightener `%s`",
             config_data[CONF_FRIENDLY_NAME],
@@ -189,6 +196,7 @@ class LightenerLight(LightGroup):
             new_entities_by_id[entity_id] = controlled
         self._entities = new_entities
         self._entities_by_id = new_entities_by_id
+        self._sent_brightness.clear()
         # Recompute the group brightness immediately so the Lightener entity state
         # stays in sync with the new curve mapping while controlled lights remain on.
         self.async_update_group_state()
@@ -352,6 +360,7 @@ class LightenerLight(LightGroup):
                     controlled_entity_ref=entity_ref(entity.entity_id),
                 )
             except Exception as exc:
+                self._sent_brightness.pop(entity.entity_id, None)
                 service_failures += 1
                 metric(
                     _LOGGER,
@@ -382,7 +391,11 @@ class LightenerLight(LightGroup):
 
         try:
             async with asyncio.TaskGroup() as group:
+                settled = self._settled_lights(kwargs)
                 for entity in self._entities:
+                    if entity.entity_id in settled:
+                        continue
+
                     service = SERVICE_TURN_ON
                     entity_brightness = None
 
@@ -408,6 +421,11 @@ class LightenerLight(LightGroup):
 
                     # Set the proper entity ID.
                     entity_data[ATTR_ENTITY_ID] = entity.entity_id
+
+                    if entity_brightness is None:
+                        self._sent_brightness.pop(entity.entity_id, None)
+                    else:
+                        self._sent_brightness[entity.entity_id] = entity_brightness
 
                     # Submit the service call concurrently, guarded to avoid cancelling siblings on failure.
                     group.create_task(_safe_service_call(entity, service, entity_data))
@@ -455,6 +473,46 @@ class LightenerLight(LightGroup):
             _async_refresh(), name="Lightener [turn_on refresh]"
         )
 
+    def _settled_lights(self, kwargs: dict[str, Any]) -> set[str]:
+        """Return the lights that already are where this turn_on would put them.
+
+        A light counts only if the group itself last sent it that brightness and the
+        light still reports it. Comparing the report alone is not enough: during a
+        drag, a newer command may be on its way while the report is still the old one.
+
+        Nothing is skipped when more than brightness is asked for, or when every light
+        is settled, so asking for the same brightness again still resends it.
+        """
+
+        brightness = kwargs.get(ATTR_BRIGHTNESS)
+        if brightness is None or kwargs.keys() - {ATTR_BRIGHTNESS, ATTR_TRANSITION}:
+            return set()
+
+        settled = set()
+        for entity in self._entities:
+            wanted = entity.translate_brightness(brightness)
+            state = self.hass.states.get(entity.entity_id)
+            if (
+                wanted is None
+                or state is None
+                or self._sent_brightness.get(entity.entity_id) != wanted
+            ):
+                continue
+            if wanted == 0:
+                if state.state == STATE_OFF:
+                    settled.add(entity.entity_id)
+            elif state.state == STATE_ON:
+                reported = state.attributes.get(ATTR_BRIGHTNESS)
+                if reported is None:
+                    # On/off lights have no brightness to compare.
+                    matches = entity.type == TYPE_ONOFF
+                else:
+                    matches = abs(reported - wanted) <= REPORTED_BRIGHTNESS_TOLERANCE
+                if matches:
+                    settled.add(entity.entity_id)
+
+        return set() if len(settled) == len(self._entities) else settled
+
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn off all lights controlled by this Lightener."""
         root_span = start_span(
@@ -468,6 +526,7 @@ class LightenerLight(LightGroup):
         self._is_frozen = True
 
         self._prefered_brightness = self._attr_brightness
+        self._sent_brightness.clear()
 
         try:
             await super().async_turn_off(**kwargs)

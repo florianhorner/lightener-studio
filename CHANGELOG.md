@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+
+- Changing the group's brightness no longer sends a command to a light that already has the brightness its curve asks for, for example a light that is full from 70% while the room goes from 80% to 90%. Asking for the same room brightness again still sends to every light, and so does anything beyond brightness and transition, such as a color (`test_light.py`: "test_turn_on_skips_lights_that_are_already_there", "test_turn_on_resends_when_a_newer_command_is_on_its_way", "test_turn_on_resends_everything_for_the_same_level", "test_turn_on_sends_to_every_light_when_more_than_brightness_changes", "test_turn_on_sends_to_a_light_changed_from_outside").
+
 ## [2.18.2] - 2026-12-17
 
 Every change since 2.18.1. Saved shapes and the WebSocket commands are unchanged; the backend changed only one message, below.
