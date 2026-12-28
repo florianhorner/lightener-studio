@@ -51,3 +51,12 @@ describe('optical segment finder', () => {
     expect(positions(labelMap(frames, 16), 64).map((p) => p.id)).toEqual([3, 9]);
   });
 });
+
+it('retains a one-pixel strip but rejects isolated noise and nearby background', () => {
+  const labels = new Uint8Array(100 * 60);
+  for (let x = 15; x < 80; x++) labels[11 * 100 + x] = 9;
+  for (let x = 20; x < 27; x++) labels[44 * 100 + x] = 3;
+  expect(positions(labels, 100)).toEqual([{ id: 9, x: 47, y: 11 }]);
+  expect(identify(labels, 100, 47, 11)).toBe(9);
+  expect(identify(labels, 100, 47, 14)).toBeNull();
+});

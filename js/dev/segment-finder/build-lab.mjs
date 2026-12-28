@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const dest = resolve(here, '../../../.context/segment-install');
-const markup = (await readFile(resolve(here, 'index.html'), 'utf8')).match(
+const markup = (await readFile(resolve(here, 'optical-fixture.html'), 'utf8')).match(
   /<main>[^]*?<\/main>/
 )[0];
 const styles = (await readFile(resolve(here, 'style.css'), 'utf8')).replace(

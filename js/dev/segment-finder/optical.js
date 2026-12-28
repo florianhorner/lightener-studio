@@ -65,31 +65,59 @@ export function identify(labels, width, x, y) {
   for (const [id, n] of votes) {
     if (total && n >= total * 0.75) return id;
   }
+  // At room distance the strip may be only one or two pixels wide.
+  // Require a coherent run through the tap and no competing ID nearby.
+  const centre = labels[y * width + x];
+  if (centre && votes.size === 1 && votes.get(centre) >= 10) return centre;
   return null;
 }
 
-// Sample a coarse grid on the frozen view. Put each badge on a measured
-// point near the centre, never in the empty space inside a bend.
+// Keep the strongest connected response per entity. A sparse sampling grid
+// can miss a narrow strip completely. Isolated specks never create markers.
 export function positions(labels, width) {
-  const groups = new Map();
-  for (let y = 6; y < labels.length / width - 5; y += 8) {
-    for (let x = 6; x < width - 5; x += 8) {
-      const id = labels[y * width + x];
-      if (!id) continue;
-      if (!groups.has(id)) groups.set(id, []);
-      groups.get(id).push({ x, y });
+  const best = new Map();
+  const visited = new Uint8Array(labels.length);
+  const queue = new Uint32Array(labels.length);
+  const height = labels.length / width;
+  for (let root = 0; root < labels.length; root++) {
+    const id = labels[root];
+    if (!id || visited[root]) continue;
+    let size = 1,
+      sx = 0,
+      sy = 0;
+    queue[0] = root;
+    visited[root] = 1;
+    for (let i = 0; i < size; i++) {
+      const index = queue[i],
+        x = index % width,
+        y = Math.floor(index / width);
+      sx += x;
+      sy += y;
+      for (let row = Math.max(0, y - 1); row <= Math.min(height - 1, y + 1); row++) {
+        for (let col = Math.max(0, x - 1); col <= Math.min(width - 1, x + 1); col++) {
+          const next = row * width + col;
+          if (!visited[next] && labels[next] === id) {
+            visited[next] = 1;
+            queue[size++] = next;
+          }
+        }
+      }
     }
+    if (size < 24 || size <= (best.get(id)?.size ?? 0)) continue;
+    const cx = sx / size,
+      cy = sy / size;
+    let distance = Infinity,
+      centre;
+    for (let i = 0; i < size; i++) {
+      const x = queue[i] % width,
+        y = Math.floor(queue[i] / width);
+      const d = (x - cx) ** 2 + (y - cy) ** 2;
+      if (d < distance) {
+        centre = { id, x, y };
+        distance = d;
+      }
+    }
+    if (identify(labels, width, centre.x, centre.y) === id) best.set(id, { size, centre });
   }
-  const matches = [];
-  for (const [id, points] of groups) {
-    if (points.length < 4) continue;
-    const cx = points.reduce((sum, p) => sum + p.x, 0) / points.length;
-    const cy = points.reduce((sum, p) => sum + p.y, 0) / points.length;
-    const distance = (p) => (p.x - cx) ** 2 + (p.y - cy) ** 2;
-    const centre = points
-      .sort((a, b) => distance(a) - distance(b))
-      .find((p) => identify(labels, width, p.x, p.y) === id);
-    if (centre) matches.push({ id, ...centre });
-  }
-  return matches.sort((a, b) => a.id - b.id);
+  return [...best.values()].map((item) => item.centre).sort((a, b) => a.id - b.id);
 }

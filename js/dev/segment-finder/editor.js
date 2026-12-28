@@ -20,3 +20,4 @@ export function setupEditor(card, count) {
   card.hass = preview.hass;
   return (id) => chooseRow(card, 'light.demo_segment_' + id);
 }
+export { chooseRow };

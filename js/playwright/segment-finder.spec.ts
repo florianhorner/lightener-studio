@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const path = '/js/dev/segment-finder/';
+const path = '/js/dev/segment-finder/optical-fixture.html';
 
 for (const count of [15, 16]) {
   for (const reverse of [false, true]) {
@@ -190,7 +190,13 @@ test('installed lab checks first, then pulses once and opens the live entity', a
   const source = execFileSync(process.execPath, ['dev/segment-finder/build-lab.mjs', '--stdout'], {
     encoding: 'utf8',
   });
-  await page.goto(path);
+  await page.route('**/lab-fixture', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><script type="module" src="/custom_components/lightener_studio/frontend/lightener-curve-card.js"></script><body></body>',
+    })
+  );
+  await page.goto('/lab-fixture');
   await page.addScriptTag({ content: source, type: 'module' });
   await page.evaluate(async () => {
     await customElements.whenDefined('lightener-segment-lab');
@@ -278,4 +284,110 @@ test('installed lab checks first, then pulses once and opens the live entity', a
   await page.locator('#cancel').click();
   await expect(page.locator('#image')).toBeVisible();
   expect(await calls()).toHaveLength(5);
+});
+
+test('one phone: measure the active pulses, tap the image and edit the detected light', async ({
+  page,
+}) => {
+  test.setTimeout(40000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/js/dev/segment-finder/');
+  await page.locator('#demo').click();
+  await expect(page.locator('#progress')).toBeVisible();
+  await expect(page.locator('#overlay button')).toHaveCount(0);
+  await expect(page.locator('#overlay button')).toHaveCount(16, { timeout: 25000 });
+  const first = page.locator('#overlay button').first();
+  await first.click();
+  await expect(page.locator('#entity')).toHaveText('light.demo_segment_1');
+  await page.locator('#level').press('Home');
+  await expect(page.locator('#percent')).toHaveText('1%');
+  await page.locator('#overlay button').last().click();
+  await page.locator('#curve').click();
+  await expect(page.locator('.row-select-btn[aria-pressed=true]')).toHaveAccessibleName(
+    /^Segment 16 /
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('live scan binds measured video to the requested HA entity and restores all pulses', async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  await page.addInitScript(() => {
+    const source = document.createElement('canvas');
+    source.width = 800;
+    source.height = 460;
+    const context = source.getContext('2d')!;
+    const levels = Array(15).fill(200);
+    const writes: number[][] = [];
+    function paint(index: number, brightness: number) {
+      if (index >= 0) {
+        levels[index] = brightness;
+        writes.push([index, brightness]);
+      }
+      context.fillStyle = '#181818';
+      context.fillRect(0, 0, 800, 460);
+      for (let i = 0; i < 15; i++) {
+        const slot = (i * 7) % 15;
+        const v = levels[i];
+        context.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+        context.fillRect(30 + (slot % 5) * 160, 40 + Math.floor(slot / 5) * 150, 100, 70);
+      }
+    }
+    Object.assign(window, { paint, writes });
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+      value: async () => {
+        const stream = source.captureStream(30);
+        paint(-1, 200);
+        return stream;
+      },
+    });
+  });
+  await page.route('**/ha-client.js*', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `
+    const ids=Array.from({length:15},(_,i)=>'light.device_'+(90-i));
+    const states=new Map(ids.map(id=>[id,{state:'on',attributes:{brightness:200},last_updated:0}]));
+    export const getAuth=async()=>({revoke:async()=>{}});
+    export const createConnection=async()=>({connected:true,close(){},sendMessagePromise:async({type})=>{
+      if(type==='auth/current_user')return {is_admin:true};
+      if(type==='config/entity_registry/list')return ids.map((entity_id,i)=>({entity_id,device_id:'strip',platform:'mqtt',unique_id:'gv2mqtt-example-'+i})).reverse();
+      if(type==='lightener/list_entities')return {entities:[]};
+      throw Error(type);
+    }});
+    export const getEntityStatesStore=()=>({states,ready:true,subscribe:()=>()=>{}});
+    export async function callService(conn,domain,action,{brightness},{entity_id:id}){
+      if(domain!=='light'||action!=='turn_on'||!states.has(id))throw Error('wrong target');
+      const state=states.get(id);
+      state.attributes.brightness=brightness;
+      state.last_updated++;
+      window.paint(ids.indexOf(id),brightness);
+    }`,
+    })
+  );
+  await page.goto('/js/dev/segment-finder/');
+  await page.locator('#startCam').click();
+  await page.locator('#host').fill('https://ha.example.test');
+  await page.locator('#connect').click();
+  await expect(page.locator('#runScan')).toBeVisible();
+  const writes = () => page.evaluate(() => (window as unknown as { writes: number[][] }).writes);
+  expect(await writes()).toHaveLength(0);
+  await page.locator('#runScan').click();
+  await expect(page.locator('#overlay button')).toHaveCount(15, { timeout: 60000 });
+  expect(await writes()).toEqual(
+    Array.from({ length: 15 }, (_, i) => [
+      [i, 48],
+      [i, 200],
+    ]).flat()
+  );
+  const frame = (await page.locator('#freeze').boundingBox())!;
+  // Slot 7 is driven by entity index 1. Hit the lit pixels, away from the pin.
+  await page
+    .locator('#freeze')
+    .click({ position: { x: (frame.width * 361) / 800, y: (frame.height * 225) / 460 } });
+  await expect(page.locator('#entity')).toHaveText('light.device_89');
+  await page.locator('#level').press('Home');
+  await page.locator('#apply').click();
+  await expect.poll(async () => (await writes()).at(-1)).toEqual([1, 3]);
 });

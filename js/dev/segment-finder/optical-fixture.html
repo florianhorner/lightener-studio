@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="style.css" />
+  <title>Find a segment · Lightener Studio</title>
+  <main>
+    <small>Lightener Studio · Camera experiment</small>
+    <h1>Find a segment</h1>
+    <p>10 m Govee strip · Simulated controls. No commands go to your lights.</p>
+    <div class="tools" id="settings">
+      <label
+        >Segments
+        <select id="count">
+          <option>16</option>
+          <option>15</option>
+        </select>
+      </label>
+      <label><input id="reverse" type="checkbox" checked /> Reverse demo strip</label>
+      <label id="angle"
+        >View
+        <select id="portion">
+          <option value="full">Full strip</option>
+          <option value="left">Left end</option>
+          <option value="right">Bend</option>
+        </select>
+      </label>
+      <a id="target" target="_blank" rel="noopener">Open test strip ↗</a>
+    </div>
+    <div class="view">
+      <canvas
+        id="image"
+        width="640"
+        height="280"
+        role="button"
+        tabindex="0"
+        aria-label="Light strip. Tap a spot or use arrow keys and Enter."
+      ></canvas>
+      <video muted playsinline hidden></video>
+      <div id="markers"></div>
+      <span id="spot" hidden></span>
+    </div>
+    <div class="tools">
+      <button id="demo">Scan demo</button>
+      <button id="camera" class="secondary">Use camera</button>
+      <button id="find" hidden>Dim to find this spot</button>
+      <button id="probe" class="secondary" hidden>Test segment 1</button>
+      <button id="capture" hidden>Freeze view</button>
+      <button id="cancel" class="secondary" hidden>Cancel</button>
+      <button id="edit" hidden>Edit shape</button>
+      <button id="add" class="secondary" hidden>Add view</button>
+      <button id="reset" class="secondary" hidden>Clear scan</button>
+    </div>
+    <p role="status" id="message"></p>
+    <div id="atlas" hidden>
+      <strong id="coverage"></strong>
+      <div id="views" class="tools" aria-label="Scanned views"></div>
+      <div id="segments" aria-label="All segments"></div>
+      <p id="missing"></p>
+    </div>
+    <details>
+      <summary>How to test with a camera</summary>
+      <p>
+        Open the test strip on another screen. Hold the camera still on a stand and freeze the view.
+        Show each numbered pattern on the other screen, wait for the exposure to settle, then
+        capture it here. Alternatively set only the listed segments bright and the others dim by
+        hand. Keep the same two levels throughout.
+      </p>
+      <p>
+        Only the image area is sampled. Frames stay in memory until you clear the scan or leave.
+        Camera access requires localhost or HTTPS. Movement and reflections can produce wrong
+        matches.
+      </p>
+    </details>
+    <section id="editor" hidden>
+      <h2 id="editing">Try a shape</h2>
+      <p>Demo group · Changes last only on this page.</p>
+      <lightener-curve-card></lightener-curve-card>
+    </section>
+  </main>
+  <script type="module" src="demo.js"></script>
+</html>
