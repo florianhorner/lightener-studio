@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { bright, decode, identify, luminance, pattern, positions, steps } from './optical.js';
+import {
+  labelMap,
+  bright,
+  decode,
+  identify,
+  luminance,
+  pattern,
+  positions,
+  steps,
+} from './optical.js';
 
 const signal = (id) => Array.from({ length: steps }, (_, i) => (bright(id, i) ? 176 + i : 60 - i));
 
@@ -36,9 +45,9 @@ describe('optical segment finder', () => {
     const frames = signal(3).map((value, i) =>
       Uint8Array.from({ length: 64 * 32 }, (_, j) => (j % 64 < 32 ? value : signal(9)[i]))
     );
-    expect(identify(frames, 64, 31, 16, 16)).toBeNull();
-    expect(identify(frames, 64, 0, 0, 16)).toBe(3);
-    expect(identify(frames, 64, 63, 31, 16)).toBe(9);
-    expect(positions(frames, 64, 16).map((p) => p.id)).toEqual([3, 9]);
+    expect(identify(labelMap(frames, 16), 64, 31, 16)).toBeNull();
+    expect(identify(labelMap(frames, 16), 64, 0, 0)).toBe(3);
+    expect(identify(labelMap(frames, 16), 64, 63, 31)).toBe(9);
+    expect(positions(labelMap(frames, 16), 64).map((p) => p.id)).toEqual([3, 9]);
   });
 });

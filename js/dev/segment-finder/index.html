@@ -18,6 +18,14 @@
         </select>
       </label>
       <label><input id="reverse" type="checkbox" checked /> Reverse demo strip</label>
+      <label id="angle"
+        >View
+        <select id="portion">
+          <option value="full">Full strip</option>
+          <option value="left">Left end</option>
+          <option value="right">Bend</option>
+        </select>
+      </label>
       <a id="target" target="_blank" rel="noopener">Open test strip ↗</a>
     </div>
     <div class="view">
@@ -36,12 +44,21 @@
     <div class="tools">
       <button id="demo">Scan demo</button>
       <button id="camera" class="secondary">Use camera</button>
+      <button id="find" hidden>Dim to find this spot</button>
+      <button id="probe" class="secondary" hidden>Test segment 1</button>
       <button id="capture" hidden>Freeze view</button>
       <button id="cancel" class="secondary" hidden>Cancel</button>
       <button id="edit" hidden>Edit shape</button>
+      <button id="add" class="secondary" hidden>Add view</button>
       <button id="reset" class="secondary" hidden>Clear scan</button>
     </div>
     <p role="status" id="message"></p>
+    <div id="atlas" hidden>
+      <strong id="coverage"></strong>
+      <div id="views" class="tools" aria-label="Scanned views"></div>
+      <div id="segments" aria-label="All segments"></div>
+      <p id="missing"></p>
+    </div>
     <details>
       <summary>How to test with a camera</summary>
       <p>
@@ -62,5 +79,5 @@
       <lightener-curve-card></lightener-curve-card>
     </section>
   </main>
-  <script type="module" src="finder.js"></script>
+  <script type="module" src="demo.js"></script>
 </html>

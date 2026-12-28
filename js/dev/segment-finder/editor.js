@@ -1,3 +1,4 @@
+import { chooseRow } from './select.js';
 import { createPreviewHass, LIGHTENER_ENTITY } from '../fake-ha.js';
 import '../../../custom_components/lightener_studio/frontend/lightener-curve-card.js';
 
@@ -17,14 +18,5 @@ export function setupEditor(card, count) {
     title: 'Govee · 10 m',
   });
   card.hass = preview.hass;
-  return (id) => {
-    const legend = card.shadowRoot.querySelector('curve-legend');
-    const index = legend?.curves.findIndex((c) => c.entityId === 'light.demo_segment_' + id);
-    const row = legend?.shadowRoot.querySelectorAll('.row-select-btn')[index];
-    if (!row || row.disabled) return false;
-    if (row.getAttribute('aria-pressed') !== 'true') row.click();
-    row.focus();
-    row.scrollIntoView({ block: 'nearest' });
-    return true;
-  };
+  return (id) => chooseRow(card, 'light.demo_segment_' + id);
 }

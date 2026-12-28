@@ -138,3 +138,37 @@ section {
   width: clamp(30px, 9vw, 38px);
   height: clamp(30px, 9vw, 38px);
 }
+#atlas {
+  background: white;
+  border: 1px solid #d7dfe9;
+  padding: 14px;
+  border-radius: 16px;
+  margin: 0 0 1em;
+}
+#views {
+  margin: 12px 0;
+}
+#segments {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+}
+#segments button {
+  padding: 2px;
+  min-height: 36px;
+  border-radius: 8px;
+  background: #daf5ed;
+  color: #105a4b;
+}
+#segments button[aria-pressed='true'] {
+  background: #185ac7;
+  color: white;
+}
+#segments button:disabled {
+  background: #e8ecf1;
+  color: #52657b;
+}
+#missing {
+  font-size: 0.9rem;
+  margin-bottom: 0;
+}

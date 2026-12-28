@@ -1,0 +1,9 @@
+{
+  "domain": "lightener_segment_lab",
+  "name": "Lightener Studio segment experiment",
+  "dependencies": ["websocket_api", "lightener_studio"],
+  "documentation": "https://github.com/florianhorner/lightener-studio/tree/experiment/camera-segment-finder/js/dev/segment-finder",
+  "codeowners": [],
+  "iot_class": "local_push",
+  "version": "0.1.0"
+}

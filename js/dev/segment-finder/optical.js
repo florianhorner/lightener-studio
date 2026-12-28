@@ -36,39 +36,45 @@ export function luminance({ data }) {
   return pixels;
 }
 
+// Keep only one byte per pixel after capture. Zero means no reliable match.
+export function labelMap(frames, count) {
+  if (frames.length !== steps) throw new Error('Incomplete scan');
+  const labels = new Uint8Array(frames[0].length);
+  const samples = new Array(steps);
+  for (let i = 0; i < labels.length; i++) {
+    for (let n = 0; n < steps; n++) samples[n] = frames[n][i];
+    labels[i] = decode(samples, count) ?? 0;
+  }
+  return labels;
+}
+
 // Vote on individual pixels. Averaging the whole patch first can turn two
 // neighbouring signatures into a third, unrelated segment.
-export function identify(frames, width, x, y, count) {
-  if (frames.length !== steps) return null;
+export function identify(labels, width, x, y) {
+  if (!labels) return null;
   const votes = new Map();
   let total = 0;
   for (let row = y - 5; row <= y + 5; row++) {
     for (let col = x - 5; col <= x + 5; col++) {
-      if (col < 0 || col >= width || row < 0 || row >= frames[0].length / width) continue;
+      if (col < 0 || col >= width || row < 0 || row >= labels.length / width) continue;
       total++;
-      const id = decode(
-        frames.map((frame) => frame[row * width + col]),
-        count
-      );
+      const id = labels[row * width + col];
       if (id) votes.set(id, (votes.get(id) ?? 0) + 1);
     }
   }
   for (const [id, n] of votes) {
-    if (n >= total * 0.75) return id;
+    if (total && n >= total * 0.75) return id;
   }
   return null;
 }
 
 // Sample a coarse grid on the frozen view. Put each badge on a measured
 // point near the centre, never in the empty space inside a bend.
-export function positions(frames, width, count) {
+export function positions(labels, width) {
   const groups = new Map();
-  for (let y = 6; y < frames[0].length / width - 5; y += 8) {
+  for (let y = 6; y < labels.length / width - 5; y += 8) {
     for (let x = 6; x < width - 5; x += 8) {
-      const id = decode(
-        frames.map((frame) => frame[y * width + x]),
-        count
-      );
+      const id = labels[y * width + x];
       if (!id) continue;
       if (!groups.has(id)) groups.set(id, []);
       groups.get(id).push({ x, y });
@@ -82,7 +88,7 @@ export function positions(frames, width, count) {
     const distance = (p) => (p.x - cx) ** 2 + (p.y - cy) ** 2;
     const centre = points
       .sort((a, b) => distance(a) - distance(b))
-      .find((p) => identify(frames, width, p.x, p.y, count) === id);
+      .find((p) => identify(labels, width, p.x, p.y) === id);
     if (centre) matches.push({ id, ...centre });
   }
   return matches.sort((a, b) => a.id - b.id);

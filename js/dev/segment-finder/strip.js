@@ -1,7 +1,7 @@
 import { bright } from './optical.js';
 
 // A folded 10 m strip. Only the optical target knows the installation direction.
-export function drawStrip(canvas, count, reverse, step = null) {
+export function drawStrip(canvas, count, reverse, step = null, view = 'full') {
   const ctx = canvas.getContext('2d');
   const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
   bg.addColorStop(0, '#243449');
@@ -10,6 +10,9 @@ export function drawStrip(canvas, count, reverse, step = null) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   const half = Math.ceil(count / 2);
   const pitch = 68;
+  ctx.save();
+  if (view === 'left') ctx.setTransform(1.6, 0, 0, 1.6, -25, -84);
+  if (view === 'right') ctx.setTransform(1.6, 0, 0, 1.6, -370, -84);
   ctx.lineWidth = 22;
   ctx.lineCap = 'round';
   for (let i = 0; i < count; i++) {
@@ -29,4 +32,5 @@ export function drawStrip(canvas, count, reverse, step = null) {
     }
     ctx.stroke();
   }
+  ctx.restore();
 }
