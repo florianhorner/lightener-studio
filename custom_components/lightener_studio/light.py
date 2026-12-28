@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections import deque
+from datetime import datetime
 from time import monotonic
 from types import MappingProxyType
 from typing import Any
@@ -25,18 +27,21 @@ from homeassistant.const import (
     CONF_LIGHTS,
     SERVICE_TURN_OFF,
     SERVICE_TURN_ON,
+    STATE_OFF,
     STATE_ON,
 )
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HassJob, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.config_validation import PLATFORM_SCHEMA
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
 
 from . import async_migrate_data
 from .brightness import (
     build_brightness_maps,
+    closest_lightener_level,
     create_brightness_map,
     create_reverse_brightness_map,
     create_reverse_brightness_map_on_off,
@@ -58,6 +63,7 @@ __all__ = [
     "async_setup_entry",
     "async_setup_platform",
     "build_brightness_maps",
+    "closest_lightener_level",
     "create_brightness_map",
     "create_reverse_brightness_map",
     "create_reverse_brightness_map_on_off",
@@ -67,6 +73,10 @@ __all__ = [
 ]
 
 _LOGGER = logging.getLogger(__name__)
+
+# Home Assistant credits a light's changes to the last call for 5 seconds, so a scene
+# right after a slider move looks like the group's own work. Look again after that.
+RECHECK_DELAY = 6
 
 ENTITY_SCHEMA = vol.All(
     vol.DefaultTo({1: 1, 100: 100}),
@@ -169,6 +179,12 @@ class LightenerLight(LightGroup):
         self._entities = entities
         self._entities_by_id = {entity.entity_id: entity for entity in entities}
 
+        # While a slider is dragged, lights still answer earlier calls after a newer
+        # one started. Remember those too, so they do not look like outside changes.
+        self._own_context_ids: deque[str] = deque(maxlen=20)
+        self._recheck_delay: float = RECHECK_DELAY
+        self._cancel_recheck: CALLBACK_TYPE | None = None
+
         _LOGGER.debug(
             "Created lightener `%s`",
             config_data[CONF_FRIENDLY_NAME],
@@ -260,6 +276,11 @@ class LightenerLight(LightGroup):
             brightness = self._prefered_brightness
         else:
             self._prefered_brightness = brightness
+
+        self._stop_recheck()
+        self._recheck_delay = RECHECK_DELAY + (kwargs.get(ATTR_TRANSITION) or 0)
+        if self._context:
+            self._own_context_ids.append(self._context.id)
 
         operation_start = monotonic()
         root_span = start_span(
@@ -514,8 +535,11 @@ class LightenerLight(LightGroup):
         was_off = not self.is_on
         current_brightness = self._attr_brightness
 
-        # Flag is this update is caused by this Lightener when calling turn_on.
+        # Flag if the latest member update was caused by this Lightener calling turn_on.
+        # Only the latest counts: a member that a scene left alone still carries
+        # the context of an earlier turn_on.
         is_lightener_change = False
+        latest_update = None
 
         # Let the Group integration make its magic, which includes recalculating the brightness.
         super().async_update_group_state()
@@ -538,15 +562,9 @@ class LightenerLight(LightGroup):
 
                     # Check if the entity state change is caused by this Lightener.
                     # Always checked — independent of the levels early-exit below.
-                    is_lightener_change = (
-                        True
-                        if is_lightener_change
-                        else (
-                            state.context
-                            and self._context
-                            and state.context.id == self._context.id
-                        )
-                    )
+                    if latest_update is None or state.last_updated >= latest_update:
+                        latest_update = state.last_updated
+                        is_lightener_change = state.context.id in self._own_context_ids
 
                     # Skip levels computation once we know there's no common level.
                     if common_levels is not None and not common_levels:
@@ -589,20 +607,75 @@ class LightenerLight(LightGroup):
         if common_level:
             # Use the common level if any was found.
             self._attr_brightness = common_level.pop()
+        elif is_lightener_change:
+            # The lights may still be on their way, so keep the requested level for now.
+            self._attr_brightness = self._prefered_brightness
+            self._start_recheck()
+        elif self.is_on:
+            # Something else changed the lights, such as a scene or a wall switch,
+            # and no level matches them all. Show the closest one, not the old one.
+            self._attr_brightness = self._closest_brightness(current_brightness)
         else:
-            self._attr_brightness = (
-                self._prefered_brightness
-                if is_lightener_change
-                else current_brightness
-                if self.is_on or was_off
-                else None
-            )
+            self._attr_brightness = current_brightness if was_off else None
 
         _LOGGER.debug(
             "Setting the brightness of `%s` to `%s`",
             self.entity_id,
             self._attr_brightness,
         )
+
+    def _start_recheck(self) -> None:
+        """Look at the lights again once the group's own change must be done."""
+
+        self._stop_recheck()
+        self._cancel_recheck = async_call_later(
+            self.hass,
+            self._recheck_delay,
+            HassJob(self._async_recheck, cancel_on_shutdown=True),
+        )
+
+    def _stop_recheck(self) -> None:
+        """Drop a pending second look."""
+
+        if self._cancel_recheck:
+            self._cancel_recheck()
+            self._cancel_recheck = None
+
+    @callback
+    def _async_recheck(self, _now: datetime) -> None:
+        """Take what the lights show now at face value."""
+
+        self._cancel_recheck = None
+        self._own_context_ids.clear()
+        self.async_update_group_state()
+        self.async_write_ha_state()
+
+    async def async_will_remove_from_hass(self) -> None:
+        """Clean up when the entity is removed."""
+
+        self._stop_recheck()
+        await super().async_will_remove_from_hass()
+
+    def _closest_brightness(self, current: int | None) -> int | None:
+        """Return the level closest to what the reachable members show now."""
+
+        members = []
+        for entity in self._entities:
+            state = self.hass.states.get(entity.entity_id)
+            if state is None:
+                continue
+            if state.state == STATE_OFF:
+                brightness = 0
+            elif state.state == STATE_ON:
+                brightness = state.attributes.get(ATTR_BRIGHTNESS, 255)
+            else:
+                # An unreachable light says nothing about the room.
+                continue
+            if brightness is None:
+                continue
+            members.append((entity.effective_levels, int(brightness)))
+
+        return closest_lightener_level(members, current) if members else current
 
     @callback
     def async_write_ha_state(self) -> None:
@@ -650,6 +723,15 @@ class LightenerControlledLight:
             return get_light_type(self.hass, self.entity_id)
         except HomeAssistantError:
             return None
+
+    @property
+    def effective_levels(self) -> dict[int, int]:
+        """The brightness this light gets at each Lightener level."""
+
+        if self.type == TYPE_ONOFF:
+            return {k: 0 if v == 0 else 255 for k, v in self.levels.items()}
+
+        return self.levels
 
     def translate_brightness(self, brightness: int) -> int | None:
         """Calculate the entitiy brightness for the give Lightener brightness level."""

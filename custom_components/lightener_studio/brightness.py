@@ -12,9 +12,14 @@ resolve to the same cached object (no duplicate caches).
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from functools import lru_cache
 
 from homeassistant.util.color import value_to_brightness
+
+# Lights round brightness when they report it back (254 for 255 is common), so a
+# member this close to its curve still counts as being on it.
+REPORTED_BRIGHTNESS_TOLERANCE = 2
 
 
 def _percent_to_brightness(value: int) -> int:
@@ -121,6 +126,31 @@ def create_reverse_brightness_map_on_off(reverse_map: dict) -> dict:
     reverse_map_on_off[0] = reverse_map[0]
 
     return reverse_map_on_off
+
+
+def closest_lightener_level(
+    members: Sequence[tuple[Mapping[int, int], int]], current: int | None
+) -> int:
+    """Find the lightener level whose curve values best match the members.
+
+    ``members`` pairs each light's lightener-to-entity levels with the brightness
+    it reports, 0 when off. ``current`` is kept while every member is still on its
+    curve there, give or take rounding, so a report that is off by one does not
+    move the group. Ties go to the level nearest to ``current``, then the lowest.
+    """
+
+    if current and all(
+        abs(levels[current] - brightness) <= REPORTED_BRIGHTNESS_TOLERANCE
+        and (levels[current] == 0) == (brightness == 0)
+        for levels, brightness in members
+    ):
+        return current
+
+    def distance(level: int) -> tuple[int, int, int]:
+        error = sum((levels[level] - brightness) ** 2 for levels, brightness in members)
+        return error, abs(level - (current or 0)), level
+
+    return min(range(1, 256), key=distance)
 
 
 def scale_ranged_value_to_int_range(

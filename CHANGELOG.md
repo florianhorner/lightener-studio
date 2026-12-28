@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+
+- When something other than the group changes its lights, such as a scene or a wall switch, and no room brightness matches them all, the group now shows the closest one instead of keeping its old value. Unreachable lights are left out, and a light that reports 254 for 255 does not move the group (`test_light.py`: "test_lightener_light_async_update_group_state_no_match_shows_closest", "test_group_follows_a_scene_that_leaves_one_member_alone", "test_group_follows_a_scene_right_after_its_own_change", "test_group_ignores_unreachable_members_for_the_closest_level", "test_group_holds_its_level_while_answering_an_earlier_call", "test_group_keeps_its_level_when_lights_report_rounded_brightness").
+
 ## [2.18.2] - 2026-12-17
 
 Every change since 2.18.1. Saved shapes and the WebSocket commands are unchanged; the backend changed only one message, below.

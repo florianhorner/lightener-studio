@@ -1,6 +1,7 @@
 """Tests for the light platform."""
 
 import inspect
+from datetime import timedelta
 from unittest.mock import ANY, Mock, patch
 from uuid import uuid4
 
@@ -8,11 +9,14 @@ import pytest
 from homeassistant.components.light import ATTR_TRANSITION, ColorMode
 from homeassistant.components.light import DOMAIN as LIGHT_DOMAIN
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_OFF, SERVICE_TURN_ON
-from homeassistant.core import HomeAssistant, ServiceRegistry
+from homeassistant.core import Context, HomeAssistant, ServiceRegistry
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.util.dt import utcnow
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.lightener_studio.const import TYPE_DIMMABLE, TYPE_ONOFF
 from custom_components.lightener_studio.light import (
+    RECHECK_DELAY,
     LightenerControlledLight,
     LightenerLight,
     async_setup_platform,
@@ -412,10 +416,10 @@ async def test_lightener_light_async_update_group_state_unavailable(
     assert lightener.brightness == 128
 
 
-async def test_lightener_light_async_update_group_state_no_match_no_change(
+async def test_lightener_light_async_update_group_state_no_match_shows_closest(
     hass: HomeAssistant, create_lightener
 ):
-    """Test that turned on does nothing if the controlled light is already off."""
+    """Without a common level, the group shows the one closest to its lights."""
 
     lightener: LightenerLight = await create_lightener(
         config={
@@ -444,10 +448,11 @@ async def test_lightener_light_async_update_group_state_no_match_no_change(
     test(1, 255, 128)
 
     # No matches
-    test(129, 1, 150)
-    test(1, 254, 150)
-    test(1, 1, 150)
-    test(1, None, 150)
+    test(129, 1, 1)
+    test(1, 254, 129)
+    test(1, 1, 1)
+    # A light that reports no brightness is left out.
+    test(1, None, 129)
 
 
 @pytest.mark.parametrize(
@@ -1258,14 +1263,14 @@ async def test_group_state_with_flat_zero_member_takes_the_other_members_level(
     assert lightener.brightness == 100
 
 
-async def test_group_state_with_flat_zero_member_keeps_brightness_when_members_disagree(
+async def test_group_state_with_flat_zero_member_shows_closest_when_members_disagree(
     hass: HomeAssistant, create_lightener
 ):
-    """No common level must hold the current brightness, not fall into the off band.
+    """No common level must show the closest one, not fall into the off band.
 
     ``light.linear`` at 200 is outside the flat member's 0..115 off band, so the
-    two members share no possible group level. The group must keep the value it
-    already had rather than adopting one from the wide candidate set.
+    two members share no possible group level. The group must weigh both lights
+    rather than adopting a level from the wide candidate set or keeping an old one.
     """
 
     lightener: LightenerLight = await create_lightener(
@@ -1285,7 +1290,174 @@ async def test_group_state_with_flat_zero_member_keeps_brightness_when_members_d
     lightener.async_update_group_state()
 
     assert lightener.is_on is True
-    assert lightener.brightness == 150
+    assert lightener.brightness == 136
+
+
+async def test_group_follows_a_scene_that_leaves_one_member_alone(
+    hass: HomeAssistant, create_lightener
+):
+    """A member the scene skipped must not keep the group at its old level.
+
+    ``light.test2`` still carries the context of the group's own turn_on. Only the
+    latest member update decides whether the group itself made the change.
+    """
+
+    lightener: LightenerLight = await create_lightener(
+        config={
+            "friendly_name": "Test",
+            "entities": {"light.test1": {}, "light.test2": {"50": "0"}},
+        }
+    )
+    await hass.services.async_call(
+        LIGHT_DOMAIN,
+        SERVICE_TURN_ON,
+        {ATTR_ENTITY_ID: lightener.entity_id, "brightness": 30},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+    assert lightener.brightness == 30
+
+    hass.states.async_set("light.test1", "on", {"brightness": 254})
+    await hass.async_block_till_done()
+
+    # light.test2 is off, so the closest level sits below light.test1's 254.
+    assert lightener.brightness == 153
+
+
+async def test_group_holds_its_level_while_answering_an_earlier_call(
+    hass: HomeAssistant, create_lightener
+):
+    """A late report for an earlier drag step is not an outside change."""
+
+    lightener: LightenerLight = await create_lightener(
+        config={
+            "friendly_name": "Test",
+            "entities": {"light.test1": {}, "light.test2": {}},
+        }
+    )
+    earlier, newer = Context(), Context()
+    for context, brightness in ((earlier, 60), (newer, 200)):
+        await hass.services.async_call(
+            LIGHT_DOMAIN,
+            SERVICE_TURN_ON,
+            {ATTR_ENTITY_ID: lightener.entity_id, "brightness": brightness},
+            blocking=True,
+            context=context,
+        )
+    await hass.async_block_till_done()
+    assert lightener.brightness == 200
+
+    hass.states.async_set("light.test1", "on", {"brightness": 60}, context=earlier)
+    await hass.async_block_till_done()
+
+    assert lightener.brightness == 200
+
+
+async def test_group_follows_a_scene_right_after_its_own_change(
+    hass: HomeAssistant, create_lightener
+):
+    """A scene within seconds of a slider move must not leave the old level behind.
+
+    Home Assistant still stamps the lights' updates with the group's own context
+    then, so the group holds its level at first and looks again a little later.
+    """
+
+    lightener: LightenerLight = await create_lightener(
+        config={
+            "friendly_name": "Test",
+            "entities": {"light.test1": {}, "light.test2": {"50": "0"}},
+        }
+    )
+    own = Context()
+    # Called directly: the service drops the transition, as the test lights have none.
+    lightener.async_set_context(own)
+    await lightener.async_turn_on(brightness=30, transition=2)
+    await hass.async_block_till_done()
+
+    hass.states.async_set("light.test1", "on", {"brightness": 254}, context=own)
+    await hass.async_block_till_done()
+    assert lightener.brightness == 30
+
+    # The transition counts as time the lights may still need.
+    async_fire_time_changed(hass, utcnow() + timedelta(seconds=RECHECK_DELAY + 1))
+    await hass.async_block_till_done()
+    assert lightener.brightness == 30
+
+    async_fire_time_changed(hass, utcnow() + timedelta(seconds=RECHECK_DELAY + 3))
+    await hass.async_block_till_done()
+    assert lightener.brightness == 153
+    assert hass.states.get(lightener.entity_id).attributes["brightness"] == 153
+
+
+async def test_group_ignores_unreachable_members_for_the_closest_level(
+    hass: HomeAssistant, create_lightener
+):
+    """An unavailable light must not pull the group towards off."""
+
+    lightener: LightenerLight = await create_lightener(
+        config={
+            "friendly_name": "Test",
+            "entities": {"light.test1": {}, "light.test2": {}},
+        }
+    )
+
+    lightener._attr_brightness = 30  # pylint: disable=protected-access
+    hass.states.async_set("light.test1", "on", {"brightness": 200})
+    hass.states.async_set("light.test2", "unavailable")
+
+    lightener.async_update_group_state()
+
+    assert lightener.brightness == 200
+
+
+async def test_group_keeps_its_level_when_lights_report_rounded_brightness(
+    hass: HomeAssistant, create_lightener
+):
+    """A light that reports 254 for 255 is still on its curve."""
+
+    lightener: LightenerLight = await create_lightener(
+        config={
+            "friendly_name": "Test",
+            "entities": {"light.test1": {"70": "100"}, "light.test2": {}},
+        }
+    )
+
+    lightener._attr_brightness = 255  # pylint: disable=protected-access
+    hass.states.async_set("light.test1", "on", {"brightness": 254})
+    hass.states.async_set("light.test2", "on", {"brightness": 254})
+
+    lightener.async_update_group_state()
+
+    assert lightener.brightness == 255
+
+
+async def test_on_off_member_counts_as_full_for_the_closest_level(
+    hass: HomeAssistant, create_lightener
+):
+    """An on/off light has no brightness between off and full."""
+
+    lightener: LightenerLight = await create_lightener(
+        config={
+            "friendly_name": "Test",
+            "entities": {"light.test_onoff": {"50": "0"}, "light.test1": {}},
+        }
+    )
+
+    # The on/off light only turns on above 50%, but the dimmable one is at 30.
+    lightener._attr_brightness = 10  # pylint: disable=protected-access
+    hass.states.async_set(
+        "light.test_onoff",
+        "on",
+        {
+            "color_mode": ColorMode.ONOFF,
+            "supported_color_modes": [ColorMode.ONOFF],
+        },
+    )
+    hass.states.async_set("light.test1", "on", {"brightness": 30})
+
+    lightener.async_update_group_state()
+
+    assert lightener.brightness == 129
 
 
 async def test_two_flat_members_leave_a_wide_intersection_resolved_by_pop(

@@ -11,6 +11,7 @@ import pytest
 
 from custom_components.lightener_studio.brightness import (
     build_brightness_maps,
+    closest_lightener_level,
     create_brightness_map,
     create_reverse_brightness_map,
     create_reverse_brightness_map_on_off,
@@ -320,3 +321,32 @@ def test_origin_dim_floor_and_lightener_one_are_not_interchangeable() -> None:
     residual = [abs(origin_map[i] - one_map[i]) for i in range(4, 256)]
     assert max(residual) <= 2
     assert origin_map[255] == one_map[255] == 255
+
+
+def _levels(config: dict[str, str]) -> dict[int, int]:
+    return build_brightness_maps(tuple(prepare_brightness_config(config)))[0]
+
+
+@pytest.mark.parametrize(
+    ("members", "current", "expected"),
+    [
+        # On the curve, exactly and within rounding: keep the current level.
+        ([({}, 100)], 100, 100),
+        ([({}, 254), ({"70": "100"}, 254)], 255, 255),
+        # Off the curve: the least total error wins.
+        ([({}, 200), ({}, 100)], 30, 150),
+        # A plateau matches many levels: take the one nearest to the current level.
+        ([({"20": "50", "60": "50"}, 128)], 200, 153),
+        ([({"20": "50", "60": "50"}, 128)], 10, 51),
+        ([({"20": "50", "60": "50"}, 128)], None, 51),
+        # Off and barely on are not the same, however close the numbers are.
+        ([({"50": "0"}, 0)], 129, 128),
+    ],
+)
+def test_closest_lightener_level(
+    members: list[tuple[dict[str, str], int]], current: int | None, expected: int
+) -> None:
+    """The closest level is stable, weighs every light and has a fixed tie rule."""
+    pairs = [(_levels(config), brightness) for config, brightness in members]
+
+    assert closest_lightener_level(pairs, current) == expected
