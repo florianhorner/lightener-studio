@@ -1469,3 +1469,35 @@ async def test_turn_on_retries_a_light_whose_last_command_failed(
         await lightener.async_turn_on(brightness=100)
 
     assert "light.test1" in await _commanded_lights(lightener, brightness=204)
+
+
+async def test_turn_on_resends_everything_while_one_light_lags(
+    hass: HomeAssistant, create_lightener
+):
+    """Repeating a level reaches the lights that look fine, too."""
+    lightener: LightenerLight = await create_lightener(config=PLATEAU_AND_LINEAR)
+    await lightener.async_turn_on(brightness=204)
+    await hass.async_block_till_done()
+    hass.states.async_set("light.test2", "on", {"brightness": 100})
+
+    assert set(await _commanded_lights(lightener, brightness=204)) == {
+        "light.test1",
+        "light.test2",
+    }
+
+
+async def test_turn_on_never_skips_a_member_that_is_a_group(
+    hass: HomeAssistant, create_lightener
+):
+    """A group reports full brightness even when one of its lights is off."""
+    lightener: LightenerLight = await create_lightener(config=PLATEAU_AND_LINEAR)
+    await lightener.async_turn_on(brightness=204)
+    await hass.async_block_till_done()
+    hass.states.async_set(
+        "light.test1", "on", {"brightness": 255, ATTR_ENTITY_ID: ["light.a", "light.b"]}
+    )
+
+    assert set(await _commanded_lights(lightener, brightness=230)) == {
+        "light.test1",
+        "light.test2",
+    }

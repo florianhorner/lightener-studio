@@ -176,6 +176,9 @@ class LightenerLight(LightGroup):
         # The brightness last sent to each light, 0 for off.
         self._sent_brightness: dict[str, int] = {}
 
+        # The room brightness last asked for.
+        self._requested_brightness: int | None = None
+
         _LOGGER.debug(
             "Created lightener `%s`",
             config_data[CONF_FRIENDLY_NAME],
@@ -480,12 +483,18 @@ class LightenerLight(LightGroup):
         light still reports it. Comparing the report alone is not enough: during a
         drag, a newer command may be on its way while the report is still the old one.
 
-        Nothing is skipped when more than brightness is asked for, or when every light
-        is settled, so asking for the same brightness again still resends it.
+        Nothing is skipped when more than brightness is asked for, or when the same
+        room brightness is asked for again, which is how a missed command is repaired.
         """
 
         brightness = kwargs.get(ATTR_BRIGHTNESS)
-        if brightness is None or kwargs.keys() - {ATTR_BRIGHTNESS, ATTR_TRANSITION}:
+        repeated = brightness == self._requested_brightness
+        self._requested_brightness = brightness
+        if (
+            brightness is None
+            or repeated
+            or kwargs.keys() - {ATTR_BRIGHTNESS, ATTR_TRANSITION}
+        ):
             return set()
 
         settled = set()
@@ -496,6 +505,8 @@ class LightenerLight(LightGroup):
                 wanted is None
                 or state is None
                 or self._sent_brightness.get(entity.entity_id) != wanted
+                # A group can report full brightness while one of its lights is off.
+                or ATTR_ENTITY_ID in state.attributes
             ):
                 continue
             if wanted == 0:
@@ -511,7 +522,7 @@ class LightenerLight(LightGroup):
                 if matches:
                     settled.add(entity.entity_id)
 
-        return set() if len(settled) == len(self._entities) else settled
+        return settled
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn off all lights controlled by this Lightener."""
@@ -526,6 +537,7 @@ class LightenerLight(LightGroup):
         self._is_frozen = True
 
         self._prefered_brightness = self._attr_brightness
+        self._requested_brightness = None
         self._sent_brightness.clear()
 
         try:
