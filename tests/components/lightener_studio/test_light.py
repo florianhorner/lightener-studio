@@ -1,5 +1,6 @@
 """Tests for the light platform."""
 
+import asyncio
 import inspect
 from unittest.mock import ANY, Mock, patch
 from uuid import uuid4
@@ -1337,3 +1338,232 @@ async def test_two_flat_members_leave_a_wide_intersection_resolved_by_pop(
     assert min(overlap) == 51 and max(overlap) == 115
 
     assert lightener.brightness == 51
+
+
+# ---------------------------------------------------------------------------
+# Lights that already have the right brightness get no command
+# ---------------------------------------------------------------------------
+
+# light.test1 is full from group 70%, light.test2 follows the group.
+PLATEAU_AND_LINEAR = {
+    "friendly_name": "Test",
+    "entities": {"light.test1": {"70": "100"}, "light.test2": {}},
+}
+
+
+async def _commanded_lights(lightener: LightenerLight, **kwargs) -> dict[str, dict]:
+    """Return the data turn_on would send, by light, without changing any light."""
+    with patch.object(ServiceRegistry, "async_call") as async_call_mock:
+        await lightener.async_turn_on(**kwargs)
+    return {
+        call.args[2][ATTR_ENTITY_ID]: call.args[2] for call in _calls(async_call_mock)
+    }
+
+
+def _calls(mock: Mock) -> list:
+    return [call for call in mock.call_args_list if call.args[0] == LIGHT_DOMAIN]
+
+
+async def test_turn_on_skips_lights_that_are_already_there(
+    hass: HomeAssistant, create_lightener
+):
+    """Between 80% and 90% only the light that still moves gets a command."""
+    lightener: LightenerLight = await create_lightener(config=PLATEAU_AND_LINEAR)
+    await lightener.async_turn_on(brightness=204)
+    await hass.async_block_till_done()
+    # Many bulbs report 254 when set to 255.
+    hass.states.async_set("light.test1", "on", {"brightness": 254})
+
+    assert set(await _commanded_lights(lightener, brightness=230)) == {"light.test2"}
+
+
+async def test_turn_on_skips_a_light_that_stays_off(
+    hass: HomeAssistant, create_lightener
+):
+    """A light below its start point is not told to turn off again and again."""
+    lightener: LightenerLight = await create_lightener(
+        config={
+            "friendly_name": "Test",
+            "entities": {"light.test1": {"50": "0"}, "light.test2": {}},
+        }
+    )
+    await lightener.async_turn_on(brightness=30)
+    await hass.async_block_till_done()
+    assert hass.states.get("light.test1").state == "off"
+
+    assert set(await _commanded_lights(lightener, brightness=60)) == {"light.test2"}
+
+
+async def test_turn_on_resends_when_a_newer_command_is_on_its_way(
+    hass: HomeAssistant, create_lightener
+):
+    """Dragging up and straight back must not strand a light at the higher level.
+
+    The light still reports the old brightness while the command in between is on
+    its way, so the report alone would say that nothing has to be sent.
+    """
+    lightener: LightenerLight = await create_lightener(config=PLATEAU_AND_LINEAR)
+    await lightener.async_turn_on(brightness=100)
+    await hass.async_block_till_done()
+
+    # Sent, but never reported back.
+    await _commanded_lights(lightener, brightness=150)
+
+    assert set(await _commanded_lights(lightener, brightness=100)) == {
+        "light.test1",
+        "light.test2",
+    }
+
+
+async def test_turn_on_resends_everything_for_the_same_level(
+    hass: HomeAssistant, create_lightener
+):
+    """Asking for the same level again is how a missed command gets repaired."""
+    lightener: LightenerLight = await create_lightener(config=PLATEAU_AND_LINEAR)
+    await lightener.async_turn_on(brightness=204)
+    await hass.async_block_till_done()
+
+    assert set(await _commanded_lights(lightener, brightness=204)) == {
+        "light.test1",
+        "light.test2",
+    }
+
+
+async def test_turn_on_sends_to_every_light_when_more_than_brightness_changes(
+    hass: HomeAssistant, create_lightener
+):
+    """A color has to reach the lights whose brightness stays the same."""
+    lightener: LightenerLight = await create_lightener(config=PLATEAU_AND_LINEAR)
+    await lightener.async_turn_on(brightness=204)
+    await hass.async_block_till_done()
+
+    sent = await _commanded_lights(lightener, brightness=230, color_temp_kelvin=3000)
+
+    assert set(sent) == {"light.test1", "light.test2"}
+
+
+async def test_turn_on_sends_to_a_light_changed_from_outside(
+    hass: HomeAssistant, create_lightener
+):
+    """A light that a scene or switch moved comes back to its curve."""
+    lightener: LightenerLight = await create_lightener(config=PLATEAU_AND_LINEAR)
+    await lightener.async_turn_on(brightness=204)
+    await hass.async_block_till_done()
+    hass.states.async_set("light.test1", "on", {"brightness": 80})
+
+    assert set(await _commanded_lights(lightener, brightness=230)) == {
+        "light.test1",
+        "light.test2",
+    }
+
+
+async def test_turn_on_retries_a_light_whose_last_command_failed(
+    hass: HomeAssistant, create_lightener
+):
+    """A failed command does not count as sent."""
+    lightener: LightenerLight = await create_lightener(config=PLATEAU_AND_LINEAR)
+    await lightener.async_turn_on(brightness=204)
+    await hass.async_block_till_done()
+    with patch.object(
+        ServiceRegistry, "async_call", side_effect=HomeAssistantError("lost")
+    ):
+        await lightener.async_turn_on(brightness=100)
+
+    assert "light.test1" in await _commanded_lights(lightener, brightness=204)
+
+
+async def test_turn_on_resends_everything_while_one_light_lags(
+    hass: HomeAssistant, create_lightener
+):
+    """Repeating a level reaches the lights that look fine, too."""
+    lightener: LightenerLight = await create_lightener(config=PLATEAU_AND_LINEAR)
+    await lightener.async_turn_on(brightness=204)
+    await hass.async_block_till_done()
+    hass.states.async_set("light.test2", "on", {"brightness": 100})
+
+    assert set(await _commanded_lights(lightener, brightness=204)) == {
+        "light.test1",
+        "light.test2",
+    }
+
+
+async def test_turn_on_never_skips_a_member_that_is_a_group(
+    hass: HomeAssistant, create_lightener
+):
+    """A group reports full brightness even when one of its lights is off."""
+    lightener: LightenerLight = await create_lightener(config=PLATEAU_AND_LINEAR)
+    await lightener.async_turn_on(brightness=204)
+    await hass.async_block_till_done()
+    hass.states.async_set(
+        "light.test1", "on", {"brightness": 255, ATTR_ENTITY_ID: ["light.a", "light.b"]}
+    )
+
+    assert set(await _commanded_lights(lightener, brightness=230)) == {
+        "light.test1",
+        "light.test2",
+    }
+
+
+async def test_turn_on_ends_a_running_fade_sooner(
+    hass: HomeAssistant, create_lightener
+):
+    """A light that already reports the end of a slow fade still gets there now."""
+    lightener: LightenerLight = await create_lightener(config=PLATEAU_AND_LINEAR)
+    await lightener.async_turn_on(brightness=204, transition=60)
+    await hass.async_block_till_done()
+    assert hass.states.get("light.test1").attributes["brightness"] == 255
+
+    sent = await _commanded_lights(lightener, brightness=230, transition=0)
+
+    assert set(sent) == {"light.test1", "light.test2"}
+
+
+async def test_turn_on_skips_a_light_whose_fade_ends_in_time(
+    hass: HomeAssistant, create_lightener
+):
+    """A drag with short fades does not keep restarting a light that stays put."""
+    lightener: LightenerLight = await create_lightener(config=PLATEAU_AND_LINEAR)
+    await lightener.async_turn_on(brightness=204, transition=1)
+    await hass.async_block_till_done()
+
+    sent = await _commanded_lights(lightener, brightness=230, transition=1)
+
+    assert set(sent) == {"light.test2"}
+
+
+async def test_turn_on_resends_the_same_level_after_a_color(
+    hass: HomeAssistant, create_lightener
+):
+    """A color in between does not hide that the same level is asked for again."""
+    lightener: LightenerLight = await create_lightener(config=PLATEAU_AND_LINEAR)
+    await lightener.async_turn_on(brightness=204)
+    await hass.async_block_till_done()
+    await _commanded_lights(lightener, color_temp_kelvin=3000)
+
+    assert set(await _commanded_lights(lightener, brightness=204)) == {
+        "light.test1",
+        "light.test2",
+    }
+
+
+async def test_turn_on_forgets_commands_that_were_cancelled(
+    hass: HomeAssistant, create_lightener
+):
+    """A cancelled command does not count as sent."""
+    lightener: LightenerLight = await create_lightener(config=PLATEAU_AND_LINEAR)
+    await lightener.async_turn_on(brightness=204)
+    await hass.async_block_till_done()
+    # Sent, but never reported back.
+    await _commanded_lights(lightener, brightness=100)
+
+    async def _never_done(*args, **kwargs) -> None:
+        await asyncio.Event().wait()
+
+    with patch.object(ServiceRegistry, "async_call", side_effect=_never_done):
+        call = asyncio.create_task(lightener.async_turn_on(brightness=204))
+        await asyncio.sleep(0)
+        call.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await call
+
+    assert "light.test1" in await _commanded_lights(lightener, brightness=230)
