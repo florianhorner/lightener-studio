@@ -176,6 +176,9 @@ class LightenerLight(LightGroup):
         # The brightness last sent to each light, 0 for off.
         self._sent_brightness: dict[str, int] = {}
 
+        # When the last fade sent to each light ends, on the monotonic clock.
+        self._fade_ends: dict[str, float] = {}
+
         # The room brightness last asked for.
         self._requested_brightness: int | None = None
 
@@ -429,9 +432,16 @@ class LightenerLight(LightGroup):
                         self._sent_brightness.pop(entity.entity_id, None)
                     else:
                         self._sent_brightness[entity.entity_id] = entity_brightness
+                    self._fade_ends[entity.entity_id] = monotonic() + (
+                        data.get(ATTR_TRANSITION) or 0
+                    )
 
                     # Submit the service call concurrently, guarded to avoid cancelling siblings on failure.
                     group.create_task(_safe_service_call(entity, service, entity_data))
+        except asyncio.CancelledError:
+            # Some commands may never have left, so none of them counts as sent.
+            self._sent_brightness.clear()
+            raise
         except Exception as exc:
             operation_error = exc
             raise
@@ -485,18 +495,21 @@ class LightenerLight(LightGroup):
 
         Nothing is skipped when more than brightness is asked for, or when the same
         room brightness is asked for again, which is how a missed command is repaired.
+        A light also gets its command when that would end a running fade sooner, because
+        many lights report where a fade is going before they are there.
         """
 
         brightness = kwargs.get(ATTR_BRIGHTNESS)
-        repeated = brightness == self._requested_brightness
-        self._requested_brightness = brightness
-        if (
-            brightness is None
-            or repeated
-            or kwargs.keys() - {ATTR_BRIGHTNESS, ATTR_TRANSITION}
-        ):
+        if brightness is None:
+            # A color alone keeps the room brightness, so a repeat stays a repeat.
             return set()
 
+        repeated = brightness == self._requested_brightness
+        self._requested_brightness = brightness
+        if repeated or kwargs.keys() - {ATTR_BRIGHTNESS, ATTR_TRANSITION}:
+            return set()
+
+        done_by = monotonic() + (kwargs.get(ATTR_TRANSITION) or 0)
         settled = set()
         for entity in self._entities:
             wanted = entity.translate_brightness(brightness)
@@ -505,6 +518,7 @@ class LightenerLight(LightGroup):
                 wanted is None
                 or state is None
                 or self._sent_brightness.get(entity.entity_id) != wanted
+                or done_by < self._fade_ends.get(entity.entity_id, 0)
                 # A group can report full brightness while one of its lights is off.
                 or ATTR_ENTITY_ID in state.attributes
             ):

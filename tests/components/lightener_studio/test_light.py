@@ -1,5 +1,6 @@
 """Tests for the light platform."""
 
+import asyncio
 import inspect
 from unittest.mock import ANY, Mock, patch
 from uuid import uuid4
@@ -1501,3 +1502,68 @@ async def test_turn_on_never_skips_a_member_that_is_a_group(
         "light.test1",
         "light.test2",
     }
+
+
+async def test_turn_on_ends_a_running_fade_sooner(
+    hass: HomeAssistant, create_lightener
+):
+    """A light that already reports the end of a slow fade still gets there now."""
+    lightener: LightenerLight = await create_lightener(config=PLATEAU_AND_LINEAR)
+    await lightener.async_turn_on(brightness=204, transition=60)
+    await hass.async_block_till_done()
+    assert hass.states.get("light.test1").attributes["brightness"] == 255
+
+    sent = await _commanded_lights(lightener, brightness=230, transition=0)
+
+    assert set(sent) == {"light.test1", "light.test2"}
+
+
+async def test_turn_on_skips_a_light_whose_fade_ends_in_time(
+    hass: HomeAssistant, create_lightener
+):
+    """A drag with short fades does not keep restarting a light that stays put."""
+    lightener: LightenerLight = await create_lightener(config=PLATEAU_AND_LINEAR)
+    await lightener.async_turn_on(brightness=204, transition=1)
+    await hass.async_block_till_done()
+
+    sent = await _commanded_lights(lightener, brightness=230, transition=1)
+
+    assert set(sent) == {"light.test2"}
+
+
+async def test_turn_on_resends_the_same_level_after_a_color(
+    hass: HomeAssistant, create_lightener
+):
+    """A color in between does not hide that the same level is asked for again."""
+    lightener: LightenerLight = await create_lightener(config=PLATEAU_AND_LINEAR)
+    await lightener.async_turn_on(brightness=204)
+    await hass.async_block_till_done()
+    await _commanded_lights(lightener, color_temp_kelvin=3000)
+
+    assert set(await _commanded_lights(lightener, brightness=204)) == {
+        "light.test1",
+        "light.test2",
+    }
+
+
+async def test_turn_on_forgets_commands_that_were_cancelled(
+    hass: HomeAssistant, create_lightener
+):
+    """A cancelled command does not count as sent."""
+    lightener: LightenerLight = await create_lightener(config=PLATEAU_AND_LINEAR)
+    await lightener.async_turn_on(brightness=204)
+    await hass.async_block_till_done()
+    # Sent, but never reported back.
+    await _commanded_lights(lightener, brightness=100)
+
+    async def _never_done(*args, **kwargs) -> None:
+        await asyncio.Event().wait()
+
+    with patch.object(ServiceRegistry, "async_call", side_effect=_never_done):
+        call = asyncio.create_task(lightener.async_turn_on(brightness=204))
+        await asyncio.sleep(0)
+        call.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await call
+
+    assert "light.test1" in await _commanded_lights(lightener, brightness=230)
